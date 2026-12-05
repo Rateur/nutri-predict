@@ -1,137 +1,127 @@
-# NutriPredict — le coach nutrition qui apprend de vos pesées
+<div align="center">
+  <img src=".github/assets/logo.svg" width="112" height="112" alt="">
+  <h1>NutriPredict</h1>
+  <p>The nutrition coach that learns from your weigh-ins.</p>
+  <p>
+    <a href="https://github.com/Rateur/nutri-predict/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Rateur/nutri-predict?style=flat-square&color=A3245A"></a>
+    <a href="https://github.com/Rateur/nutri-predict/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/Rateur/nutri-predict/ci.yml?branch=main&style=flat-square&label=CI"></a>
+    <a href="https://github.com/Rateur/nutri-predict/actions/workflows/mlops.yml"><img alt="MLOps" src="https://img.shields.io/github/actions/workflow/status/Rateur/nutri-predict/mlops.yml?branch=main&style=flat-square&label=MLOps"></a>
+    <img alt="Python 3.12" src="https://img.shields.io/badge/Python-3.12-3776AB?style=flat-square&logo=python&logoColor=white">
+    <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/github/license/Rateur/nutri-predict?style=flat-square&color=3E6B4E"></a>
+  </p>
+  <p><b>English</b> · <a href="README.fr.md">Français</a> · <a href="https://nutri-predict.rateur.fr">Website</a></p>
+</div>
 
-[![CI](https://github.com/Rateur/nutri-predict/actions/workflows/ci.yml/badge.svg)](https://github.com/Rateur/nutri-predict/actions/workflows/ci.yml)
-[![MLOps](https://github.com/Rateur/nutri-predict/actions/workflows/mlops.yml/badge.svg)](https://github.com/Rateur/nutri-predict/actions/workflows/mlops.yml)
+![NutriPredict's dashboard: the formula said 2,890 kcal a day, 46 weigh-ins say 2,630 ± 208, with the daily estimate converging inside its confidence band, then the calorie target, body fat, trend weight and three-month forecast](.github/assets/hero.png)
 
-Les formules donnent une estimation de votre dépense calorique. Vos pesées quotidiennes disent la vraie.
-NutriPredict corrige l'une par l'autre, estime votre masse grasse avec un modèle entraîné sur des **mesures réelles**,
-prévoit l'évolution de votre poids de façon réaliste et répond à vos questions en citant les recommandations officielles.
+Nutrition apps set your calorie target with a formula, and formulas are often 10 to 20% off. NutriPredict measures what you really burn from your daily weigh-ins, estimates your body fat with a model trained on real scans, adapts its advice to your medical history, and answers your questions with a chatbot that cites its sources. The language model runs on your own computer.
 
-![Bilan : dépense estimée jour après jour, objectif, masse grasse, prévision](docs/captures/02-bilan.png)
+> [!NOTE]
+> NutriPredict is my project for the French RNCP 37827 certification, *AI developer* (Simplon, January 2027). It is also a working app you can use for yourself: everything runs locally and your health data never leaves your machine. The interface is in French.
 
-Projet du titre RNCP 37827 « Développeur en intelligence artificielle » (Simplon). La correspondance avec les
-21 compétences est détaillée dans [`docs/competences.md`](docs/competences.md).
+## What it does
 
-## Ce qui est mesuré, pas simulé
+- **Your real expenditure.** A Kalman filter starts from the formula and corrects it with every weigh-in, with a confidence band that narrows over time.
+- **Body fat from a tape measure.** A model trained on 11,707 adults whose body fat was measured by DXA, 15% more accurate than the published RFM formula.
+- **A safe target.** Floors at 1,200 / 1,500 kcal, at most 1% of body weight lost per week, and advice adapted to diabetes, hypertension, thyroid, pregnancy or a past eating disorder.
+- **A realistic forecast.** Hall's dynamic model (NIH): weight loss slows down as the body adapts, unlike the 7,700 kcal rule.
+- **30,222 foods.** Ciqual 2025 (ANSES) and Open Food Facts, searchable by name or barcode.
+- **A coach that doesn't make numbers up.** It calls the app's own tools, cites the page of the official guidelines, and steps aside for medical situations.
 
-| Brique | Données | Résultat |
+| Journal | Coach | The model |
 |---|---|---|
-| **Masse grasse** | 11 707 adultes de l'enquête NHANES (CDC), masse grasse mesurée par DXA | Erreur moyenne **2,68 points** sur des personnes jamais vues, contre 3,16 pour la formule publiée RFM (**−15 %**), meilleur dans chaque sous-groupe ; intervalle à 90 % qui couvre 89 % des cas |
-| **Dépense réelle** | Les pesées et le journal de l'utilisateur | Filtre de Kalman : la formule annonçait 2 890 kcal, les pesées du profil de démonstration disent **2 630 ± 208 kcal** |
-| **Antécédents** | Diabète, hypertension, thyroïde, trouble alimentaire, grossesse… (facultatifs, chiffrés) | Ils **adaptent les recommandations** (déficit supprimé ou plafonné, conseils) ; ajoutés au modèle, ils ne réduisent pas l'erreur ([étude](docs/parametres-pris-en-compte.md)) |
-| **Prévision** | Modèle dynamique de Hall (NIH) | La perte ralentit avec l'adaptation du corps, là où la règle des 7 700 kcal promet une perte linéaire |
-| **Aliments** | Ciqual 2025 (ANSES) + 27 000 produits Open Food Facts | 30 222 aliments nettoyés, recherche par nom ou code-barres |
-| **Conseils** | Recommandations de Santé publique France (PNNS) | Chatbot qui cite la page, garde-fous santé, aucun chiffre inventé |
+| ![Food journal with search](docs/captures/03-journal.png) | ![The coach answering with Gemma 4 running locally, a cited page and a health guardrail](docs/captures/04-coach.png) | ![The model's page: accuracy, error by group, limits](docs/captures/05-modele.png) |
 
-## Fonctionnalités
+## Run it
 
-- **Bilan** : dépense réelle avec son incertitude, objectif calorique sûr (plancher, perte limitée à 1 % du poids par
-  semaine), masse grasse, tendance du poids, prévision à 6 mois.
-- **Journal** : pesées, recherche d'aliments (Ciqual, Open Food Facts) ou code-barres, totaux du jour.
-- **Coach** : chatbot avec appels d'outils, sur un modèle local (Ollama) ou Mistral ; sans LLM, un mode de secours
-  répond avec les mêmes chiffres.
-- **Le modèle** : performances, erreur par groupe de personnes, limites ; transparence exigée par l'AI Act.
-- **Mon compte** : export de toutes ses données et suppression du compte (RGPD).
-
-| Journal | Coach | Le modèle |
-|---|---|---|
-| ![Journal](docs/captures/03-journal.png) | ![Coach](docs/captures/04-coach.png) | ![Le modèle](docs/captures/05-modele.png) |
-
-## Démarrer
-
-### En local (Python 3.12)
-
-```bash
-python -m venv .venv && source .venv/bin/activate      # Windows : .venv\Scripts\activate
-pip install -r requirements-dev.txt
-cp .env.example .env                                    # remplir ENCRYPTION_KEY, JWT_SECRET, DEMO_PASSWORD…
-python -m pipeline.import_db                            # crée la base et importe les aliments
-python -m app.seed_demo                                 # profil de démonstration fictif (8 semaines)
-uvicorn app.main:app --reload                           # http://localhost:8000 — API : /docs
-```
-
-### Démonstration avec un modèle de langage local (Windows, carte graphique)
+### Windows, with a graphics card
 
 ```powershell
-.\scripts\demo.ps1          # Ollama + Gemma 4 26B préchargé, application sur http://localhost:8010
-.\scripts\demo.ps1 -SansIA  # sans modèle de langage : le coach répond en mode secours
+.\scripts\demo.ps1
 ```
 
-Choix du modèle : [banc d'essai de 7 modèles locaux](docs/veille/modeles-locaux.md). Déroulé de la démo :
-[guide](docs/soutenance/guide-demo.md).
+One command starts [Ollama](https://ollama.com), loads Gemma 4 26B and opens the app on `localhost:8010`. Add `-SansIA` to run without a language model: the coach then answers with the same numbers, without generated text. You need the Python setup below once.
 
-### Avec Docker (PostgreSQL, Prometheus, Alertmanager, Grafana)
+### Anywhere, with Python 3.12
+
+```bash
+python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
+pip install -r requirements-dev.txt
+cp .env.example .env                                 # fill in the secrets (see the comments)
+python -m pipeline.import_db && python -m app.seed_demo
+uvicorn app.main:app                                 # http://localhost:8000, API docs on /docs
+```
+
+### With Docker
 
 ```bash
 cp .env.example .env
 docker compose up -d --build
 docker compose exec api python -m pipeline.import_db
-docker compose exec api python -m app.seed_demo
 ```
 
-Application : http://localhost:8000 · Grafana : http://127.0.0.1:3000 · Prometheus : http://127.0.0.1:9090
+This adds PostgreSQL, Prometheus, Alertmanager and Grafana. Each [release](https://github.com/Rateur/nutri-predict/releases) also publishes the image to GitHub's container registry.
 
-### Reconstruire les données et le modèle
+## Which language model
 
-```bash
-python -m pipeline.extract_nhanes && python -m pipeline.extract_ciqual
-python -m pipeline.extract_off bigdata --limit 30000 && python -m pipeline.scrape_guidelines
-python -m pipeline.build_datasets        # règles de qualité : data/processed/quality_report.json
-python -m ml.train_bodyfat               # validation croisée, MLflow, barrière : battre la formule RFM
-```
+Seven open models answered the demo's eight questions through the real chatbot, on an RTX 4070 with 8 GB:
 
-## Architecture
+| Model | Right tool | Exact numbers | Median latency |
+|---|---|---|---|
+| **Gemma 4 26B** | 8/8 | 8/8 | 10.6 s |
+| Gemma 4 12B | 8/8 | 8/8 | 12.3 s |
+| Ministral 3 8B | 8/8 | 7/8 | 9.1 s |
+| Qwen 3.6 35B | 5/8 | 5/8 | 6.7 s |
 
-```mermaid
-flowchart LR
-    S["NHANES · Ciqual · Open Food Facts<br/>Santé publique France"] --> P[Pipeline<br/>DuckDB, pandas]
-    P --> D[(Jeux nettoyés)]
-    D --> T[Entraînement<br/>scikit-learn, MLflow]
-    T --> M[Modèle]
-    D --> DB[(PostgreSQL<br/>chiffré)]
-    subgraph API["FastAPI"]
-        M
-        K[Kalman, Hall]
-        C[Chatbot outillé]
-    end
-    DB <--> API
-    C <--> L[LLM local ou Mistral]
-    API --> UI[Interface web]
-    API --> PR[Prometheus] --> G[Grafana]
-    PR --> AM[Alertmanager] --> API
-```
+Bigger isn't better: Qwen 3.6 skipped the tools and once made up a calorie target. Full results in [docs/veille/modeles-locaux.md](docs/veille/modeles-locaux.md). Without a graphics card, the same code works with Mistral's API.
 
-| Dossier | Contenu |
-|---|---|
-| `pipeline/` | Extraction (fichiers, API REST, scraping, big data, base), nettoyage, import, purge RGPD |
-| `ml/` | Entraînement et évaluation du modèle de masse grasse |
-| `app/` | API FastAPI, science (formules, Kalman, Hall), chatbot, interface web statique |
-| `monitoring/` | Prometheus, règles d'alerte, Alertmanager, tableau de bord Grafana, bac à sable |
-| `veille/` | Agrégateur RSS de veille |
-| `tests/` | 114 tests (89 % de couverture, seuil 80 %) |
-| `docs/` | Conception, Merise, RGPD, veille, benchmark, monitoring, incidents, tests, gestion de projet |
+## How it's built
 
-## Qualité et sécurité
+<p>
+  <img alt="Python" src="https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white">
+  <img alt="scikit-learn" src="https://img.shields.io/badge/scikit--learn-F7931E?style=flat-square&logo=scikitlearn&logoColor=white">
+  <img alt="MLflow" src="https://img.shields.io/badge/MLflow-0194E2?style=flat-square&logo=mlflow&logoColor=white">
+  <img alt="DuckDB" src="https://img.shields.io/badge/DuckDB-FFF000?style=flat-square&logo=duckdb&logoColor=black">
+  <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white">
+  <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white">
+  <img alt="Ollama" src="https://img.shields.io/badge/Ollama-000000?style=flat-square&logo=ollama&logoColor=white">
+  <img alt="Prometheus" src="https://img.shields.io/badge/Prometheus-E6522C?style=flat-square&logo=prometheus&logoColor=white">
+  <img alt="Grafana" src="https://img.shields.io/badge/Grafana-F46800?style=flat-square&logo=grafana&logoColor=white">
+  <img alt="Docker" src="https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white">
+  <img alt="GitHub Actions" src="https://img.shields.io/badge/GitHub_Actions-2088FF?style=flat-square&logo=githubactions&logoColor=white">
+</p>
 
-- **Tests** : 114 tests, exécutés sur PostgreSQL en CI ; seuil de couverture bloquant à 80 %. Voir [`docs/tests.md`](docs/tests.md).
-- **CI/CD** : lint, tests, vérification des règles d'alerte, image construite et démarrée ; chaîne MLOps avec rapport
-  d'évaluation en commentaire de PR ; livraison sur tag vers GHCR puis release.
-- **Sécurité** : JWT court avec rotation, contrôle d'accès par objet, validation stricte, limitation de débit, CSP sans
-  exception, données de santé chiffrées en AES-256-GCM, image Docker non root.
-- **RGPD** : consentement explicite, registre des traitements, purge automatique, export et effacement en libre-service.
-- **Accessibilité** : critères RGAA dans les user stories, contrastes ≥ 6,5:1, navigation au clavier, graphiques décrits.
+A data pipeline turns open data (NHANES, Ciqual, Open Food Facts, Santé publique France) into clean datasets, with every rejection rule counted. The model is trained with scikit-learn and tracked in MLflow; it only ships if it beats the published formula. One FastAPI service runs the model, the calculations, the chatbot and a plain HTML/CSS/JS interface under 100 KB. Prometheus, Alertmanager and Grafana watch it all.
 
-## Documentation
+- **114 tests**, 89% coverage, run on PostgreSQL in CI.
+- **CI/CD**: lint, tests, alert rules checked, image built and started; an MLOps pipeline that retrains and validates the model; a tag publishes the image and the release.
+- **Security**: 15-minute tokens with rotation, per-object access control, health data encrypted with AES-256-GCM, strict CSP, non-root image, OWASP API and LLM Top 10.
+- **Monitoring**: the alert chain is tested end to end in Docker. It found two real incidents, each [documented](docs/incidents) with its fix and regression test.
 
-[Besoin](docs/conception/besoins.md) · [Spécifications et PoC](docs/conception/specifications-techniques.md) ·
-[Merise](docs/donnees/merise.md) · [RGPD](docs/rgpd/registre-des-traitements.md) · [Veille](docs/veille/organisation.md) ·
-[Benchmark LLM](docs/veille/benchmark-services-ia.md) · [Service IA](docs/service-ia.md) ·
-[Monitoring](docs/monitoring.md) · [Incidents](docs/incidents/) · [Tests](docs/tests.md) ·
-[Gestion de projet](docs/gestion-de-projet.md)
+## For the jury
 
-## Licences des données
+| Exam | Skills | Report |
+|---|---|---|
+| E1 · Collect, store and serve data | C1 to C5 | [E1.pdf](presentation/rapports/NutriPredict-E1.pdf) |
+| E2 · Tech watch, benchmark, AI service | C6 to C8 | [E2.pdf](presentation/rapports/NutriPredict-E2.pdf) |
+| E3 · Serve, integrate, monitor and deliver the model | C9 to C13 | [E3.pdf](presentation/rapports/NutriPredict-E3.pdf) |
+| E4 · Design and build the application | C14 to C19 | [E4.pdf](presentation/rapports/NutriPredict-E4.pdf) |
+| E5 · Monitor and solve an incident | C20, C21 | [E5.pdf](presentation/rapports/NutriPredict-E5.pdf) |
 
-NHANES : domaine public (CDC). Ciqual : Licence Ouverte Etalab 2.0 (ANSES). Open Food Facts : ODbL.
-Recommandations : Santé publique France. Code : licence MIT.
+The [skills matrix](docs/competences.md) links each of the 21 skills to its proof. The [slides](presentation/NutriPredict-soutenance.pdf) and [speaker notes](presentation/NutriPredict-notes-orateur.pdf) are timed for 80 minutes. All documents are in French.
 
-*Estimations à visée d'information : elles ne remplacent pas l'avis d'un médecin ou d'un(e) diététicien(ne)-nutritionniste.*
+## Privacy
+
+Your weight, measurements and medical history are encrypted in the database. With a local language model, nothing leaves your machine. The app has no analytics, keeps no conversation text, and lets you export or delete everything from your account page.
+
+## Contributing
+
+NutriPredict is open source under the MIT license: fork it, learn from it, make it yours. Issues are welcome. Code lands on `dev` first, one branch per feature.
+
+## License
+
+[MIT](LICENSE). Data: NHANES (public domain, CDC), Ciqual ([Licence Ouverte 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/), ANSES), Open Food Facts ([ODbL](https://opendatacommons.org/licenses/odbl/1-0/)), guidelines by Santé publique France.
+
+NutriPredict gives estimates for information. It doesn't replace a doctor or a dietitian.
+
+Made by [Valentin Périès](https://valentinperies.fr), looking for a two-year work-study contract in AI.
