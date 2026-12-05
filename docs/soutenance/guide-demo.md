@@ -16,7 +16,7 @@ Le script :
 1. démarre Ollama sur le port 11435 (contexte de 16 000 tokens, modèle gardé en mémoire 3 h) et **précharge le modèle**
    sur la carte graphique ;
 2. vérifie Docker dans WSL, puis lance la pile : PostgreSQL, import des aliments et du profil de démonstration (daté du
-   jour), application, Prometheus, Alertmanager, Grafana ;
+   jour), application, Prometheus, Alertmanager, sonde blackbox, Grafana ;
 3. vérifie que le coach joint le modèle (par le relais) et que l'application répond depuis Windows ;
 4. ouvre le navigateur et **garde la fenêtre ouverte** avec le journal de l'API en direct. Ne pas la fermer : WSL
    s'arrête quand plus rien n'y tourne, et la pile avec lui.

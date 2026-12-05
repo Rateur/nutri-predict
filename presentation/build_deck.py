@@ -505,12 +505,12 @@ slide("E3", "C9", "L'API du modèle et du coach", 90, cols(
       "famille est révoquée. Les entrées sont validées strictement, et la connexion ne permet pas de savoir si un e-mail existe.")
 
 slide("E3", "C9", "Tests de tous les points d'accès", 60, cols(
-    stats(("115", "tests automatisés"), ("87 %", "de couverture"), ("80 %", "seuil bloquant")),
+    stats(("117", "tests automatisés"), ("87 %", "de couverture"), ("80 %", "seuil bloquant")),
     ul("Authentification : consentement, rotation, réutilisation, jetons expirés ou forgés",
        "Droits : contrôle par objet (BOLA), clé partenaire, rôle admin",
        "Métier : bilan, journal, export, effacement, code-barres (cache, service en panne)",
        "Exécutés sur <strong>PostgreSQL</strong> en CI")),
-      "Tous les points d'accès sont testés : 115 tests, 87 % de couverture avec un seuil bloquant à 80 %. Pour chaque règle "
+      "Tous les points d'accès sont testés : 117 tests, 87 % de couverture avec un seuil bloquant à 80 %. Pour chaque règle "
       "d'accès, je teste le cas autorisé et le cas refusé, par exemple qu'un utilisateur ne peut pas supprimer le repas d'un autre.")
 
 slide("E3", "C10", "Intégration dans l'application", 60, cols(
@@ -577,7 +577,7 @@ slide("E3", "C13", "Chaîne MLOps", 90, flow(
       "s'arrête. Puis elle publie ce rapport d'évaluation en commentaire de la pull request.")
 
 slide("E3", "", "Bilan E3", 30, table(["Compétence", "Preuve"], [
-    ["C9 API du modèle", "JWT + rotation, OWASP, 115 tests"], ["C10 Intégration", "renouvellement automatique, interface complète"],
+    ["C9 API du modèle", "JWT + rotation, OWASP, 117 tests"], ["C10 Intégration", "renouvellement automatique, interface complète"],
     ["C11 Monitoring", "dérive, hors domaine, Grafana, bac à sable"], ["C12 Tests", "données, qualité, comportement, 80 % mini"],
     ["C13 MLOps", "données → entraînement → validation → rapport"]]),
       "En résumé : un modèle qui bat la science publiée, exposé de façon sécurisée, intégré, monitoré, testé et livré par une "
@@ -750,13 +750,13 @@ slide("E5", "C20", "Métriques et seuils d'alerte", 90, table(
      ["Dérive des entrées", "&gt; 0,5 σ, 30 min", "effet « moyen » de Cohen"], ["Hors domaine", "&gt; 20 %, 30 min", "intervalle non garanti"],
      ["Chatbot en secours", "&gt; 30 %, 15 min", "fournisseur en panne ou crédits épuisés"],
      ["Jetons LLM", "&gt; 500 000 / h", "garde-fou budgétaire"]], cls="dense") +
-      note("11 règles, vérifiées par promtool en CI ; un test refuse toute règle qui cite une métrique inexistante."),
-      "La surveillance repose sur onze règles d'alerte, chacune avec un seuil justifié : par exemple, la dérive se déclenche au "
+      note("12 règles, vérifiées et testées par promtool en CI ; un test refuse toute règle qui cite une métrique inexistante."),
+      "La surveillance repose sur douze règles d'alerte, dont une sonde qui interroge l'API comme un client, chacune avec un seuil justifié : par exemple, la dérive se déclenche au "
       "delà d'un demi écart-type pendant trente minutes, ce qui correspond à un effet moyen au sens de Cohen. Un test refuse "
       "toute règle ou tout panneau qui citerait une métrique que l'application ne publie pas.")
 
 slide("E5", "C20", "Une chaîne d'alerte qui fonctionne de bout en bout", 75, flow(
-    ("API /metrics", "métriques métier<br>+ HTTP"), ("Prometheus", "11 règles"), ("Alertmanager", "regroupement,<br>résolution"),
+    ("API /metrics", "métriques métier<br>+ HTTP"), ("Prometheus", "12 règles"), ("Alertmanager", "regroupement,<br>résolution"),
     ("Webhook de l'API", "jeton dédié"), ("Journal JSON", "+ compteur<br>+ liste admin")) + ul(
     "Journalisation : une ligne JSON par requête, identifiant de requête, <strong>jamais</strong> de donnée de santé",
     "Outils justifiés : standards ouverts, gratuits, provisionnés en code", "Ports de supervision limités à 127.0.0.1",

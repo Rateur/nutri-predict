@@ -65,7 +65,7 @@ flowchart LR
 | Données massives | DuckDB | SQL directement sur Parquet distant, sans serveur | Spark (cluster disproportionné) |
 | LLM | Modèle local via Ollama (démo) ; Mistral Small (hébergé) | Voir le [benchmark des services](../veille/benchmark-services-ia.md) et le [banc d'essai local](../veille/modeles-locaux.md) | Gemini gratuit (CGU), OpenAI (hors UE) |
 | Interface | HTML, CSS, JS sans framework | Aucune étape de build, < 100 Ko, CSP stricte | React (dépendances, poids) ; Streamlit (montre mal l'API) |
-| Supervision | Prometheus, Alertmanager, Grafana | Standard ouvert, gratuit | Datadog (payant, hors UE) |
+| Supervision | Prometheus, Alertmanager, Grafana, sonde blackbox | Standard ouvert, gratuit | Datadog (payant, hors UE) |
 | Livraison | Docker (2 étapes, non root), GHCR, GitHub Actions | Gratuit pour un dépôt public, intégré au code | Jenkins (serveur à maintenir) |
 
 ## Environnement d'exécution et dépendances

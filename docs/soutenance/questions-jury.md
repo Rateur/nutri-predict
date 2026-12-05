@@ -77,7 +77,7 @@ Réponses courtes (30 secondes), suivies de la preuve à montrer. Règle d'or : 
 28. **Quelles protections OWASP ?** Contrôle par objet (aucun identifiant d'utilisateur dans les routes), validation stricte
     (champs inconnus refusés), limitation de débit, réponse identique pour e-mail inconnu ou mauvais mot de passe, CSP
     stricte, en-têtes de sécurité, codes-barres validés avant tout appel externe.
-29. **Comment testez-vous ?** 115 tests, 87 % de couverture, seuil bloquant à 80 %, exécutés sur PostgreSQL en CI.
+29. **Comment testez-vous ?** 117 tests, 87 % de couverture, seuil bloquant à 80 %, exécutés sur PostgreSQL en CI.
 30. **Que fait votre CI ?** Lint, tests sur PostgreSQL, couverture, vérification des règles d'alerte, construction et
     démarrage de l'image.
 31. **Et la chaîne MLOps ?** Tests des données, entraînement suivi par MLflow, validation (le modèle doit battre RFM sinon
@@ -94,7 +94,8 @@ Réponses courtes (30 secondes), suivies de la preuve à montrer. Règle d'or : 
 ## Monitoring et incident (E5)
 
 36. **Quelles métriques suivez-vous ?** Disponibilité, erreurs 5xx, latence p95, échecs de connexion, latence du modèle,
-    dérive des entrées, part hors domaine, repli du chatbot, erreurs et jetons LLM. 11 règles d'alerte, seuils justifiés.
+    dérive des entrées, part hors domaine, repli du chatbot, erreurs et jetons LLM, et la disponibilité réelle par une
+    sonde boîte noire de `/ready` (API + base). 12 règles d'alerte, seuils justifiés et testés par `promtool test rules`.
 37. **Comment calculez-vous la dérive ?** Écart entre la moyenne des 200 dernières entrées et la moyenne d'entraînement,
     en écarts-types. Au-delà de 0,5 (effet « moyen » de Cohen) pendant 30 minutes : alerte.
 38. **Vos alertes fonctionnent-elles vraiment ?** Prometheus → Alertmanager → webhook de l'application protégé par jeton

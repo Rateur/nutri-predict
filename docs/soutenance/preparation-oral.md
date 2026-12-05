@@ -41,7 +41,7 @@ Trois messages à faire passer, les chiffres à connaître par cœur, la phrase 
 - **Messages** : 1) le modèle bat la science publiée sur des personnes jamais vues ; 2) chaque paramètre est justifié,
   les antécédents adaptent les conseils ; 3) une chaîne MLOps qui refuse de livrer un modèle moins bon.
 - **Chiffres** : MAE 2,68 contre 3,16 pour RFM (−15 %), R² 0,84 ; intervalle à 90 % couvert à 89 % ; + diabète = 0,008
-  point de gain ; dépense démo 2 890 → 2 630 ± 208 kcal ; 115 tests, 87 % de couverture.
+  point de gain ; dépense démo 2 890 → 2 630 ± 208 kcal ; 117 tests, 87 % de couverture.
 - **Transition** : « Ce modèle vit dans une application : de l'analyse du besoin à la livraison. »
 
 ### E4 — Application (C14 → C19)
@@ -54,7 +54,7 @@ Trois messages à faire passer, les chiffres à connaître par cœur, la phrase 
 ### E5 — Monitoring et incident (C20 → C21)
 - **Messages** : 1) des seuils justifiés, une chaîne d'alerte testée de bout en bout ; 2) un incident détecté en bac à
   sable, reproduit par un test, corrigé et versionné ; 3) ce que j'en retiens.
-- **Chiffres** : 11 règles d'alerte ; seuil de dérive 0,5 écart-type (effet moyen de Cohen) ; 40 prédictions fantômes,
+- **Chiffres** : 12 règles d'alerte, dont une sonde boîte noire de `/ready` (API + base) ; seuil de dérive 0,5 écart-type (effet moyen de Cohen) ; 40 prédictions fantômes,
   46 lignes pour 1 profil ; branche `fix/derive-faux-positif` ; second incident trouvé en testant la pile Docker :
   alerte `ErreursLLM` muette (série née à 8 entre deux collectes), corrigée, alerte reçue en 30 s.
 
