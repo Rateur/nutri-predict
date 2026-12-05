@@ -28,7 +28,8 @@ Projet du titre RNCP 37827 « Développeur en intelligence artificielle » (Simp
 - **Bilan** : dépense réelle avec son incertitude, objectif calorique sûr (plancher, perte limitée à 1 % du poids par
   semaine), masse grasse, tendance du poids, prévision à 6 mois.
 - **Journal** : pesées, recherche d'aliments (Ciqual, Open Food Facts) ou code-barres, totaux du jour.
-- **Coach** : chatbot Mistral avec appels d'outils ; sans clé d'API, un mode de secours répond avec les mêmes chiffres.
+- **Coach** : chatbot avec appels d'outils, sur un modèle local (Ollama) ou Mistral ; sans LLM, un mode de secours
+  répond avec les mêmes chiffres.
 - **Le modèle** : performances, erreur par groupe de personnes, limites ; transparence exigée par l'AI Act.
 - **Mon compte** : export de toutes ses données et suppression du compte (RGPD).
 
@@ -48,6 +49,16 @@ python -m pipeline.import_db                            # crée la base et impor
 python -m app.seed_demo                                 # profil de démonstration fictif (8 semaines)
 uvicorn app.main:app --reload                           # http://localhost:8000 — API : /docs
 ```
+
+### Démonstration avec un modèle de langage local (Windows, carte graphique)
+
+```powershell
+.\scripts\demo.ps1          # Ollama + Gemma 4 26B préchargé, application sur http://localhost:8010
+.\scripts\demo.ps1 -SansIA  # sans modèle de langage : le coach répond en mode secours
+```
+
+Choix du modèle : [banc d'essai de 7 modèles locaux](docs/veille/modeles-locaux.md). Déroulé de la démo :
+[guide](docs/soutenance/guide-demo.md).
 
 ### Avec Docker (PostgreSQL, Prometheus, Alertmanager, Grafana)
 
@@ -84,7 +95,7 @@ flowchart LR
         C[Chatbot outillé]
     end
     DB <--> API
-    C <--> L[Mistral]
+    C <--> L[LLM local ou Mistral]
     API --> UI[Interface web]
     API --> PR[Prometheus] --> G[Grafana]
     PR --> AM[Alertmanager] --> API

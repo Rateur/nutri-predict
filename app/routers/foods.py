@@ -1,7 +1,9 @@
 """Recherche d'aliments pour le journal, et code-barres via Open Food Facts avec mise en cache en base."""
+import re
+
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, status
-from sqlalchemy import case, select
+from sqlalchemy import and_, case, select
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
@@ -16,11 +18,18 @@ router = APIRouter(prefix="/api/v1/foods", tags=["Aliments"])
 
 
 def search_foods(session: Session, q: str, limit: int) -> list[Food]:
-    key = search_key(q)
+    # Chaque mot doit apparaître, quelle que soit la ponctuation : « riz blanc cuit » trouve « riz blanc, cuit ».
+    # Quantités et mots courts ignorés (« 150 g de riz » cherche « riz »).
+    words = re.findall(r"\w+", search_key(q))
+    words = [w for w in words if len(w) > 2 and not w.isdigit()] or words
+    if not words:
+        return []
+    key = " ".join(words)
     # D'abord l'aliment de base (« banane, crue » avant « banane plantain »), puis les noms qui commencent par la
-    # recherche, puis les autres ; Ciqual (aliments génériques) avant les produits de marque.
-    rank = case((Food.name_search.like(f"{key},%"), 0), (Food.name_search.like(f"{key}%"), 1), else_=2)
-    return session.scalars(select(Food).where(Food.name_search.like(f"%{key}%"))
+    # recherche, puis par son premier mot, puis les autres ; Ciqual (aliments génériques) avant les produits de marque.
+    rank = case((Food.name_search.like(f"{key},%"), 0), (Food.name_search.like(f"{key}%"), 1),
+                (Food.name_search.like(f"{words[0]}%"), 2), else_=3)
+    return session.scalars(select(Food).where(and_(*(Food.name_search.like(f"%{w}%") for w in words)))
                            .order_by(rank, case((Food.source == "ciqual", 0), else_=1), Food.name).limit(limit)).all()
 
 

@@ -23,7 +23,7 @@ flowchart TB
         UI[Interface statique<br/>HTML/CSS/JS]
     end
     DB[(PostgreSQL<br/>données de santé chiffrées)]
-    LLM[Mistral API]
+    LLM[LLM compatible OpenAI<br/>Ollama local ou Mistral UE]
     P[Prometheus] --> AM[Alertmanager] --> R
     P --> G[Grafana]
     Sources --> E
@@ -46,7 +46,7 @@ flowchart LR
     API -- "sexe, âge, mesures" --> MOD[Modèle masse grasse]
     MOD -- "% + intervalle" --> API
     MOD -- "entrées arrondies, sans identifiant" --> JP[(journal_prediction<br/>90 jours)]
-    API -- "question + chiffres pseudonymisés" --> LLM[Mistral, UE]
+    API -- "question + chiffres pseudonymisés" --> LLM[LLM : local ou Mistral UE]
     LLM -- "réponse" --> API
     API -- "métadonnées (latence, jetons)" --> EC[(evenement_chat<br/>12 mois)]
     API -- "métriques agrégées" --> PR[Prometheus]
@@ -63,7 +63,7 @@ flowchart LR
 | ML | scikit-learn (HistGradientBoosting) | Données tabulaires de 11 700 lignes, rapide, explicable par permutation | Réseau de neurones (pas de gain sur tabulaire) |
 | Suivi ML | MLflow (SQLite local, registre) | Gratuit, standard, local | Weights & Biases (compte cloud) |
 | Données massives | DuckDB | SQL directement sur Parquet distant, sans serveur | Spark (cluster disproportionné) |
-| LLM | Mistral Small | Voir le [benchmark](../veille/benchmark-services-ia.md) | Gemini gratuit (CGU), OpenAI (hors UE) |
+| LLM | Modèle local via Ollama (démo) ; Mistral Small (hébergé) | Voir le [benchmark des services](../veille/benchmark-services-ia.md) et le [banc d'essai local](../veille/modeles-locaux.md) | Gemini gratuit (CGU), OpenAI (hors UE) |
 | Interface | HTML, CSS, JS sans framework | Aucune étape de build, < 100 Ko, CSP stricte | React (dépendances, poids) ; Streamlit (montre mal l'API) |
 | Supervision | Prometheus, Alertmanager, Grafana | Standard ouvert, gratuit | Datadog (payant, hors UE) |
 | Livraison | Docker (2 étapes, non root), GHCR, GitHub Actions | Gratuit pour un dépôt public, intégré au code | Jenkins (serveur à maintenir) |
@@ -79,7 +79,8 @@ flowchart LR
 
 - Interface : polices système, aucune bibliothèque JavaScript, graphiques SVG générés côté client, pas d'image lourde.
 - Modèle : gradient boosting de quelques centaines d'arbres, inférence < 10 ms sur CPU, pas de GPU.
-- LLM : petit modèle (Mistral Small), réponses limitées à 600 jetons, **mode de secours sans LLM** pour les questions
+- LLM : modèle local sur la carte graphique du poste (aucun centre de données) ou petit modèle hébergé (Mistral Small),
+  réponses limitées à 600 jetons, **mode de secours sans LLM** pour les questions
   qui n'en ont pas besoin, éditeur ayant publié une analyse de cycle de vie.
 - Données : lecture colonnaire du Parquet Open Food Facts (on ne télécharge que les colonnes utiles), cache local.
 - Hébergement envisagé en Europe (Francfort) pour limiter les transferts et respecter le RGPD.

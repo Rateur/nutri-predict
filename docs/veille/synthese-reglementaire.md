@@ -18,7 +18,7 @@ Elle n'entre pas dans l'annexe III (haut risque) et n'est pas un dispositif méd
 C'est un système à **risque limité** : obligation de transparence.
 
 **Ce que le projet fait** :
-- chaque réponse du chatbot indique son mode (« IA générative (Mistral) », « réponse calculée sans IA générative »,
+- chaque réponse du chatbot indique son mode (« IA générative (nom du modèle) », « réponse calculée sans IA générative »,
   « garde-fou santé ») et porte une mention d'information ;
 - la page « Le modèle » publie la fiche du modèle (performances, limites, erreurs par sous-groupe) ;
 - le chatbot n'émet aucun diagnostic et oriente vers un professionnel dans les situations sensibles.

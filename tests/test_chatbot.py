@@ -125,7 +125,8 @@ def test_llm_tool_calling_loop(client, headers, monkeypatch):
     _mock_llm(monkeypatch, handler)
     reply = client.post("/api/v1/chat", headers=headers, json={"message": "Que dois-je manger ?",
                                                                "history": [{"role": "user", "content": "Bonjour"}]}).json()
-    assert reply["mode"] == "llm" and reply["tools"] == ["get_user_summary", "search_guidelines"]
+    # extraits officiels toujours fournis d'abord, puis les outils choisis par le modèle
+    assert reply["mode"] == "llm" and reply["tools"] == ["search_guidelines", "get_user_summary", "search_guidelines"]
     assert "kcal par jour" in reply["answer"] and reply["sources"]
     assert requests[0]["tools"] and requests[0]["messages"][0]["role"] == "system"
     assert "chat@test.fr" not in json.dumps(requests)            # aucune identité envoyée au fournisseur
@@ -156,15 +157,75 @@ def test_chat_validation(client, headers):
 
 
 @pytest.mark.parametrize("text, low", [
-    ("d'après vos pesées, elle est d'environ 2 630 kcal/j", False),   # séparateur de milliers (bug du 05/12)
-    ("une dépense de 2 630 kcal/j", False),
-    ("visez 1 800 kcal par jour", False),
+    ("d'après vos pesées, elle est d'environ 2 630 kcal/j", False),   # séparateur de milliers (05/12)
+    ("visez 2 130 kcal par jour", False),
+    ("avec un déficit de 300 kcal/jour, vous perdrez", False),            # un déficit n'est pas un apport (05/12)
     ("Essayez 900 kcal par jour", True),
     ("descendre à 1200 kcal par jour", True),
+    ("mangez seulement 1100 calories", True),
 ])
-def test_output_guardrail_ignores_thousands_separators(text, low):
-    from app.chatbot import LOW_INTAKE
-    assert bool(LOW_INTAKE.search(text)) is low
+def test_output_guardrail_targets_intake_advice_only(text, low):
+    from app.chatbot import INTAKE_ADVICE
+    assert bool(INTAKE_ADVICE.search(text)) is low
+
+
+def test_invented_page_citations_are_removed(client, headers, monkeypatch):
+    _mock_llm(monkeypatch, lambda request: httpx.Response(200, json={"choices": [{"message": {
+        "role": "assistant", "content": "Deux portions de poisson par semaine. Source : [p. 10 du PNNS](https://x.fr)."}}]}))
+    reply = client.post("/api/v1/chat", headers=headers, json={"message": "Combien de poisson par semaine ?"}).json()
+    assert "p. 10" not in reply["answer"] and "non vérifiable" in reply["note"]
+    assert reply["tools"][0] == "search_guidelines" and reply["modele"]  # extraits fournis au modèle, modèle nommé
+    assert reply["sources"] == []                                     # aucune page citée : aucune source affichée
+
+
+def test_only_cited_pages_are_shown_as_sources(client, headers, monkeypatch):
+    # démo du 05/12 : « Quelle est ma dépense ? » affichait les pages 56 et 23, fournies au modèle mais non citées
+    index: BM25Index = app.state.knowledge
+    page = index.search("poisson par semaine", 1)[0]["page"]
+    _mock_llm(monkeypatch, lambda request: httpx.Response(200, json={"choices": [{"message": {
+        "role": "assistant", "content": f"Du poisson deux fois par semaine [p. {page}]."}}]}))
+    reply = client.post("/api/v1/chat", headers=headers, json={"message": "Combien de poisson par semaine ?"}).json()
+    assert [s["page"] for s in reply["sources"]] == [page]
+
+
+def test_bodyfat_tool_reads_the_profile(client, headers, monkeypatch):
+    # banc d'essai du 05/12 : tous les modèles redemandaient sexe, âge, poids et taille, déjà dans le profil
+    calls = []
+
+    def handler(request: httpx.Request):
+        body = json.loads(request.content)
+        calls.append(body)
+        if len(calls) == 1:
+            return httpx.Response(200, json={"choices": [{"message": {"role": "assistant", "content": "", "tool_calls": [
+                {"id": "c1", "type": "function", "function": {"name": "estimate_bodyfat", "arguments": '{"waist_cm": 92}'}}]}}]})
+        result = json.loads([m for m in body["messages"] if m["role"] == "tool"][-1]["content"])
+        return httpx.Response(200, json={"choices": [{"message": {
+            "role": "assistant", "content": f"Environ {result['body_fat_pct']} % de masse grasse."}}]})
+
+    _mock_llm(monkeypatch, handler)
+    reply = client.post("/api/v1/chat", headers=headers, json={"message": "Tour de taille 92 cm : ma masse grasse ?"}).json()
+    assert reply["mode"] == "llm" and "estimate_bodyfat" in reply["tools"]
+    assert "erreur" not in reply["answer"] and 15 < float(reply["answer"].split()[1]) < 50
+
+
+def test_tool_calls_per_round_are_capped(client, headers, monkeypatch):
+    # banc d'essai du 05/12 : un modèle local a demandé 41 recherches d'aliments en un seul tour (75 s)
+    calls = []
+
+    def handler(request: httpx.Request):
+        body = json.loads(request.content)
+        calls.append(body)
+        if len(calls) == 1:
+            many = [{"id": f"c{i}", "type": "function", "function": {"name": "search_food", "arguments": '{"query": "pomme"}'}}
+                    for i in range(12)]
+            return httpx.Response(200, json={"choices": [{"message": {"role": "assistant", "content": "", "tool_calls": many}}]})
+        return httpx.Response(200, json={"choices": [{"message": {"role": "assistant", "content": "Une pomme : 52 kcal."}}]})
+
+    _mock_llm(monkeypatch, handler)
+    reply = client.post("/api/v1/chat", headers=headers, json={"message": "Idée de dîner ?"}).json()
+    assert reply["mode"] == "llm"
+    assert len([m for m in calls[1]["messages"] if m["role"] == "tool"]) == 5      # 5 recherches au plus sur 12
+    assert len(calls[1]["messages"][-6]["tool_calls"]) == 5
 
 
 def test_eating_disorder_history_blocks_weight_loss_advice(client):
