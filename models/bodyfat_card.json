@@ -1,0 +1,212 @@
+{
+  "version": "bodyfat-20261205-534fb15",
+  "modele": "gradient_boosting",
+  "parametres": {
+    "l2_regularization": 1.0,
+    "learning_rate": 0.03,
+    "max_iter": 300,
+    "max_leaf_nodes": 15
+  },
+  "entrees": [
+    "sex",
+    "age",
+    "weight_kg",
+    "height_cm",
+    "waist_cm"
+  ],
+  "cible": "% de masse grasse mesuré par DXA (NHANES)",
+  "donnees": {
+    "fichier": "data/processed/bodyfat.parquet",
+    "sha256": "534fb15f8b77f5d0bb8998de1cd984b91e282792c7ec9abd8b1886aa9b4b4d6f",
+    "n_entrainement": 9281,
+    "n_test": 2426,
+    "decoupage": "entraînement 2011-2016, test 2017-2018"
+  },
+  "validation_croisee": {
+    "regression_lineaire": {
+      "mae": 2.71955779585203,
+      "rmse": 3.4486636868711367,
+      "r2": 0.8418648146078902,
+      "biais": -0.0005509878825631456,
+      "part_erreur_moins_3pts": 0.6266566102790647
+    },
+    "gradient_boosting": {
+      "mae": 2.598407336899185,
+      "rmse": 3.292890131775493,
+      "r2": 0.8558278732291471,
+      "biais": -0.0025079112186851904,
+      "part_erreur_moins_3pts": 0.6535933627841828
+    }
+  },
+  "test": {
+    "modele": {
+      "mae": 2.6755019012788193,
+      "rmse": 3.4272995598308285,
+      "r2": 0.8417555406044029,
+      "biais": -0.21199350457586347,
+      "part_erreur_moins_3pts": 0.6384995877988459
+    },
+    "rfm": {
+      "mae": 3.164868140436874,
+      "rmse": 4.004525053145518,
+      "r2": 0.7839638581197496,
+      "biais": 1.4226065079923738,
+      "part_erreur_moins_3pts": 0.5482275350370981
+    },
+    "deurenberg": {
+      "mae": 4.577617412391381,
+      "rmse": 5.886167636714163,
+      "r2": 0.5332442940663011,
+      "biais": -0.5234085565126726,
+      "part_erreur_moins_3pts": 0.4229183841714757
+    }
+  },
+  "gain_vs_rfm": 0.15462452697650253,
+  "interval_90": 5.357574391974254,
+  "couverture_test": 0.8895300906842539,
+  "bland_altman": {
+    "biais": -0.21199350457586347,
+    "limite_basse": -6.916637853733125,
+    "limite_haute": 6.492650844581398
+  },
+  "importance_permutation": {
+    "age": 0.122,
+    "height_cm": 0.555,
+    "weight_kg": 0.932,
+    "waist_cm": 3.509,
+    "sex": 4.151
+  },
+  "equite": [
+    {
+      "groupe": "sexe",
+      "valeur": "M",
+      "n": 1168,
+      "mae_modele": 2.53,
+      "mae_rfm": 2.74
+    },
+    {
+      "groupe": "sexe",
+      "valeur": "F",
+      "n": 1258,
+      "mae_modele": 2.81,
+      "mae_rfm": 3.55
+    },
+    {
+      "groupe": "tranche_age",
+      "valeur": "18-29",
+      "n": 744,
+      "mae_modele": 2.68,
+      "mae_rfm": 3.08
+    },
+    {
+      "groupe": "tranche_age",
+      "valeur": "45-59",
+      "n": 879,
+      "mae_modele": 2.63,
+      "mae_rfm": 3.19
+    },
+    {
+      "groupe": "tranche_age",
+      "valeur": "30-44",
+      "n": 803,
+      "mae_modele": 2.72,
+      "mae_rfm": 3.22
+    },
+    {
+      "groupe": "classe_imc",
+      "valeur": "<25",
+      "n": 779,
+      "mae_modele": 2.9,
+      "mae_rfm": 3.23
+    },
+    {
+      "groupe": "classe_imc",
+      "valeur": ">=30",
+      "n": 902,
+      "mae_modele": 2.45,
+      "mae_rfm": 3.22
+    },
+    {
+      "groupe": "classe_imc",
+      "valeur": "25-30",
+      "n": 745,
+      "mae_modele": 2.71,
+      "mae_rfm": 3.02
+    },
+    {
+      "groupe": "origine",
+      "valeur": "Asiatique non hispanique",
+      "n": 437,
+      "mae_modele": 2.89,
+      "mae_rfm": 2.94
+    },
+    {
+      "groupe": "origine",
+      "valeur": "Mexicain-Américain",
+      "n": 390,
+      "mae_modele": 2.41,
+      "mae_rfm": 3.1
+    },
+    {
+      "groupe": "origine",
+      "valeur": "Noir non hispanique",
+      "n": 466,
+      "mae_modele": 2.73,
+      "mae_rfm": 3.33
+    },
+    {
+      "groupe": "origine",
+      "valeur": "Blanc non hispanique",
+      "n": 745,
+      "mae_modele": 2.67,
+      "mae_rfm": 3.19
+    },
+    {
+      "groupe": "origine",
+      "valeur": "Autre hispanique",
+      "n": 241,
+      "mae_modele": 2.75,
+      "mae_rfm": 3.44
+    },
+    {
+      "groupe": "origine",
+      "valeur": "Autre / multiple",
+      "n": 147,
+      "mae_modele": 2.47,
+      "mae_rfm": 2.88
+    }
+  ],
+  "reference": {
+    "age": {
+      "mean": 37.47171640986963,
+      "std": 12.362732623755337,
+      "p05": 19.0,
+      "p95": 57.0
+    },
+    "weight_kg": {
+      "mean": 80.73383256114643,
+      "std": 20.990750622595144,
+      "p05": 52.2,
+      "p95": 120.1
+    },
+    "height_cm": {
+      "mean": 167.92574938045468,
+      "std": 9.63984978405607,
+      "p05": 152.3,
+      "p95": 183.7
+    },
+    "waist_cm": {
+      "mean": 96.31379161728262,
+      "std": 16.58972195143633,
+      "p05": 73.0,
+      "p95": 127.1
+    },
+    "part_femmes": 0.49423553496390477
+  },
+  "entraine_le": "2026-12-05T00:37:32+00:00",
+  "scikit_learn": "1.9.1",
+  "limites": [
+    "Population américaine 18-59 ans : à valider sur une population française.",
+    "Estimation, pas un diagnostic : l'intervalle à 90 % est affiché à l'utilisateur."
+  ]
+}
