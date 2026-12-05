@@ -89,11 +89,34 @@ jobs:
           docker run --rm --entrypoint promtool -v "$PWD/monitoring:/etc/prometheus" prom/prometheus:v3.1.0 check config /etc/prometheus/prometheus.yml
       - name: Configuration Alertmanager
         run: docker run --rm --entrypoint amtool -v "$PWD/monitoring:/m" prom/alertmanager:v0.28.0 check-config /m/alertmanager.yml
-      - name: docker-compose.yml valide
+      - name: docker-compose.yml valide (avec et sans le relais du modèle local)
         run: |
           cp .env.example .env
-          sed -i 's/^POSTGRES_PASSWORD=$/POSTGRES_PASSWORD=ci/; s/^GRAFANA_PASSWORD=$/GRAFANA_PASSWORD=ci/; s/^ALERT_WEBHOOK_TOKEN=$/ALERT_WEBHOOK_TOKEN=ci/' .env
+          sed -i 's/^POSTGRES_PASSWORD=$/POSTGRES_PASSWORD=ci/; s/^GRAFANA_PASSWORD=$/GRAFANA_PASSWORD=ci/; s/^ALERT_WEBHOOK_TOKEN=$/ALERT_WEBHOOK_TOKEN=ci/; s/^DEMO_PASSWORD=$/DEMO_PASSWORD=ci/' .env
           docker compose config --quiet
+          OLLAMA_RELAIS_IP=172.17.0.1 docker compose --profile ia config --quiet
+      - name: Script de lancement (shellcheck)
+        run: shellcheck scripts/start.sh
+
+  lancement:
+    name: Lancement complet par le script (start.sh)
+    needs: tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Premier lancement sur une machine neuve (.env et secrets générés, image construite, sans LLM)
+        run: bash scripts/start.sh --build --sans-ia
+      - name: Données importées et profil de démonstration créé
+        run: |
+          aliments=$(echo "select count(*) from aliment;" | docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tA')
+          demo=$(echo "select count(*) from utilisateur where email = 'demo@nutripredict.local';" | docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tA')
+          echo "aliments : $aliments, compte de démo : $demo"
+          test "$aliments" -gt 30000 && test "$demo" -eq 1
+      - name: Second lancement (idempotent)
+        run: bash scripts/start.sh --build --sans-ia
+      - name: Journaux en cas d'échec
+        if: failure()
+        run: docker compose logs --tail 50
 
   image:
     name: Construction de l'image Docker
