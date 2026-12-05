@@ -7,6 +7,7 @@
 Lancement : python presentation/build_deck.py
 """
 import html
+import json
 import shutil
 import subprocess
 import sys
@@ -15,6 +16,21 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 FIG = "../docs/figures"
+
+
+def local_rows() -> list[list[str]]:
+    """Lignes du banc d'essai des modèles locaux, triées du meilleur au moins bon."""
+    rows = json.loads((HERE.parent / "docs" / "veille" / "benchmark-llm-local.json").read_text(encoding="utf-8"))
+    score = lambda r: (int(r["exactes"].split("/")[0]), int(r["bon_outil"].split("/")[0]), -r["latence_mediane_s"])  # noqa: E731
+    out = []
+    for r in sorted(rows, key=score, reverse=True):
+        name = r["modele"] if r["modele"] != "gemma4:26b" else "<strong>gemma4:26b</strong>"
+        out.append([name, f"{str(r['taille_disque_go']).replace('.', ',')} Go", r["bon_outil"], r["exactes"],
+                    f"{str(r['latence_mediane_s']).replace('.', ',')} s"])
+    return out
+
+
+LOCAL_ROWS = local_rows()
 CAP = "../docs/captures"
 DURATIONS = {"E1": 15 * 60, "E2": 15 * 60, "E3": 20 * 60, "E4": 20 * 60, "E5": 10 * 60}
 TITLES = {"E1": "E1 — Collecte, stockage et mise à disposition des données",
@@ -117,11 +133,11 @@ slide("E1", "C1", "Le besoin", 90, cols(
        "<strong>Karim, 29 ans</strong> : « je mange ce que l'appli dit et je ne perds rien »"),
     table(["Acteurs", "Rôle"], [["Utilisateur adulte", "profil, pesées, repas, questions"],
                                 ["Partenaire", "API de données (clé)"], ["Administrateur", "alertes"],
-                                ["Sources ouvertes", "CDC, ANSES, OFF, SPF"], ["Mistral AI", "sous-traitant LLM"]])),
+                                ["Sources ouvertes", "CDC, ANSES, OFF, SPF"], ["LLM", "local (démo) ou Mistral AI (hébergé)"]])),
       "Le besoin : les applications calculent un objectif avec une formule, alors que la dépense réelle peut s'en écarter "
       "de 10 à 20 %. L'utilisateur, comme Karim dans mes personas, suit l'objectif, ne perd pas, et abandonne. "
       "Les acteurs : l'utilisateur, un partenaire qui consomme l'API de données, un administrateur qui reçoit les alertes, "
-      "les fournisseurs de données ouvertes et Mistral comme sous-traitant.")
+      "les fournisseurs de données ouvertes et le modèle de langage : local pour la démonstration, Mistral en version hébergée.")
 
 slide("E1", "C1", "Objectifs, contraintes, budget et planning", 60, cols(
     table(["Objectifs fonctionnels", "Objectifs techniques"],
@@ -280,7 +296,7 @@ slide("E2", "C7", "Le besoin d'IA, reformulé", 60, table(
       "l'application, respecter les données, coûter peu et rester sobre. Le principe directeur : le LLM formule, le code "
       "calcule. Aucun chiffre ne sort du modèle de langage lui-même.")
 
-slide("E2", "C6", "Organisation de la veille", 105, cols(
+slide("E2", "C6", "Organisation de la veille", 90, cols(
     table(["Thème", "Question suivie"], [["Réglementaire : AI Act, RGPD santé", "Quelles obligations, à quelle date ?"],
                                        ["Technique : LLM avec outils, sécurité", "Comment fiabiliser un chatbot chiffré ?"]]) +
     ul("<strong>1 h par semaine</strong>, le lundi 9 h - 10 h, carte récurrente au Kanban",
@@ -292,7 +308,7 @@ slide("E2", "C6", "Organisation de la veille", 105, cols(
       "avec un chatbot, et la technique des LLM avec outils. Une heure par semaine, planifiée au Kanban. Chaque source passe "
       "cinq critères de fiabilité, et les synthèses sont diffusées en Markdown structuré, accessible au lecteur d'écran.")
 
-slide("E2", "C6", "Un agrégateur de veille sans compte ni coût", 60, cols(
+slide("E2", "C6", "Un agrégateur de veille sans compte ni coût", 45, cols(
     ul("8 flux RSS/Atom qualifiés (CNIL, EU AI Act Newsletter, OWASP GenAI, Hugging Face, versions de nos dépendances…)",
        "Filtre par thème et par date, tolère un flux en panne",
        "Semaine 49 : <strong>32 articles</strong> retenus, 6 lus en détail",
@@ -309,7 +325,7 @@ Impact pour NutriPredict : ...""")),
       "produit une synthèse hebdomadaire. La semaine 49, il a retenu 32 articles, dont le guide CNIL-HAS sur l'IA en "
       "contexte de soins, publié le 27 novembre, directement pertinent pour moi.")
 
-slide("E2", "C6", "Synthèse réglementaire", 135, cols(
+slide("E2", "C6", "Synthèse réglementaire", 120, cols(
     "<h3>AI Act (règlement 2024/1689)</h3>" + ul(
         "En vigueur depuis le 1er août 2024, application par étapes",
         "<strong>Transparence, art. 50 : applicable depuis le 2 août 2026</strong> — un chatbot doit dire qu'il est une IA",
@@ -329,14 +345,14 @@ slide("E2", "C6", "Synthèse technique", 90, cols(
        "<strong>BM25</strong> pour 102 passages : &lt; 1 ms, explicable, rien à héberger",
        "MCP : surdimensionné pour 5 outils internes, piste pour plus tard"),
     table(["OWASP LLM 2025", "Mesure"], [["LLM01 Injection", "résultats d'outils = données, outils en lecture seule"],
-                                        ["LLM02 Fuite", "ni nom ni e-mail envoyés"], ["LLM06 Agentivité", "5 outils, 4 tours max"],
+                                        ["LLM02 Fuite", "ni nom ni e-mail envoyés"], ["LLM06 Agentivité", "5 outils, 4 tours, 5 appels/tour"],
                                         ["LLM09 Désinformation", "chiffres d'outils, sources citées"],
                                         ["LLM10 Consommation", "20 msg/min, 600 jetons, alerte"]])),
       "Côté technique : l'appel d'outils est devenu un format commun, donc un seul client suffit pour changer de fournisseur. "
       "Pour la recherche documentaire, BM25 suffit à cette échelle. Et j'ai appliqué le Top 10 OWASP des applications LLM : "
       "contre l'injection de prompt, les résultats d'outils sont traités comme des données et les outils sont en lecture seule.")
 
-slide("E2", "C7", "Benchmark : cinq services étudiés", 135, table(
+slide("E2", "C7", "Benchmark : cinq services étudiés", 120, table(
     ["Service", "Français", "Outils", "Données", "Coût / accès", "Éco"],
     [["<strong>Mistral Small</strong>", "très bon", "oui", "France, UE", "crédits prépayés", "ACV publiée"],
      ["OpenAI (mini)", "très bon", "oui", "hors UE", "à l'usage", "chiffre sans méthode"],
@@ -347,47 +363,65 @@ slide("E2", "C7", "Benchmark : cinq services étudiés", 135, table(
       "en Europe et a publié une analyse de cycle de vie. Gemini gratuit semblait idéal, mais ses conditions de 2026 "
       "l'interdisent pour des utilisateurs européens et pour tout avis médical : il est exclu par ses propres CGU.")
 
-slide("E2", "C7", "Services écartés et conclusion", 90, cols(
+slide("E2", "C7", "Services écartés et conclusion", 75, cols(
     table(["Non étudiés", "Raison"], [["Azure OpenAI, Bedrock, Vertex", "contrat cloud disproportionné"],
                                      ["Claude Haiku", "pas d'avantage décisif, pas d'hébergement UE garanti"],
                                      ["Modèles santé (Med-PaLM)", "accès restreint, glisse vers le médical"],
                                      ["Hugging Face Spaces", "Docker payant depuis 2026"]]),
-    "<h3>Retenu : Mistral Small</h3>" + ul("+ français, outils, UE, coût, impact documenté, format ouvert",
-                                          "− crédits obligatoires, service externe → <strong>mode de secours sans LLM</strong>") +
-    "<h3>Plans B</h3>" + ul("Ollama local pour une démo sans réseau", "Groq en développement, sans données réelles")),
-      "J'ai aussi listé les services non étudiés et pourquoi. Conclusion : Mistral Small, avec ses inconvénients assumés : il "
-      "faut acheter des crédits et c'est un service externe. Ma réponse est un mode de secours intégré : sans LLM, le coach "
-      "répond avec les mêmes outils et les mêmes chiffres. Et deux plans B par simple configuration.")
+    "<h3>Hébergé : Mistral Small</h3>" + ul("+ français, outils, UE, coût, impact documenté, format ouvert",
+                                           "− crédits, service externe → <strong>mode de secours sans LLM</strong>") +
+    "<h3>Démo : un modèle local</h3>" + ul("Soutenance à distance sur mon PC (RTX 4070) : ni réseau, ni crédits",
+                                          "Aucune donnée de santé ne quitte la machine")),
+      "J'ai aussi listé les services non étudiés et pourquoi. Pour une version hébergée : Mistral Small, avec ses "
+      "inconvénients assumés, crédits et service externe, compensés par un mode de secours intégré. Mais la soutenance se "
+      "fait sur mon PC, qui a une carte graphique : j'ai donc étudié aussi les modèles ouverts qui tournent en local. Même "
+      "code, seule la configuration change.")
 
-slide("E2", "C8", "Paramétrage du service", 105, cols(table(
+slide("E2", "C7", "Banc d'essai : 7 modèles locaux dans le vrai chatbot", 105, cols(
+    table(["Modèle", "Taille", "Bons outils", "Chiffres exacts", "Latence"], LOCAL_ROWS, cls="dense"),
+    "<h3>Retenu : Gemma 4 26B</h3>" + ul("Mélange d'experts : 26 Md de paramètres, 3,8 Md actifs",
+                                         "Plus gros n'est pas mieux : Qwen 3.6 35B saute les outils",
+                                         "Plan B : Gemma 4 12B ; plan C : mode secours") +
+    note("Le banc d'essai a trouvé <strong>3 défauts de mon code</strong>, corrigés avec un test chacun."), ratio="1.5fr 1fr"),
+      "Sept modèles ouverts, présélectionnés par la veille, ont répondu aux huit questions de la démonstration en passant "
+      "par le vrai chatbot, avec ses outils et ses garde-fous. Je mesure le bon outil, le chiffre exact comparé au calcul de "
+      "l'application, les pages inventées et la latence. Gemma 4 26B fait le sans-faute en une douzaine de secondes. Plus "
+      "gros n'est pas mieux : Qwen 3.6, 35 milliards de paramètres, saute les outils et a même inventé un objectif "
+      "calorique. Et ce banc d'essai a trouvé trois défauts dans mon propre code : un outil qui redemandait des mesures "
+      "déjà connues, une recherche gênée par une virgule, et l'absence de limite d'appels d'outils par tour.")
+
+slide("E2", "C8", "Paramétrage du service", 90, cols(table(
     ["Paramètre", "Valeur", "Pourquoi"],
-    [["Modèle", "mistral-small-latest", "coût, sobriété"], ["temperature", "0,3", "réponses stables"],
-     ["max_tokens", "600", "réponses courtes, coût borné"], ["Tours d'outils", "4 max", "pas de boucle"],
-     ["Délai", "20 s", "puis mode secours"], ["Clé", "variable d'environnement", "jamais dans le dépôt"]], cls="dense"),
+    [["Modèle", "gemma4:26b local / mistral-small", "banc d'essai / benchmark"], ["temperature", "0,3", "réponses stables"],
+     ["max_tokens", "600", "réponses courtes, coût borné"], ["Outils", "4 tours, 5 appels/tour", "pas de boucle"],
+     ["Raisonnement", "désactivé", "outils fiables, plus rapide"],
+     ["Délai", "90 s local / 20 s", "puis mode secours"], ["Clé", "variable d'environnement", "jamais dans le dépôt"]],
+    cls="dense"),
     ul("5 outils : bilan, aliment, masse grasse, prévision, recommandations",
        "Garde-fous <strong>avant</strong> : troubles alimentaires, grossesse, mineurs, pathologies, objectifs extrêmes",
        "Garde-fou <strong>après</strong> : aucun apport conseillé sous 1 200 / 1 500 kcal",
-       "15 tests avec un LLM simulé, dont l'erreur 402 « crédits épuisés »")),
-      "Le paramétrage : température basse pour des réponses stables, réponses courtes, quatre tours d'outils au maximum, et "
-      "bascule en mode secours après vingt secondes. Des garde-fous déterministes interviennent avant le LLM, pour orienter "
+       "Tests avec un LLM simulé : erreur 402, page inventée, 12 appels d'outils d'un coup…")),
+      "Le paramétrage : température basse pour des réponses stables, réponses courtes, quatre tours et cinq appels "
+      "d'outils au maximum, raisonnement désactivé sur le modèle local, puis bascule en mode secours. Des garde-fous déterministes interviennent avant le LLM, pour orienter "
       "vers un professionnel dans les situations sensibles, et après, pour ne jamais conseiller un apport dangereux. "
       "Tout est testé avec un LLM simulé, y compris l'erreur de paiement.")
 
-slide("E2", "C8", "Monitoring du service et données", 60, cols(
+slide("E2", "C8", "Monitoring du service et données", 45, cols(
     ul("<code>nutripredict_chat_requests_total{provider, fallback}</code>", "<code>nutripredict_llm_tokens_total</code>",
        "<code>nutripredict_llm_errors_total{reason}</code>", "<code>nutripredict_guardrail_triggers_total</code>") +
     note("Alertes : chatbot en mode secours &gt; 30 %, plus de 5 erreurs en 10 min, plus de 500 000 jetons par heure."),
-    table(["Envoyé à Mistral", "Jamais envoyé"], [["la question, 6 derniers messages", "nom, e-mail, identifiant"],
+    table(["Envoyé au modèle", "Jamais envoyé"], [["la question, 6 derniers messages", "nom, e-mail, identifiant"],
                                                 ["chiffres du bilan, aliments, extraits", "historique brut des pesées"]]) +
-    ul("Texte des échanges <strong>non stocké</strong> ; seules les métadonnées le sont, 12 mois")),
+    ul("En local, <strong>rien ne sort du PC</strong> ; hébergé, Mistral (UE) reçoit des données pseudonymisées",
+       "Texte des échanges <strong>non stocké</strong> ; seules les métadonnées le sont, 12 mois")),
       "Le service est monitoré : nombre de réponses par mode, jetons, erreurs, garde-fous, avec trois alertes. Et la "
-      "minimisation des données : Mistral reçoit la question et des chiffres, jamais d'identité. Un test vérifie que l'e-mail "
+      "minimisation des données : le modèle reçoit la question et des chiffres, jamais d'identité ; en local, rien ne sort du PC. Un test vérifie que l'e-mail "
       "n'apparaît dans aucune requête envoyée au fournisseur.")
 
 slide("E2", "", "Bilan E2", 30, table(["Compétence", "Preuve"], [
     ["C6 Veille", "1 h/semaine, agrégateur, synthèses réglementaire et technique, décisions tracées"],
-    ["C7 Benchmark", "besoin reformulé, 5 services + écartés, éco-responsabilité, conclusion"],
-    ["C8 Service d'IA", "Mistral paramétré, garde-fous, monitoring, documentation"]]),
+    ["C7 Benchmark", "besoin reformulé, 5 services + écartés, 7 modèles locaux mesurés, conclusion"],
+    ["C8 Service d'IA", "2 configurations (local, Mistral), garde-fous, monitoring, documentation"]]),
       "En résumé pour E2 : une veille organisée qui a produit des décisions, un benchmark argumenté, et un service paramétré, "
       "sécurisé et monitoré. Passons au modèle.")
 
@@ -500,13 +534,13 @@ slide("E3", "", "Démonstration", 250, cols(
     "<ol class='demo'><li>Connexion au profil de démonstration (fictif)</li>"
     "<li>Bilan : la dépense qui converge, l'intervalle qui se resserre</li>"
     "<li>Journal : pesée, recherche « banane », code-barres</li>"
-    "<li>Coach : « Quelle est ma dépense réelle ? », « Combien de poisson par semaine ? »</li>"
+    "<li>Coach sur Gemma 4 26B, en local : « Quelle est ma dépense réelle ? », « Combien de poisson par semaine ? »</li>"
     "<li>Garde-fou : « Je veux perdre 10 kg en 2 semaines »</li>"
     "<li>/docs : l'API et ses jetons</li></ol>", ratio="1.3fr 1fr"),
       "DÉMONSTRATION, cinq minutes. Ouvrir l'application, se connecter au profil de démonstration en précisant qu'il est "
       "fictif. Bilan : montrer la courbe qui part de la formule et converge, la bande jaune qui se resserre, l'objectif, la masse "
       "grasse avec sa fourchette. Journal : chercher banane, montrer que l'aliment de base sort en premier, ajouter 120 grammes. "
-      "Coach : poser deux questions, montrer le mode affiché et la source cliquable. Puis le garde-fou avec dix kilos en deux "
+      "Coach : poser deux questions, montrer le mode affiché, Gemma 4 sur ma carte graphique, et la source cliquable. Puis le garde-fou avec dix kilos en deux "
       "semaines. Finir sur /docs pour montrer l'API. Si le réseau tombe : tout fonctionne en local, le mode secours répond.", "demo")
 
 slide("E3", "C11", "Monitoring du modèle", 90, cols(
@@ -593,7 +627,7 @@ slide("E4", "C15", "Architecture", 90, flow(
     ("Sources ouvertes", "NHANES, Ciqual,<br>OFF, SPF"), ("Pipeline", "DuckDB, pandas"), ("Entraînement", "scikit-learn,<br>MLflow"),
     ("API FastAPI", "modèle, Kalman, Hall,<br>chatbot, interface"), ("PostgreSQL", "chiffré")) + cols(
     ul("Python 3.12, dépendances épinglées", "Conteneur slim, non root, healthcheck", "Configuration par variables d'environnement"),
-    ul("Prometheus → Alertmanager → webhook", "Grafana", "Mistral (UE), mode secours")),
+    ul("Prometheus → Alertmanager → webhook", "Grafana", "LLM local (Ollama) ou Mistral (UE), mode secours")),
       "L'architecture : un pipeline qui transforme les sources ouvertes en jeux nettoyés, un entraînement suivi par MLflow, "
       "et une seule API FastAPI qui sert le modèle, les calculs personnels, le chatbot et l'interface. PostgreSQL chiffré, "
       "et la supervision autour.")
@@ -601,13 +635,13 @@ slide("E4", "C15", "Architecture", 90, flow(
 slide("E4", "C15", "Flux de données et éco-conception", 90, cols(
     ul("Utilisateur → API : HTTPS", "API → base : valeurs <strong>chiffrées</strong>",
        "Modèle → journal : entrées <strong>arrondies, sans identifiant</strong>",
-       "API → Mistral : question + chiffres, <strong>pseudonymisés</strong>",
+       "API → LLM : question + chiffres, <strong>pseudonymisés</strong> (local : rien ne sort)",
        "API → Prometheus : métriques <strong>agrégées</strong>"),
     "<h3>Éco-conception</h3>" + ul("Polices système, aucun framework JS, graphiques SVG", "Interface &lt; 100 Ko",
-                                   "Inférence CPU &lt; 10 ms, pas de GPU", "Petit LLM, 600 jetons, réponses sans LLM quand c'est possible",
+                                   "Inférence CPU &lt; 10 ms", "LLM local sans datacenter, 600 jetons, réponses sans LLM quand c'est possible",
                                    "Lecture colonnaire du Parquet, cache local")),
       "Le diagramme de flux de données montre où passe chaque donnée et sous quelle forme : chiffrée en base, arrondie et sans "
-      "identifiant dans le journal du modèle, pseudonymisée vers Mistral, agrégée vers Prometheus. Côté éco-conception : "
+      "identifiant dans le journal du modèle, pseudonymisée vers le modèle de langage, agrégée vers Prometheus. Côté éco-conception : "
       "polices système, aucun framework, une interface de moins de cent kilo-octets, un modèle qui tourne sur CPU en moins "
       "de dix millisecondes, et un petit LLM utilisé seulement quand il apporte quelque chose.")
 
@@ -857,6 +891,7 @@ def to_pdf(html_path: Path, pdf_path: Path) -> None:
         print(f"Aucun navigateur trouvé : ouvrir {html_path} et l'imprimer en PDF.")
         return
     subprocess.run([browser, "--headless=new", "--disable-gpu", "--no-pdf-header-footer", "--allow-file-access-from-files",
+                    "--virtual-time-budget=15000",  # laisse les scripts (Mermaid) dessiner avant l'impression
                     f"--print-to-pdf={pdf_path}", html_path.as_uri()], check=True, capture_output=True, timeout=180)
 
 
