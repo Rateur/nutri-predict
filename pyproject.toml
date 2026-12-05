@@ -1,6 +1,6 @@
 [project]
 name = "nutripredict"
-version = "2.2.0"
+version = "2.3.0"
 description = "Coach nutrition IA : modèles entraînés sur données mesurées, chatbot outillé, API FastAPI"
 requires-python = ">=3.12"
 
