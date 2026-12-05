@@ -188,6 +188,22 @@ def test_only_cited_pages_are_shown_as_sources(client, headers, monkeypatch):
     assert [s["page"] for s in reply["sources"]] == [page]
 
 
+@pytest.mark.parametrize("invented", [False, True])
+def test_grouped_citations_are_all_checked(client, headers, monkeypatch, invented):
+    # capture du 05/12 : « [p. 34, p. 50] » n'affichait que la page 34, et la 50 n'était pas vérifiée
+    question = "Combien de poisson par semaine ?"
+    index: BM25Index = app.state.knowledge
+    first, second = sorted({p["page"] for p in index.search(question, 3)})[:2]
+    second = 999 if invented else second
+    _mock_llm(monkeypatch, lambda request: httpx.Response(200, json={"choices": [{"message": {
+        "role": "assistant", "content": f"Du poisson deux fois par semaine [p. {first}, p. {second}]."}}]}))
+    reply = client.post("/api/v1/chat", headers=headers, json={"message": question}).json()
+    if invented:
+        assert "p. 999" not in reply["answer"] and "non vérifiable" in reply["note"]
+    else:
+        assert sorted(s["page"] for s in reply["sources"]) == [first, second]
+
+
 def test_bodyfat_tool_reads_the_profile(client, headers, monkeypatch):
     # banc d'essai du 05/12 : tous les modèles redemandaient sexe, âge, poids et taille, déjà dans le profil
     calls = []
