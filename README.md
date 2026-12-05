@@ -108,12 +108,12 @@ flowchart LR
 | `app/` | API FastAPI, science (formules, Kalman, Hall), chatbot, interface web statique |
 | `monitoring/` | Prometheus, règles d'alerte, Alertmanager, tableau de bord Grafana, bac à sable |
 | `veille/` | Agrégateur RSS de veille |
-| `tests/` | 111 tests (89 % de couverture, seuil 80 %) |
+| `tests/` | 114 tests (89 % de couverture, seuil 80 %) |
 | `docs/` | Conception, Merise, RGPD, veille, benchmark, monitoring, incidents, tests, gestion de projet |
 
 ## Qualité et sécurité
 
-- **Tests** : 111 tests, exécutés sur PostgreSQL en CI ; seuil de couverture bloquant à 80 %. Voir [`docs/tests.md`](docs/tests.md).
+- **Tests** : 114 tests, exécutés sur PostgreSQL en CI ; seuil de couverture bloquant à 80 %. Voir [`docs/tests.md`](docs/tests.md).
 - **CI/CD** : lint, tests, vérification des règles d'alerte, image construite et démarrée ; chaîne MLOps avec rapport
   d'évaluation en commentaire de PR ; livraison sur tag vers GHCR puis release.
 - **Sécurité** : JWT court avec rotation, contrôle d'accès par objet, validation stricte, limitation de débit, CSP sans
