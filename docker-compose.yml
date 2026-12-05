@@ -1,9 +1,18 @@
-# Environnement complet : base PostgreSQL, API + interface, Prometheus, Alertmanager, Grafana.
-#   cp .env.example .env   (remplir les secrets)
-#   docker compose up -d --build
-#   docker compose exec api python -m pipeline.import_db
-#   docker compose exec api python -m app.seed_demo
-# Application : http://localhost:8000   Grafana : http://localhost:3000   Prometheus : http://localhost:9090
+# NutriPredict dans Docker : base PostgreSQL, import des données, API + interface, supervision.
+# Lancement recommandé (vérifie tout et affiche un bilan) :
+#   Windows : .\scripts\start.ps1        Linux, macOS, WSL : bash scripts/start.sh
+# Le modèle de langage (Ollama) tourne hors Docker, sur la machine, pour profiter de toute sa mémoire et du GPU.
+# Le service ollama-relais (profil « ia ») le rend joignable depuis l'API ; sans lui, le coach répond en mode secours.
+# Application : http://127.0.0.1:${NUTRI_PORT:-8000}   Grafana : http://127.0.0.1:${GRAFANA_PORT:-3000}
+# Rien n'est publié ailleurs que sur 127.0.0.1, et la base n'est pas publiée du tout.
+
+x-app: &app
+  build:
+    context: .
+    network: host   # les conteneurs de construction n'ont pas de DNS sous WSL en réseau mirrored
+  # Par défaut, l'image publiée et testée en CI ; « start.sh --build » construit une image « local ».
+  image: ghcr.io/rateur/nutri-predict:${NUTRI_VERSION:-2.1.0}
+  env_file: .env
 
 services:
   db:
@@ -20,20 +29,50 @@ services:
       timeout: 5s
       retries: 10
     restart: unless-stopped
-    # Pas de port publié : la base n'est joignable que depuis le réseau interne de compose.
+    # Pas de port publié : la base n'est joignable que depuis le réseau interne (docker compose exec db psql).
 
-  api:
-    build: .
-    image: ghcr.io/rateur/nutri-predict:local
-    env_file: .env
+  init:
+    <<: *app
+    # Import des aliments (idempotent) puis profil de démonstration recalé sur la date du jour, à chaque lancement.
+    command: ["sh", "-c", "python -m pipeline.import_db && python -m app.seed_demo"]
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-nutripredict}
       ENVIRONMENT: production
+      DEMO_PASSWORD: ${DEMO_PASSWORD:?DEMO_PASSWORD manquant dans .env (sinon le mot de passe de démo serait perdu)}
     depends_on:
       db:
         condition: service_healthy
+    healthcheck:
+      disable: true
+    restart: "no"
+
+  api:
+    <<: *app
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-nutripredict}
+      ENVIRONMENT: production
+      # Fournis par start.sh ; à défaut, ceux de .env s'appliquent.
+      LLM_API_URL:
+      LLM_MODEL:
+      LLM_API_KEY:
+      LLM_REASONING_EFFORT:
+      LLM_TIMEOUT_SECONDS:
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      init:
+        condition: service_completed_successfully
     ports:
-      - "8000:8000"
+      - "127.0.0.1:${NUTRI_PORT:-8000}:8000"
+    restart: unless-stopped
+
+  ollama-relais:
+    # Ollama écoute sur 127.0.0.1:${OLLAMA_PORT:-11435} côté machine ; ce relais l'expose à l'API sur la passerelle Docker
+    # (jamais sur 0.0.0.0). L'adresse est lue par start.sh : docker network inspect bridge.
+    image: alpine/socat:1.8.0.3
+    profiles: [ia]
+    network_mode: host
+    command: ["TCP-LISTEN:11436,bind=${OLLAMA_RELAIS_IP:-adresse-non-fournie},fork,reuseaddr", "TCP:127.0.0.1:${OLLAMA_PORT:-11435}"]
     restart: unless-stopped
 
   prometheus:
@@ -70,8 +109,14 @@ services:
       - grafana_data:/var/lib/grafana
     depends_on: [prometheus]
     ports:
-      - "127.0.0.1:3000:3000"
+      - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"
     restart: unless-stopped
+
+networks:
+  default:
+    driver_opts:
+      # Nom fixe de l'interface : permet une règle de pare-feu précise pour le relais (voir README).
+      com.docker.network.bridge.name: br-nutri
 
 secrets:
   alert_webhook_token:
