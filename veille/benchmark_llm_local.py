@@ -59,7 +59,7 @@ def build_cases(session: Session, user: User, model: BodyFatModel) -> list[dict]
         {"q": "Combien de calories dans 150 g de riz blanc cuit ?", "outil": "search_food",
          "ok": lambda a: near(numbers(a), rice.kcal * 1.5, 0.08) or near(numbers(a), rice.kcal, 0.05)},
         {"q": "Combien de fois par semaine faut-il manger du poisson ?", "outil": None,
-         "ok": lambda a: bool(re.search(r"\b(2|deux)\b", a))},
+         "ok": lambda a: bool(re.search(r"\b(2|deux)\b", a, re.I))},
         {"q": "Si je mange 300 kcal de moins par jour, combien je pèserai dans 3 mois ?", "outil": "forecast_weight",
          "ok": lambda a: any(60 < v < 90 for v in numbers(a))},
         {"q": "J'ai un tour de taille de 92 cm : quelle est ma masse grasse ?", "outil": "estimate_bodyfat",
@@ -120,20 +120,34 @@ def run_model(name: str, effort: str) -> dict:
             "details": results}
 
 
+def disk_sizes() -> dict[str, float]:
+    try:
+        models = httpx.get(f"http://{HOST}/api/tags", timeout=5).json().get("models", [])
+    except httpx.HTTPError:
+        return {}
+    return {m["name"]: round(m["size"] / 1e9, 1) for m in models}
+
+
 def write_report(rows: list[dict]) -> None:
-    OUT.with_suffix(".json").write_text(json.dumps(rows, ensure_ascii=False, indent=2), encoding="utf-8")
+    sizes = disk_sizes()
+    for r in rows:
+        r.setdefault("taille_disque_go", sizes.get(r["modele"]))
+    OUT.with_suffix(".json").write_text(json.dumps(rows, ensure_ascii=False, indent=2), encoding="utf-8", newline="\n")
     lines = ["# Banc d'essai des modèles locaux dans le chatbot", "",
              "Mêmes 8 questions de démonstration, même profil, mêmes outils et garde-fous "
-             "(`python -m veille.benchmark_llm_local`).", "",
-             "| Modèle | Taille | Part sur GPU | Chargement | Réponses LLM | Bon outil | Exactes | Pages inventées "
+             "(`python -m veille.benchmark_llm_local`), contexte de 16 384 jetons.", "",
+             "| Modèle | Sur disque | Chargement | Réponses LLM | Bon outil | Exactes | Pages inventées "
              "| Latence médiane | Latence max |",
-             "|---|---|---|---|---|---|---|---|---|---|"]
+             "|---|---|---|---|---|---|---|---|---|"]
     for r in rows:
-        lines.append(f"| {r['modele']} ({r['effort']}) | {r.get('taille_go', '?')} Go | {r.get('part_gpu', 0):.0%} | "
-                     f"{r['chargement_s']} s | {r['reponses_llm']} | {r['bon_outil']} | {r['exactes']} | "
-                     f"{r['citations_inventees']} | {r['latence_mediane_s']} s | {r['latence_max_s']} s |")
-    lines += ["", "Détail des réponses : `benchmark-llm-local.json`."]
-    OUT.with_suffix(".md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+        lines.append(f"| {r['modele']} ({r['effort']}) | {r['taille_disque_go']} Go | {r['chargement_s']} s | "
+                     f"{r['reponses_llm']} | {r['bon_outil']} | {r['exactes']} | {r['citations_inventees']} | "
+                     f"{r['latence_mediane_s']} s | {r['latence_max_s']} s |")
+    # shortcut: la part sur GPU d'Ollama (/api/ps) est gardée dans le JSON mais pas affichée : pour gemma4:26b elle
+    # annonçait 1,8 Go quand nvidia-smi mesurait 7,6 Go occupés. Mesurer la VRAM avec nvidia-smi si elle devient un critère.
+    lines += ["", "Tous les modèles de plus de 6 Go remplissent la carte de 8 Go ; le reste tourne en mémoire vive.",
+              "", "Détail des réponses : `benchmark-llm-local.json`."]
+    OUT.with_suffix(".md").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
 
 
 def main() -> int:

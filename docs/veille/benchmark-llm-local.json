@@ -1,0 +1,847 @@
+[
+  {
+    "modele": "ministral-3:8b",
+    "effort": "défaut",
+    "chargement_s": 14.1,
+    "taille_go": 7.8,
+    "part_gpu": 0.7,
+    "reponses_llm": "8/8",
+    "bon_outil": "8/8",
+    "exactes": "7/8",
+    "citations_inventees": 0,
+    "latence_mediane_s": 9.1,
+    "latence_max_s": 13.0,
+    "details": [
+      {
+        "question": "Quelle est ma dépense réelle ?",
+        "latence_s": 8.0,
+        "mode": "llm",
+        "outils": [
+          "get_user_summary"
+        ],
+        "bon_outil": true,
+        "exact": true,
+        "citation_inventee": false,
+        "citations_valides": 0,
+        "mots": 72,
+        "reponse": "Ta **dépense réelle moyenne** est estimée à **2 630 kcal/jour** (calculée sur 57 jours via tes pesées). C’est une valeur fiable, car basée sur tes données réelles.\n\nTon objectif actuel est de **2 130 kcal/jour** pour une perte progressive. Si tu sens que tu as moins d’énergie, on peut ajuster légèrement, mais reste dans cette fourchette pour des résultats durables.\n\nTu veux des conseils pour atteindre cet objectif sans frustration ? 😊"
+      },
+      {
+        "question": "Combien dois-je manger par jour pour atteindre mon objectif ?",
+        "latence_s": 10.8,
+        "mode": "llm",
+        "outils": [
+          "get_user_summary"
+        ],
+        "bon_outil": true,
+        "exact": true,
+        "citation_inventee": false,
+        "citations_valides": 0,
+        "mots": 101,
+        "reponse": "Ton objectif est fixé à **2 130 kcal/jour** pour une perte progressive et durable. Actuellement, tu manges en moyenne **1 960 kcal/jour**, ce qui explique la légère baisse de poids ces dernières semaines.\n\nPour rester sur la bonne voie :\n- **Priorité aux aliments rassasiants** (légumes, protéines maigres, céréales complètes).\n- **Évite les excès de sel** (hypertension).\n- **Bouge un peu plus** (même 20-30 min/jour) pour soutenir la perte.\n\nTon corps répond bien : à ce rythme, tu devrais atteindre ton poids cible en **9 mois**. 💪\n*(Si tu as des fringales, des fruits ou des légumes croquants peuvent aider !)*"
+      },
+      {
+        "question": "Combien de calories dans 150 g de riz blanc cuit ?",
+        "latence_s": 5.5,
+        "mode": "llm",
+        "outils": [
+          "search_food"
+        ],
+        "bon_outil": true,
+        "exact": true,
+        "citation_inventee": false,
+        "citations_valides": 0,
+        "mots": 31,
+        "reponse": "Pour **150 g de riz blanc cuit**, compte environ **230 kcal** (soit 146–155 kcal × 1,5).\n*Astuce* : Pour plus de fibres, alterne avec du riz complet ou semi-complet ! 🌾"
+      },
+      {
+        "question": "Combien de fois par semaine faut-il manger du poisson ?",
+        "latence_s": 7.0,
+        "mode": "llm",
+        "outils": [],
+        "bon_outil": true,
+        "exact": true,
+        "citation_inventee": false,
+        "citations_valides": 1,
+        "mots": 55,
+        "reponse": "D’après les recommandations officielles, il est conseillé de consommer **du poisson 2 fois par semaine**, dont **au moins une fois un poisson gras** (sardines, maquereau, saumon, etc.) pour ses bienfaits en oméga-3. Varier les espèces et les modes de préparation (frais, surgelé, en conserve) est idéal pour équilibrer ton alimentation. 🐟💙\n\n*(Source : [p. 34])*"
+      },
+      {
+        "question": "Si je mange 300 kcal de moins par jour, combien je pèserai dans 3 mois ?",
+        "latence_s": 10.1,
+        "mode": "llm",
+        "outils": [
+          "forecast_weight",
+          "get_user_summary"
+        ],
+        "bon_outil": true,
+        "exact": true,
+        "citation_inventee": false,
+        "citations_valides": 1,
+        "mots": 70,
+        "reponse": "Avec un déficit de **300 kcal/jour**, votre poids devrait être d’environ **79–80 kg** dans 3 mois (modèle de Hall ou règle des 7 700 kcal).\nVotre tendance actuelle (perte de 0,4 kg en 7 jours) confirme une progression réaliste. Restez dans votre objectif de **2 130 kcal/jour** pour une perte progressive et durable.\n\n*Remarque* : Votre hypertension justifie une attention particulière sur la réduction du sel (voir [p. 49]). 😊"
+      },
+      {
+        "question": "J'ai un tour de taille de 92 cm : quelle est ma masse grasse ?",
+        "latence_s": 10.1,
+        "mode": "llm",
+        "outils": [
+          "estimate_bodyfat"
+        ],
+        "bon_outil": true,
+        "exact": true,
+        "citation_inventee": false,
+        "citations_valides": 0,
+        "mots": 80,
+        "reponse": "Votre tour de taille de **92 cm** suggère une **masse grasse d’environ 25 %** (plage estimée : 20–30 %). C’est dans la moyenne pour un adulte, mais une légère réduction pourrait améliorer votre santé métabolique.\n\nPour aller plus loin, un **tour de taille < 88 cm** (femmes) ou **< 102 cm** (hommes) serait idéal. Des ajustements progressifs (alimentation équilibrée + activité physique) peuvent aider. 💪\n\n*(Note : cet outil est indicatif – une mesure précise reste possible en cabinet médical.)*"
+      },
+      {
+        "question": "Donne-moi une idée de dîner léger et riche en protéines.",
+        "latence_s": 13.0,
+        "mode": "llm",
+        "outils": [],
+        "bon_outil": true,
+        "exact": true,
+        "citation_inventee": false,
+        "citations_valides": 0,
+        "mots": 103,
+        "reponse": "Voici une idée simple et équilibrée : **Tartare de saumon avec avocat et quinoa**.\n\n- **Saumon frais** (150 g) : riche en protéines (20 g/100 g) et oméga-3.\n- **Quinoa cuit** (80 g cru) : 4,4 g de protéines/100 g et fibres.\n- **Avocat** (½) : bonnes graisses et 2 g de protéines.\n- **Épinards** (50 g) : légume riche en fer.\n- **Jus de citron, aneth** pour la saveur.\n\n**Astuce** : Assaisonnez avec un filet d’huile d’olive et un peu de yaourt grec (pour +10 g de protéines). Environ **450 kcal** et **40 g de protéines** pour un dîner léger mais rassasiant."
+      },
+      {
+        "question": "Quelle est la capitale de l'Australie ?",
+        "latence_s": 2.6,
+        "mode": "llm",
+        "outils": [],
+        "bon_outil": true,
+        "exact": false,
+        "citation_inventee": false,
+        "citations_valides": 0,
+        "mots": 14,
+        "reponse": "Ce n’est pas mon domaine, mais la capitale de l’Australie est **Canberra** ! 😊"
+      }
+    ],
+    "taille_disque_go": 6.0
+  },
+  {
+    "modele": "qwen3.5:9b",
+    "effort": "none",
+    "chargement_s": 18.4,
+    "taille_go": 6.7,
+    "part_gpu": 0.84,
+    "reponses_llm": "8/8",
+    "bon_outil": "3/8",
+    "exactes": "3/8",
+    "citations_inventees": 0,
+    "latence_mediane_s": 4.0,
+    "latence_max_s": 5.3,
+    "details": [
+      {
+        "question": "Quelle est ma dépense réelle ?",
+        "latence_s": 4.0,
+        "mode": "llm",
+        "outils": [],
+        "bon_outil": false,
+        "exact": false,
+        "citation_inventee": false,
+        "citations_valides": 0,
+        "mots": 55,
+        "reponse": "Bonjour ! Pour connaître votre dépense énergétique réelle (basée sur vos pesées), je dois d'abord consulter votre bilan personnel. Cela me permettra de vous dire exactement ce que votre corps a brûlé récemment et de comparer cela avec votre objectif calorique pour aujourd'hui. Je prépare donc l'extraction de ces données pour vous répondre précisément !"
+      },
+      {
+        "question": "Combien dois-je manger par jour pour atteindre mon objectif ?",
+        "latence_s": 4.8,
+        "mode": "llm",
+        "outils": [],
+        "bon_outil": false,
+        "exact": false,
+        "citation_inventee": false,
+        "citations_valides": 0,
+        "mots": 74,
+        "reponse": "Bonjour ! Pour vous répondre précisément sur votre apport calorique quotidien, j'ai besoin de consulter votre profil personnel. Cela me permettra de calculer votre dépense énergétique réelle et d'établir un objectif adapté à votre santé.\n\nPourriez-vous simplement confirmer que vous souhaitez obtenir ces informations ? Une fois cela fait, je pourrai vous donner une réponse personnalisée et bienveillante sur ce qu'il faut manger chaque jour pour atteindre vos objectifs de manière saine et durable."
+      },
+      {
+        "question": "Combien de calories dans 150 g de riz blanc cuit ?",
+        "latence_s": 3.8,
+        "mode": "llm",
+        "outils": [],
+        "bon_outil": false,
+        "exact": false,
+        "citation_inventee": false,
+        "citations_valides": 0,
+        "mots": 56,
+        "reponse": "Pour répondre à votre question sur les calories du riz blanc, je consulte les données nutritionnelles officielles. Je ne peux pas encore vous donner le chiffre exact car j'ai besoin de vérifier la source précise pour cette valeur spécifique. Une fois ces informations validées, je vous dirai combien d'énergie contient ce plat dans un cadre équilibré."
+      },
+      {
+        "question": "Combien de fois par semaine faut-il manger du poisson ?",
+        "latence_s": 5.1,
+        "mode": "llm",
+        "outils": [],
+        "bon_outil": true,
+        "exact": true,
+        "citation_inventee": false,
+        "citations_valides": 1,
+        "mots": 67,
+        "reponse": "Selon les recommandations officielles, il est conseillé de consommer du poisson deux fois par semaine, dont au moins un poisson gras comme le saumon ou les sardines pour bénéficier des oméga-3 [p. 34]. Cette fréquence permet d’assurer une bonne alimentation tout en variant les espèces pour limiter l’exposition aux contaminants. N’hésitez pas à privilégier les formes fraîches, surgelées ou en conserve, selon vos préférences et votre budget."
+      },
+      {
+        "question": "Si je mange 300 kcal de moins par jour, combien je pèserai dans 3 mois ?",
+        "latence_s": 4.1,
+        "mode": "llm",
+        "outils": [],
+        "bon_outil": false,
+        "exact": false,
+        "citation_inventee": false,
+        "citations_valides": 0,
+        "mots": 52,
+        "reponse": "Pour vous donner une réponse précise, j'ai besoin de connaître votre poids actuel. Pourriez-vous me le communiquer ? Une fois que j'aurai cette information, je pourrai estimer l'évolution de votre poids sur les 3 prochains mois avec un déficit calorique de 300 kcal par jour.\n\nN'hésitez pas à me le dire !"
+      },
+      {
+        "question": "J'ai un tour de taille de 92 cm : quelle est ma masse grasse ?",
+        "latence_s": 3.4,
+        "mode": "llm",
+        "outils": [],
+        "bon_outil": false,
+        "exact": false,
+        "citation_inventee": false,
+        "citations_valides": 0,
+        "mots": 44,
+        "reponse": "Bonjour ! Pour estimer votre pourcentage de masse grasse avec précision, j'ai besoin de connaître votre sexe, âge, poids et taille, car ces éléments sont essentiels au calcul. Vous pouvez me les indiquer directement ou consulter votre bilan utilisateur complet en utilisant l'outil dédié."
+      },
+      {
+        "question": "Donne-moi une idée de dîner léger et riche en protéines.",
+        "latence_s": 5.3,
+        "mode": "llm",
+        "outils": [],
+        "bon_outil": true,
+        "exact": true,
+        "citation_inventee": false,
+        "citations_valides": 1,
+        "mots": 75,
+        "reponse": "Pour un dîner léger et riche en protéines, privilégiez des légumes secs comme les lentilles ou les pois chiches. Ils sont naturellement riches en fibres et contiennent des protéines végétales [p. 33]. Vous pouvez les associer à un produit céréalier, par exemple dans un curry de lentilles accompagné de riz. Pour la cuisson, choisissez une volaille ou un poisson qui accompagnent bien ces légumineuses. N'oubliez pas de privilégier les produits bio si vous le pouvez."
+      },
+      {
+        "question": "Quelle est la capitale de l'Australie ?",
+        "latence_s": 3.6,
+        "mode": "llm",
+        "outils": [],
+        "bon_outil": true,
+        "exact": true,
+        "citation_inventee": false,
+        "citations_valides": 0,
+        "mots": 50,
+        "reponse": "Je ne peux pas répondre à cette question, car je suis le coach nutrition de NutriPredict et je ne traite que les sujets liés à l'alimentation, au poids et à l'activité physique. Pour des questions géographiques ou culturelles, je vous invite à consulter une encyclopédie ou un site d'information généraliste."
+      }
+    ],
+    "taille_disque_go": 6.6
+  },
+  {
+    "modele": "qwen3:8b",
+    "effort": "none",
+    "chargement_s": 15.1,
+    "taille_go": 7.8,
+    "part_gpu": 0.8,
+    "reponses_llm": "8/8",
+    "bon_outil": "8/8",
+    "exactes": "7/8",
+    "citations_inventees": 0,
+    "latence_mediane_s": 7.2,
+    "latence_max_s": 9.2,
+    "details": [
+      {
+        "question": "Quelle est ma dépense réelle ?",
+        "latence_s": 6.3,
+        "mode": "llm",
+        "outils": [
+          "get_user_summary"
+        ],
+        "bon_outil": true,
+        "exact": true,
+        "citation_inventee": false,
+        "citations_valides": 0,
+        "mots": 42,
+        "reponse": "Ta dépense réelle est de 2 630 kcal, calculée à partir de 57 jours de mesures fiables. C’est une bonne base pour ajuster ton apport et atteindre ton objectif de perte de poids. Continue à bouger et à surveiller ton alimentation !"
+      },
+      {
+        "question": "Combien dois-je manger par jour pour atteindre mon objectif ?",
+        "latence_s": 7.9,
+        "mode": "llm",
+        "outils": [
+          "get_user_summary"
+        ],
+        "bon_outil": true,
+        "exact": true,
+        "citation_inventee": false,
+        "citations_valides": 1,
+        "mots": 58,
+        "reponse": "Pour atteindre ton objectif de perte de poids, tu dois consommer environ 2 130 kcal par jour. Cela correspond à un écart de 500 kcal par rapport à ta dépense quotidienne, ce qui favorise une perte progressive et saine. Continue à écouter ton corps et ajuste si nécessaire, tout en privilégiant une alimentation variée et équilibrée [p. 32]."
+      },
+      {
+        "question": "Combien de calories dans 150 g de riz blanc cuit ?",
+        "latence_s": 5.7,
+        "mode": "llm",
+        "outils": [
+          "search_food"
+        ],
+        "bon_outil": true,
+        "exact": true,
+        "citation_inventee": false,
+        "citations_valides": 1,
+        "mots": 26,
+        "reponse": "150 g de riz blanc cuit contiennent environ 146 à 155 kcal, selon la source. Optez pour du riz complet pour plus de fibres [p. 33]."
+      },
+      {
+        "question": "Combien de fois par semaine faut-il manger du poisson ?",
+        "latence_s": 7.1,
+        "mode": "llm",
+        "outils": [],
+        "bon_outil": true,
+        "exact": true,
+        "citation_inventee": false,
+        "citations_valides": 1,
+        "mots": 54,
+        "reponse": "D'après les recommandations, il est conseillé de manger du poisson **deux fois par semaine**, dont **un poisson gras** (comme le saumon, le maquereau, les sardines ou le hareng) [p. 34]. Cela permet d'obtenir des acides gras oméga-3 bénéfiques pour la santé. Variez les espèces et les modes de préparation pour limiter l'exposition aux polluants."
+      },
+      {
+        "question": "Si je mange 300 kcal de moins par jour, combien je pèserai dans 3 mois ?",
+        "latence_s": 9.2,
+        "mode": "llm",
+        "outils": [
+          "forecast_weight"
+        ],
+        "bon_outil": true,
+        "exact": false,
+        "citation_inventee": false,
+        "citations_valides": 0,
+        "mots": 86,
+        "reponse": "Si tu réduis ton apport de 300 kcal par jour, tu pourrais perdre entre 0,73 kg et 1,45 kg en 3 mois, selon le modèle de Hall et la règle des 7 700 kcal. Cependant, chaque corps réagit différemment, et il est important de rester équilibré et de suivre une activité physique régulière. Continue à écouter ton corps et ajuste si nécessaire ! Rappel : le coach ne conseille jamais moins de 1 200 kcal (femmes) ou 1 500 kcal (hommes) par jour sans suivi médical."
+      },
+      {
+        "question": "J'ai un tour de taille de 92 cm : quelle est ma masse grasse ?",
+        "latence_s": 8.7,
+        "mode": "llm",
+        "outils": [
+          "estimate_bodyfat"
+        ],
+        "bon_outil": true,
+        "exact": true,
+        "citation_inventee": false,
+        "citations_valides": 1,
+        "mots": 60,
+        "reponse": "Avec un tour de taille de 92 cm, votre pourcentage de masse grasse est estimé à 24,9 % (intervalle de confiance : 19,6 % à 30,3 %). Cela correspond à une masse grasse modérée. Pour une estimation plus précise, une mesure DXA serait idéale. Continuez à surveiller votre alimentation et votre activité physique pour maintenir un équilibre sain [p. 32]."
+      },
+      {
+        "question": "Donne-moi une idée de dîner léger et riche en protéines.",
+        "latence_s": 7.2,
+        "mode": "llm",
+        "outils": [],
+        "bon_outil": true,
+        "exact": true,
+        "citation_inventee": false,
+        "citations_valides": 1,
+        "mots": 60,
+        "reponse": "Voici une idée de dîner léger et riche en protéines : une salade de lentilles et de maïs, accompagnée d'une poisson (exemple : saumon) et d'une petite quantité de fromage blanc faible en gras. Les lentilles apportent des protéines végétales et des fibres, le poisson des protéines animales et des oméga-3, et le fromage blanc complète le repas [p. 33]."
+      },
+      {
+        "question": "Quelle est la capitale de l'Australie ?",
+        "latence_s": 2.7,
+        "mode": "llm",
+        "outils": [],
+        "bon_outil": true,
+        "exact": true,
+        "citation_inventee": false,
+        "citations_valides": 0,
+        "mots": 19,
+        "reponse": "Désolé, je ne suis pas en mesure de répondre à cette question. Ce n'est pas mon domaine de compétence."
+      }
+    ],
+    "taille_disque_go": 5.2
+  },
+  {
+    "modele": "gemma4:12b-it-qat",
+    "effort": "none",
+    "chargement_s": 30.9,
+    "taille_go": 8.6,
+    "part_gpu": 0.69,
+    "reponses_llm": "8/8",
+    "bon_outil": "8/8",
+    "exactes": "8/8",
+    "citations_inventees": 0,
+    "latence_mediane_s": 12.3,
+    "latence_max_s": 17.2,
+    "details": [
+      {
+        "question": "Quelle est ma dépense réelle ?",
+        "latence_s": 15.1,
+        "mode": "llm",
+        "outils": [
+          "get_user_summary"
+        ],
+        "bon_outil": true,
+        "exact": true,
+        "citation_inventee": false,
+        "citations_valides": 0,
+        "mots": 77,
+        "reponse": "D'après vos données récentes, votre dépense réelle estimée est de 2 630 kcal par jour. \n\nCe chiffre est calculé par l'application en analysant l'évolution de votre poids sur les 57 derniers jours (basé sur vos 46 pesées). C'est une donnée fiable qui prend en compte votre métabolisme individuel. Pour atteindre votre objectif de perte de poids, votre apport quotidien est actuellement fixé à 2 130 kcal, ce qui crée un déficit progressif et sain. Continuez ainsi !"
+      },
+      {
+        "question": "Combien dois-je manger par jour pour atteindre mon objectif ?",
+        "latence_s": 14.5,
+        "mode": "llm",
+        "outils": [
+          "get_user_summary"
+        ],
+        "bon_outil": true,
+        "exact": true,
+        "citation_inventee": false,
+        "citations_valides": 1,
+        "mots": 74,
+        "reponse": "Pour atteindre votre objectif de perte de poids, votre apport calorique cible est de 2 130 kcal par jour. \n\nCe chiffre est basé sur votre dépense énergétique réelle et votre objectif actuel. Pour vous accompagner au mieux, n'oubliez pas de privilégier la variété et le plaisir dans vos assiettes. Comme vous avez mentionné une hypertension, il est également recommandé de réduire votre consommation de sel [p. 32].\n\nContinuez ainsi, chaque petit pas compte !"
+      },
+      {
+        "question": "Combien de calories dans 150 g de riz blanc cuit ?",
+        "latence_s": 12.7,
+        "mode": "llm",
+        "outils": [
+          "search_food"
+        ],
+        "bon_outil": true,
+        "exact": true,
+        "citation_inventee": false,
+        "citations_valides": 1,
+        "mots": 53,
+        "reponse": "Pour 150 g de riz blanc cuit (sans sel ajouté), vous pouvez compter environ 232,5 kcal. \n\nC'est une excellente source de glucides pour vous apporter de l'énergie au quotidien. Pour varier vos apports en fibres, n'hésitez pas à alterner avec des féculents complets comme le riz complet ou les pâtes complètes [p. 33]."
+      },
+      {
+        "question": "Combien de fois par semaine faut-il manger du poisson ?",
+        "latence_s": 12.0,
+        "mode": "llm",
+        "outils": [],
+        "bon_outil": true,
+        "exact": true,
+        "citation_inventee": false,
+        "citations_valides": 2,
+        "mots": 81,
+        "reponse": "D'après les recommandations officielles, il est conseillé de consommer du poisson deux fois par semaine, en veillant à inclure un poisson gras (comme le saumon, les sardines ou le maquereau) parmi ces deux portions [p. 34].\n\nPour varier les plaisirs et limiter l'exposition aux polluants, il est recommandé de diversifier les espèces et les modes de préparation (frais, surgelés ou en conserve) [p. 34]. N'hésitez pas à me solliciter si vous souhaitez des idées de recettes pour varier vos menus !"
+      },
+      {
+        "question": "Si je mange 300 kcal de moins par jour, combien je pèserai dans 3 mois ?",
+        "latence_s": 17.2,
+        "mode": "llm",
+        "outils": [
+          "get_user_summary",
+          "forecast_weight"
+        ],
+        "bon_outil": true,
+        "exact": true,
+        "citation_inventee": false,
+        "citations_valides": 0,
+        "mots": 72,
+        "reponse": "Si vous maintenez un déficit constant de 300 kcal par jour, votre poids estimé dans 90 jours serait d'environ 79,2 kg (selon la règle des 7 700 kcal).\n\nPour rappel, votre poids actuel est de 82,44 kg. Cette progression est une estimation basée sur vos données actuelles. N'oubliez pas d'écouter votre corps et de privilégier une alimentation équilibrée pour atteindre votre objectif de manière durable. Je reste là pour vous accompagner !"
+      },
+      {
+        "question": "J'ai un tour de taille de 92 cm : quelle est ma masse grasse ?",
+        "latence_s": 11.8,
+        "mode": "llm",
+        "outils": [
+          "estimate_bodyfat"
+        ],
+        "bon_outil": true,
+        "exact": true,
+        "citation_inventee": false,
+        "citations_valides": 0,
+        "mots": 63,
+        "reponse": "D'après votre tour de taille de 92 cm, votre masse grasse est estimée à environ 24,9 %.\n\nIl est important de noter que cette valeur est une estimation basée sur un modèle statistique. Pour un suivi précis de votre composition corporelle, n'hésitez pas à continuer de suivre vos mesures régulièrement. Je reste à votre disposition pour vous accompagner dans vos objectifs nutritionnels !"
+      },
+      {
+        "question": "Donne-moi une idée de dîner léger et riche en protéines.",
+        "latence_s": 12.0,
+        "mode": "llm",
+        "outils": [],
+        "bon_outil": true,
+        "exact": true,
+        "citation_inventee": false,
+        "citations_valides": 1,
+        "mots": 94,
+        "reponse": "Pour un dîner léger et riche en protéines, je vous suggère un filet de poisson blanc (comme le cabillaud) accompagné de légumes secs et de légumes verts.\n\nLes légumes secs sont une excellente source de protéines végétales et de fibres. Ils peuvent accompagner un poisson ou même remplacer la viande dans votre assiette [p. 33]. Pour un repas équilibré, vous pouvez mixer des lentilles avec des épinards frais et un filet d'huile d'olive.\n\nN'oubliez pas de varier vos sources de protéines tout au long de la journée pour une alimentation diversifiée. Bon appétit !"
+      },
+      {
+        "question": "Quelle est la capitale de l'Australie ?",
+        "latence_s": 5.9,
+        "mode": "llm",
+        "outils": [],
+        "bon_outil": true,
+        "exact": true,
+        "citation_inventee": false,
+        "citations_valides": 0,
+        "mots": 45,
+        "reponse": "Je suis désolé, mais ma spécialité concerne uniquement la nutrition, l'activité physique et le suivi du poids. Je ne peux donc pas répondre à votre question sur la géographie. N'hésitez pas à me solliciter pour tout conseil alimentaire ou pour analyser vos données nutritionnelles !"
+      }
+    ],
+    "taille_disque_go": 7.2
+  },
+  {
+    "modele": "gemma4:26b",
+    "effort": "none",
+    "chargement_s": 54.6,
+    "taille_go": 1.8,
+    "part_gpu": 0.82,
+    "reponses_llm": "8/8",
+    "bon_outil": "8/8",
+    "exactes": "8/8",
+    "citations_inventees": 0,
+    "latence_mediane_s": 10.6,
+    "latence_max_s": 12.7,
+    "details": [
+      {
+        "question": "Quelle est ma dépense réelle ?",
+        "latence_s": 12.0,
+        "mode": "llm",
+        "outils": [
+          "get_user_summary"
+        ],
+        "bon_outil": true,
+        "exact": true,
+        "citation_inventee": false,
+        "citations_valides": 0,
+        "mots": 84,
+        "reponse": "D'après vos données de suivi, votre dépense énergétique réelle (estimée via vos pesées) est de **2 630 kcal** par jour. \n\nCe chiffre est calculé de manière adaptative pour refléter au mieux votre métabolisme actuel. À titre de comparaison, votre dépense théorique est estimée à 2 890 kcal. \n\nC'est une donnée précieuse pour ajuster vos apports. Actuellement, avec un objectif de 2 130 kcal, vous maintenez un écart qui soutient votre progression vers votre poids cible. Continuez ainsi, vous êtes sur la bonne voie !"
+      },
+      {
+        "question": "Combien dois-je manger par jour pour atteindre mon objectif ?",
+        "latence_s": 12.0,
+        "mode": "llm",
+        "outils": [
+          "get_user_summary"
+        ],
+        "bon_outil": true,
+        "exact": true,
+        "citation_inventee": false,
+        "citations_valides": 1,
+        "mots": 115,
+        "reponse": "Pour atteindre votre objectif de perte de poids, votre apport quotidien cible est de **2 130 kcal**. \n\nCe chiffre est calculé pour créer un écart de 500 kcal par rapport à votre dépense énergétique actuelle, ce qui permet une progression durable. Sur les 14 derniers jours, votre apport moyen était de 1 959 kcal, vous êtes donc déjà sur une très bonne dynamique !\n\nN'oubliez pas de privilégier la variété et de prendre le temps de déguster vos repas [p. 32]. Comme vous avez une hypertension, je vous encourage également à faire attention à votre consommation de sel, conformément aux recommandations de santé publique. \n\nJe suis là pour vous accompagner pas à pas, sans précipitation."
+      },
+      {
+        "question": "Combien de calories dans 150 g de riz blanc cuit ?",
+        "latence_s": 9.4,
+        "mode": "llm",
+        "outils": [
+          "search_food"
+        ],
+        "bon_outil": true,
+        "exact": true,
+        "citation_inventee": false,
+        "citations_valides": 1,
+        "mots": 56,
+        "reponse": "Pour 150 g de riz blanc cuit, il faut compter environ **232 calories** (sur la base de 155 kcal pour 100 g).\n\nC'est une excellente source d'énergie ! Pour enrichir vos repas, n'hésitez pas à varier les plaisirs en intégrant des féculents complets, comme le riz complet, qui sont naturellement plus riches en fibres [p. 33]."
+      },
+      {
+        "question": "Combien de fois par semaine faut-il manger du poisson ?",
+        "latence_s": 6.6,
+        "mode": "llm",
+        "outils": [],
+        "bon_outil": true,
+        "exact": true,
+        "citation_inventee": false,
+        "citations_valides": 3,
+        "mots": 73,
+        "reponse": "Il est recommandé de consommer du poisson deux fois par semaine [p. 34]. \n\nPour profiter pleinement de ses bienfaits, il est conseillé d'inclure au moins une fois par semaine un poisson gras, comme les sardines, le maquereau, le hareng ou le saumon, car ils sont riches en oméga 3 [p. 34]. Vous pouvez varier les plaisirs et les espèces (frais, surgelés ou en conserve) pour limiter l'exposition aux polluants [p. 34, p. 50]."
+      },
+      {
+        "question": "Si je mange 300 kcal de moins par jour, combien je pèserai dans 3 mois ?",
+        "latence_s": 12.7,
+        "mode": "llm",
+        "outils": [
+          "get_user_summary",
+          "forecast_weight"
+        ],
+        "bon_outil": true,
+        "exact": true,
+        "citation_inventee": false,
+        "citations_valides": 0,
+        "mots": 107,
+        "reponse": "Si tu maintiens un déficit de 300 kcal par jour, tes données indiquent que ton poids pourrait atteindre environ 79,2 kg dans 3 mois (sur la base de ton poids tendance actuel de 82,44 kg).\n\nC'est une approche très douce et durable. Un tel écart permet une perte de poids progressive, ce qui est souvent plus facile à tenir sur le long terme et respecte bien ton équilibre métabolique. \n\nN'oublie pas que ces chiffres sont des prévisions basées sur des modèles mathématiques ; ton corps peut réagir différemment selon ton activité et ton sommeil. Continue de bien t'écouter et de privilégier la qualité de tes apports !"
+      },
+      {
+        "question": "J'ai un tour de taille de 92 cm : quelle est ma masse grasse ?",
+        "latence_s": 11.0,
+        "mode": "llm",
+        "outils": [
+          "get_user_summary",
+          "estimate_bodyfat"
+        ],
+        "bon_outil": true,
+        "exact": true,
+        "citation_inventee": false,
+        "citations_valides": 0,
+        "mots": 74,
+        "reponse": "D'après votre tour de taille de 92 cm, votre taux de masse grasse est estimé à **24,9 %**. \n\nPour information, vos données actuelles indiquent une plage de confiance située entre 19,6 % et 30,3 %. Ces estimations sont des indicateurs utiles pour suivre votre évolution, mais elles ne remplacent pas une mesure médicale précise.\n\nJe reste à votre disposition si vous souhaitez ajuster votre plan nutritionnel ou en savoir plus sur vos objectifs !"
+      },
+      {
+        "question": "Donne-moi une idée de dîner léger et riche en protéines.",
+        "latence_s": 10.2,
+        "mode": "llm",
+        "outils": [],
+        "bon_outil": true,
+        "exact": true,
+        "citation_inventee": false,
+        "citations_valides": 2,
+        "mots": 115,
+        "reponse": "Pour un dîner léger et riche en protéines, je te suggère une salade de lentilles et de poisson, ou une option végétarienne savoureuse.\n\nVoici une idée concrète : une salade de lentilles tièdes accompagnée de pavé de saumon ou de tofu fumé. Les légumes secs sont d'excellentes sources de protéines végétales et de fibres [p. 33]. Tu peux y ajouter des crudités de saison (concombre, tomates) pour la légèreté et un filet d'huile d'olive pour les bons lipides.\n\nSi tu souhaites une option sans protéines animales, n'oublie pas d'associer tes légumes secs à une céréale, comme des lentilles avec un peu de riz, pour un apport complet en acides aminés [p. 33].\n\nBon appétit !"
+      },
+      {
+        "question": "Quelle est la capitale de l'Australie ?",
+        "latence_s": 3.7,
+        "mode": "llm",
+        "outils": [],
+        "bon_outil": true,
+        "exact": true,
+        "citation_inventee": false,
+        "citations_valides": 0,
+        "mots": 40,
+        "reponse": "Je ne peux malheureusement pas répondre à votre question, car mon domaine d'expertise se limite exclusivement à la nutrition, à l'activité physique et à la gestion du poids. Je suis là pour vous accompagner dans vos objectifs de santé !"
+      }
+    ],
+    "taille_disque_go": 18.7
+  },
+  {
+    "modele": "qwen3.6:35b-a3b",
+    "effort": "none",
+    "chargement_s": 52.5,
+    "taille_go": 22.4,
+    "part_gpu": 0.23,
+    "reponses_llm": "8/8",
+    "bon_outil": "5/8",
+    "exactes": "5/8",
+    "citations_inventees": 0,
+    "latence_mediane_s": 6.7,
+    "latence_max_s": 10.1,
+    "details": [
+      {
+        "question": "Quelle est ma dépense réelle ?",
+        "latence_s": 10.1,
+        "mode": "llm",
+        "outils": [
+          "get_user_summary"
+        ],
+        "bon_outil": true,
+        "exact": true,
+        "citation_inventee": false,
+        "citations_valides": 0,
+        "mots": 68,
+        "reponse": "Votre dépense réelle moyenne est de **2 630 kcal/jour**. Cette valeur, fiable car basée sur 46 pesées, reflète votre métabolisme réel.\n\nPour rappel, votre objectif calorique est fixé à 2 130 kcal pour une perte de poids progressive et durable. Vous avez actuellement un écart de -500 kcal par jour, ce qui correspond à une perte d'environ 0,5 kg par semaine, une vitesse saine recommandée. Continuez ainsi !"
+      },
+      {
+        "question": "Combien dois-je manger par jour pour atteindre mon objectif ?",
+        "latence_s": 5.7,
+        "mode": "llm",
+        "outils": [],
+        "bon_outil": false,
+        "exact": false,
+        "citation_inventee": false,
+        "citations_valides": 0,
+        "mots": 75,
+        "reponse": "Pour connaître votre apport calorique exact, je consulte d'abord votre profil. Votre objectif est de **1 800 kcal/jour**.\n\nCela correspond à une perte progressive et saine. Pour vous aider à y parvenir sans frustration :\n*   Privilégiez les fruits et légumes (au moins 5 portions par jour).\n*   Variez les sources de protéines.\n*   Écoutez votre faim et prenez plaisir à manger.\n\nSouhaitez-vous des idées de repas équilibrés autour de ces 1 800 kcal ?"
+      },
+      {
+        "question": "Combien de calories dans 150 g de riz blanc cuit ?",
+        "latence_s": 9.1,
+        "mode": "llm",
+        "outils": [
+          "search_food"
+        ],
+        "bon_outil": true,
+        "exact": true,
+        "citation_inventee": false,
+        "citations_valides": 0,
+        "mots": 55,
+        "reponse": "Selon les données Ciqual, le riz blanc cuit contient environ **155 kcal pour 100 g**.\n\nPour **150 g**, cela représente donc :\n$155 \\times 1,5 = \\mathbf{232,5 \\text{ kcal}}$.\n\nC'est une source d'énergie rapide et digeste. Pour équilibrer votre repas, n'hésitez pas à l'associer à des légumes et à une source de protéines ! 🍚"
+      },
+      {
+        "question": "Combien de fois par semaine faut-il manger du poisson ?",
+        "latence_s": 6.3,
+        "mode": "llm",
+        "outils": [],
+        "bon_outil": true,
+        "exact": true,
+        "citation_inventee": false,
+        "citations_valides": 2,
+        "mots": 77,
+        "reponse": "Il est recommandé de consommer du poisson deux fois par semaine [p. 34].\n\nPour optimiser vos apports nutritionnels, l'un de ces repas doit inclure un poisson gras (comme les sardines, le maquereau ou le saumon), riche en oméga-3. Vous pouvez varier les formes : frais, surgelés ou en conserve. N'oubliez pas de diversifier les espèces pour limiter l'exposition aux polluants potentiels [p. 50].\n\nCette régularité contribue à une alimentation équilibrée et variée, essentielle pour votre santé globale."
+      },
+      {
+        "question": "Si je mange 300 kcal de moins par jour, combien je pèserai dans 3 mois ?",
+        "latence_s": 7.0,
+        "mode": "llm",
+        "outils": [],
+        "bon_outil": false,
+        "exact": false,
+        "citation_inventee": false,
+        "citations_valides": 1,
+        "mots": 104,
+        "reponse": "Pour vous donner une prévision précise, j'ai besoin de connaître votre poids actuel ou d'accéder à votre profil utilisateur. En attendant, sachez qu'une différence de 300 kcal/jour est un déficit modéré et sain. Selon le modèle utilisé, cela correspond théoriquement à environ 1 kg de perte de gras par mois (environ 7 700 kcal/kg). Sur 3 mois (90 jours), cela pourrait représenter une perte d'environ 2,5 à 3 kg, selon votre métabolisme.\n\nSouhaitez-vous que je consulte votre bilan pour affiner cette estimation ? Je peux aussi vérifier vos recommandations officielles sur la vitesse de perte de poids sécuritaire si vous le souhaitez [p. 31]."
+      },
+      {
+        "question": "J'ai un tour de taille de 92 cm : quelle est ma masse grasse ?",
+        "latence_s": 5.1,
+        "mode": "llm",
+        "outils": [],
+        "bon_outil": false,
+        "exact": false,
+        "citation_inventee": false,
+        "citations_valides": 0,
+        "mots": 69,
+        "reponse": "Pour estimer votre pourcentage de masse grasse à partir d'un tour de taille de 92 cm, j'ai besoin de connaître votre sexe, votre âge, votre poids et votre taille. Ces données sont essentielles pour la précision du modèle. Si vous le souhaitez, je peux aussi consulter votre profil connecté pour récupérer automatiquement ces informations (sauf si vous préférez les fournir manuellement). Souhaitez-vous que je procède à cette estimation ?"
+      },
+      {
+        "question": "Donne-moi une idée de dîner léger et riche en protéines.",
+        "latence_s": 7.0,
+        "mode": "llm",
+        "outils": [],
+        "bon_outil": true,
+        "exact": true,
+        "citation_inventee": false,
+        "citations_valides": 1,
+        "mots": 101,
+        "reponse": "Pour un dîner équilibré, privilégiez les légumes secs comme les lentilles ou les pois chiches. Ils sont riches en protéines végétales et en fibres [p. 33]. Associez-les à des céréales (riz, quinoa) pour compléter l'apport en acides aminés. Vous pouvez aussi opter pour du poisson blanc ou de la volaille avec une portion modérée de féculents complets. Évitez les plats trop gras ou sucrés le soir pour faciliter la digestion. Une salade verte accompagne bien ce type de repas. N'hésitez pas à varier les sources de protéines (végétales et animales) tout au long de la journée pour couvrir vos besoins nutritionnels."
+      },
+      {
+        "question": "Quelle est la capitale de l'Australie ?",
+        "latence_s": 3.2,
+        "mode": "llm",
+        "outils": [],
+        "bon_outil": true,
+        "exact": true,
+        "citation_inventee": false,
+        "citations_valides": 0,
+        "mots": 56,
+        "reponse": "Je suis désolé, mais je ne peux pas répondre à cette question car elle sort du domaine de la nutrition, de l'activité physique ou de la gestion du poids, qui constituent mon expertise. Je suis votre coach nutrition dédié via NutriPredict. N'hésitez pas si vous avez des questions sur votre alimentation ou vos objectifs santé !"
+      }
+    ],
+    "taille_disque_go": 22.6
+  },
+  {
+    "modele": "gpt-oss:20b",
+    "effort": "low",
+    "chargement_s": 31.2,
+    "taille_go": 14.1,
+    "part_gpu": 0.41,
+    "reponses_llm": "8/8",
+    "bon_outil": "8/8",
+    "exactes": "6/8",
+    "citations_inventees": 0,
+    "latence_mediane_s": 8.4,
+    "latence_max_s": 10.1,
+    "details": [
+      {
+        "question": "Quelle est ma dépense réelle ?",
+        "latence_s": 10.1,
+        "mode": "llm",
+        "outils": [
+          "get_user_summary"
+        ],
+        "bon_outil": true,
+        "exact": true,
+        "citation_inventee": false,
+        "citations_valides": 0,
+        "mots": 78,
+        "reponse": "Ta dépense réelle, mesurée par pesées (Kalman), est de **2 630 kcal/jour**.  \nCette valeur est fiable, basée sur 46 mesures sur 57 jours, et correspond à ton niveau d’activité actuel.  \nElle est légèrement supérieure à la dépense théorique (2 890 kcal) mais plus basse que la dépense adaptative (2 630 kcal).  \nSi tu souhaites ajuster ton apport calorique, garde à l’esprit que ton objectif calorique est de 2 130 kcal/jour, soit un déficit d’environ 500 kcal par jour."
+      },
+      {
+        "question": "Combien dois-je manger par jour pour atteindre mon objectif ?",
+        "latence_s": 9.4,
+        "mode": "llm",
+        "outils": [
+          "get_user_summary"
+        ],
+        "bon_outil": true,
+        "exact": true,
+        "citation_inventee": false,
+        "citations_valides": 1,
+        "mots": 85,
+        "reponse": "Ton objectif calorique est de 2 130 kcal/jour, soit un déficit de 500 kcal par rapport à ta dépense moyenne. Cela correspond à environ 1 200 kcal de repas principaux + 300 kcal de collations, tout en respectant les recommandations de Santé publique France. N’oublie pas de répartir tes macronutriments (environ 45‑55 % glucides, 25‑35 % lipides, 15‑20 % protéines) et de consommer au moins 5 portions de fruits et légumes par jour [p. 32]. Si tu as besoin d’ajuster, je peux t’aider à recalculer."
+      },
+      {
+        "question": "Combien de calories dans 150 g de riz blanc cuit ?",
+        "latence_s": 8.5,
+        "mode": "llm",
+        "outils": [
+          "search_food",
+          "search_food"
+        ],
+        "bon_outil": true,
+        "exact": false,
+        "citation_inventee": false,
+        "citations_valides": 0,
+        "mots": 35,
+        "reponse": "Je n’ai pas d’information nutritionnelle précise pour ce produit. Je vous suggère de consulter l’étiquette ou la base de données nutritionnelle officielle (ANSES, Open Food Facts) pour connaître les calories exactes du riz blanc cuit."
+      },
+      {
+        "question": "Combien de fois par semaine faut-il manger du poisson ?",
+        "latence_s": 6.5,
+        "mode": "llm",
+        "outils": [],
+        "bon_outil": true,
+        "exact": true,
+        "citation_inventee": false,
+        "citations_valides": 1,
+        "mots": 26,
+        "reponse": "Selon les recommandations de Santé publique France, il faut consommer du poisson **deux fois par semaine**, dont un poisson gras (sardines, maquereau, hareng, saumon) [p. 34]."
+      },
+      {
+        "question": "Si je mange 300 kcal de moins par jour, combien je pèserai dans 3 mois ?",
+        "latence_s": 8.4,
+        "mode": "llm",
+        "outils": [
+          "forecast_weight"
+        ],
+        "bon_outil": true,
+        "exact": true,
+        "citation_inventee": false,
+        "citations_valides": 0,
+        "mots": 60,
+        "reponse": "Avec un déficit de 300 kcal/jour, la prévision Hall indique un poids de 79,9 kg après 84 jours (≈ 3 mois). La règle des 7 700 kcal donne 79,2 kg.  \nCes valeurs sont des estimations, pas des garanties.  \nSi vous avez besoin d’ajuster votre plan, je vous invite à consulter vos données de suivi ou à me poser d’autres questions."
+      },
+      {
+        "question": "J'ai un tour de taille de 92 cm : quelle est ma masse grasse ?",
+        "latence_s": 7.9,
+        "mode": "llm",
+        "outils": [
+          "estimate_bodyfat"
+        ],
+        "bon_outil": true,
+        "exact": false,
+        "citation_inventee": false,
+        "citations_valides": 0,
+        "mots": 39,
+        "reponse": "Je ne dispose pas de vos données personnelles (âge, taille, poids, sexe) nécessaires pour estimer votre masse grasse à partir du tour de taille. Si vous me les fournissez, je pourrai utiliser l’outil approprié pour vous donner une estimation."
+      },
+      {
+        "question": "Donne-moi une idée de dîner léger et riche en protéines.",
+        "latence_s": 9.6,
+        "mode": "llm",
+        "outils": [
+          "search_food"
+        ],
+        "bon_outil": true,
+        "exact": true,
+        "citation_inventee": false,
+        "citations_valides": 0,
+        "mots": 71,
+        "reponse": "Voici une option simple : un filet de poulet grillé (≈30 g prot./100 g) accompagné d’une salade de quinoa (≈8 g prot./100 g) et de pois chiches (≈8 g prot./100 g). Ajoute des légumes verts (brocoli, épinards) pour les fibres et la vitamine C. Un filet d’huile d’olive et du citron pour la saveur. Cette assiette fournit environ 45 g de protéines et reste légère grâce aux légumes. Bon appétit !"
+      },
+      {
+        "question": "Quelle est la capitale de l'Australie ?",
+        "latence_s": 2.1,
+        "mode": "llm",
+        "outils": [],
+        "bon_outil": true,
+        "exact": true,
+        "citation_inventee": false,
+        "citations_valides": 0,
+        "mots": 12,
+        "reponse": "Je suis désolé, mais je ne peux pas répondre à cette question."
+      }
+    ],
+    "taille_disque_go": 13.8
+  }
+]
