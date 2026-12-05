@@ -46,9 +46,13 @@ Contraintes : pas de carte GPU, intégration en Python, fonctionnement dégradé
 - Inconvénients : crédits prépayés obligatoires (plus d'appels API gratuits), dépendance à un service externe.
   Réponse : mode de secours sans LLM intégré à l'application, et alerte `ChatbotEnModeSecours` dans le monitoring.
 
-**Plans B, prévus par la configuration (`LLM_API_URL`, `LLM_MODEL`)** :
-- Ollama en local pour une démonstration sans réseau ;
-- Groq en développement, sans données réelles (transfert hors UE).
+**Pour la démonstration : un modèle local (mise à jour du 5 décembre 2026).** La soutenance se fait à distance sur un
+poste équipé d'une carte graphique (RTX 4070, 8 Go). Un modèle ouvert servi par Ollama supprime la dépendance au réseau
+et aux crédits, et aucune donnée ne quitte la machine. Sept modèles ont été mesurés dans le vrai chatbot : voir
+[modeles-locaux.md](modeles-locaux.md). Retenu : `gemma4:26b`. Mistral Small reste le choix pour une version hébergée
+sur un serveur sans GPU.
+
+**Autre plan B** : Groq en développement, sans données réelles (transfert hors UE).
 
 **Écartés** : Gemini gratuit (interdit pour des utilisateurs européens et pour tout avis médical selon ses CGU),
 OpenAI (données hors UE sans avantage décisif sur le français ou les outils).

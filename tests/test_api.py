@@ -291,6 +291,19 @@ def test_food_search_prefers_the_base_food(client):
     assert names[0] == "Banane, chair sans peau, crue"
 
 
+def test_food_search_ignores_punctuation_and_quantities(client):
+    # banc d'essai des modèles locaux (05/12) : « riz blanc cuit » ne trouvait pas « Riz blanc, cuit »
+    with SessionLocal() as session:
+        session.add(Food(source="ciqual", source_id="9104", name="Riz blanc, cuit, non salé",
+                         name_search="riz blanc, cuit, non sale", group="céréales", kcal=145))
+        session.commit()
+    headers = auth(register(client, "riz@test.fr"))
+    for q in ("riz blanc cuit", "150 g de riz blanc cuit", "Riz cuit"):
+        names = [f["name"] for f in client.get("/api/v1/foods/search", params={"q": q}, headers=headers).json()]
+        assert names and names[0] == "Riz blanc, cuit, non salé", q
+    assert client.get("/api/v1/foods/search", params={"q": "!!"}, headers=headers).json() == []
+
+
 def test_profile_conditions_are_encrypted_and_adapt_the_summary(client):
     headers = auth(register(client, "antecedents@test.fr"))
     profile = {**PROFILE, "conditions": ["diabete", "hypertension"]}
