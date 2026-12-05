@@ -1,6 +1,6 @@
 # Stratégie et plan de tests (C9, C12, C17, C18)
 
-**96 tests automatisés** (pytest), exécutés à chaque push par la CI sur **PostgreSQL 16**, et en local sur SQLite.
+**102 tests automatisés** (pytest), exécutés à chaque push par la CI sur **PostgreSQL 16**, et en local sur SQLite.
 Couverture de lignes : **89 %**, avec un seuil bloquant à **80 %** (`fail_under` dans `pyproject.toml`).
 
 ## Environnement de test
@@ -34,8 +34,8 @@ autrement : le script d'entraînement (exécuté et validé par la chaîne MLOps
 | **Base de données** | `test_database.py` (8) | Chiffrement au repos, hachage scrypt, unicité d'une pesée par jour, contraintes CHECK, import idempotent, purge RGPD, extraction SQL pseudonymisée | Base réelle (SQLite en local, PostgreSQL en CI), vidée avant et après chaque test |
 | **API : authentification** | `test_api.py` (5) | Inscription (consentement, affectation de masse refusée), connexion uniforme et limitée, rotation et réutilisation des jetons, déconnexion, jetons expirés ou forgés | Client HTTP de test sur l'application complète |
 | **API : accès et droits** | `test_api.py` (5) + `test_monitoring.py` (1) | Contrôle par objet (BOLA), clé partenaire, rôle admin, pagination, webhook d'alertes | Un test par règle d'autorisation, cas autorisé **et** refusé |
-| **API : composants métier** | `test_api.py` (7) | Profil, pesées, journal, export, effacement, masse grasse, bilan, prévision, fiche du modèle, aliments, code-barres (cache, service en panne) | Scénarios complets ; services externes simulés |
-| **Chatbot** | `test_chatbot.py` (15) | BM25, garde-fous (6 cas), mode de secours, boucle d'appels d'outils, aucune identité envoyée, repli sur erreur 402, garde-fou de sortie, validation des entrées | LLM simulé, contenu des requêtes inspecté |
+| **API : composants métier** | `test_api.py` (8) | Profil, pesées, journal, export, effacement, masse grasse, bilan, prévision, fiche du modèle, aliments, code-barres (cache, service en panne) | Scénarios complets ; services externes simulés |
+| **Chatbot** | `test_chatbot.py` (20) | BM25, garde-fous (6 cas), mode de secours, boucle d'appels d'outils, aucune identité envoyée, repli sur erreur 402, garde-fou de sortie, validation des entrées | LLM simulé, contenu des requêtes inspecté |
 | **Clients externes** | `test_clients.py` (8) | Validation des codes-barres, normalisation Open Food Facts, erreurs HTTP, profil de démonstration | `httpx.MockTransport` |
 | **Monitoring** | `test_monitoring.py` (7) | Score de dérive bas puis haut, hors domaine, webhook, règles et tableau de bord cohérents avec les métriques, **non-régression de l'incident du 05/12** | Métriques lues dans le registre Prometheus |
 | **Veille** | `test_veille.py` (2) | Lecture RSS et Atom, filtrage par thème et date, flux en panne | Flux fixes |

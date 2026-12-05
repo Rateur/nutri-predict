@@ -67,7 +67,7 @@ Réponses courtes (30 secondes), suivies de la preuve à montrer. Règle d'or : 
 26. **Quelles protections OWASP ?** Contrôle par objet (aucun identifiant d'utilisateur dans les routes), validation stricte
     (champs inconnus refusés), limitation de débit, réponse identique pour e-mail inconnu ou mauvais mot de passe, CSP
     stricte, en-têtes de sécurité, codes-barres validés avant tout appel externe.
-27. **Comment testez-vous ?** 96 tests, 89 % de couverture, seuil bloquant à 80 %, exécutés sur PostgreSQL en CI.
+27. **Comment testez-vous ?** 102 tests, 89 % de couverture, seuil bloquant à 80 %, exécutés sur PostgreSQL en CI.
 28. **Que fait votre CI ?** Lint, tests sur PostgreSQL, couverture, vérification des règles d'alerte, construction et
     démarrage de l'image.
 29. **Et la chaîne MLOps ?** Tests des données, entraînement suivi par MLflow, validation (le modèle doit battre RFM sinon
