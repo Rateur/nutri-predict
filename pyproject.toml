@@ -1,0 +1,24 @@
+[project]
+name = "nutripredict"
+version = "2.0.0"
+description = "Coach nutrition IA : modèles entraînés sur données mesurées, chatbot outillé, API FastAPI"
+requires-python = ">=3.12"
+
+[tool.ruff]
+line-length = 130
+target-version = "py312"
+extend-exclude = ["data", "models", "mlruns"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "S", "UP"]
+# S101 : assert est normal dans les tests ; S311 : random non cryptographique accepté pour les données de démo.
+ignore = ["S101", "S311"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"
+
+[tool.coverage.run]
+source = ["app", "pipeline", "ml"]
+omit = ["ml/train_bodyfat.py"]
