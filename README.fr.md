@@ -3,11 +3,11 @@
   <h1>NutriPredict</h1>
   <p>Le coach nutrition qui apprend de vos pesées.</p>
   <p>
-    <a href="https://github.com/Rateur/nutri-predict/releases/latest"><img alt="Dernière version" src="https://img.shields.io/github/v/release/Rateur/nutri-predict?style=flat-square&color=A3245A"></a>
+    <a href="https://github.com/Rateur/nutri-predict/releases/latest"><img alt="Dernière version" src="https://img.shields.io/github/v/release/Rateur/nutri-predict?style=flat-square&color=2B7534"></a>
     <a href="https://github.com/Rateur/nutri-predict/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/Rateur/nutri-predict/ci.yml?branch=main&style=flat-square&label=CI"></a>
     <a href="https://github.com/Rateur/nutri-predict/actions/workflows/mlops.yml"><img alt="MLOps" src="https://img.shields.io/github/actions/workflow/status/Rateur/nutri-predict/mlops.yml?branch=main&style=flat-square&label=MLOps"></a>
     <img alt="Python 3.12" src="https://img.shields.io/badge/Python-3.12-3776AB?style=flat-square&logo=python&logoColor=white">
-    <a href="LICENSE"><img alt="Licence MIT" src="https://img.shields.io/github/license/Rateur/nutri-predict?style=flat-square&color=3E6B4E"></a>
+    <a href="LICENSE"><img alt="Licence MIT" src="https://img.shields.io/github/license/Rateur/nutri-predict?style=flat-square&color=0F2A15"></a>
   </p>
   <p><a href="README.md">English</a> · <b>Français</b> · <a href="https://nutri-predict.rateur.fr">Site</a></p>
 </div>
@@ -116,7 +116,7 @@ Votre poids, vos mensurations et vos antécédents sont chiffrés en base. Avec 
 
 ## Contribuer
 
-NutriPredict est open source sous licence MIT : forkez-le, apprenez-en, faites-le vôtre. Les issues sont bienvenues. Le code arrive d'abord sur `dev`, une branche par fonctionnalité.
+NutriPredict est open source sous licence MIT : forkez-le, apprenez-en, faites-le vôtre. Issues et pull requests sont bienvenues : voir [CONTRIBUTING.md](CONTRIBUTING.md#contribuer), et [SECURITY.md](SECURITY.md) pour signaler une faille en privé.
 
 ## Licence
 
