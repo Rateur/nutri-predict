@@ -9,7 +9,7 @@ header { margin-bottom: 18px; }
 .tag { display: inline-block; font-size: 15px; font-weight: 650; color: #A3245A; margin-bottom: 6px; }
 h1 { font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; font-size: 38px; line-height: 1.12;
      margin: 0; letter-spacing: -0.01em; font-weight: 700; }
-h3 { font-size: 20px; margin: 0 0 8px; color: #1F2A24; }
+h2 { font-size: 20px; margin: 0 0 8px; color: #1F2A24; }
 .body { flex: 1; font-size: 21px; line-height: 1.42; min-height: 0; }
 ul { margin: 0 0 12px; padding-left: 24px; }
 li { margin-bottom: 7px; }
@@ -24,6 +24,7 @@ img.shadow { box-shadow: 0 8px 28px rgba(31, 42, 36, 0.18); max-height: 470px; o
 table { border-collapse: collapse; width: 100%; font-size: 18px; background: #FFFFFF; border-radius: 10px; overflow: hidden;
         margin-bottom: 14px; }
 th { text-align: left; background: #1F2A24; color: #F3F5F2; font-weight: 600; padding: 9px 14px; font-size: 16px; }
+th code { background: rgba(243, 245, 242, 0.16); color: inherit; }
 td { padding: 8px 14px; border-top: 1px solid #E3E8E4; vertical-align: top; }
 table.dense { font-size: 16px; }
 table.dense td { padding: 6px 12px; }
