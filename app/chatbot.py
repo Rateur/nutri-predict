@@ -207,7 +207,8 @@ class ChatContext:
 
 def call_llm(messages: list[dict], client: httpx.Client) -> dict:
     settings = get_settings()
-    response = client.post(settings.llm_api_url, timeout=settings.llm_timeout_seconds,
+    # Connexion bornée à 5 s : un relais ou un service arrêté bascule vite en mode secours, sans attendre 90 s.
+    response = client.post(settings.llm_api_url, timeout=httpx.Timeout(settings.llm_timeout_seconds, connect=5),
                            headers={"Authorization": f"Bearer {settings.llm_api_key}"},
                            json={"model": settings.llm_model, "messages": messages, "tools": TOOLS,
                                  "tool_choice": "auto", "temperature": 0.3, "max_tokens": 600}
@@ -327,7 +328,8 @@ def answer(message: str, history: list[dict], ctx: ChatContext, client: httpx.Cl
         result, mode = {"answer": GUARDRAIL_ANSWERS[guardrail]}, "garde-fou"
     elif settings.llm_api_key:
         url = settings.llm_api_url
-        provider = "mistral" if "mistral.ai" in url else "local" if ("127.0.0.1" in url or "localhost" in url) else "llm"
+        local = ("127.0.0.1", "localhost", "host.docker.internal")  # le dernier : Ollama joint depuis Docker par le relais
+        provider = "mistral" if "mistral.ai" in url else "local" if any(h in url for h in local) else "llm"
         try:
             with (client or httpx.Client()) as http:
                 result = llm_answer(message, history, ctx, http)

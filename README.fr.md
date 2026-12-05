@@ -47,15 +47,31 @@ Les questions hors nutrition reçoivent un refus poli. Les troubles alimentaires
 
 ## Le lancer
 
-### Sous Windows, avec une carte graphique
+### Avec Docker, en une commande
 
 ```powershell
-.\scripts\demo.ps1
+.\scripts\start.ps1        # Windows
 ```
 
-Une commande démarre [Ollama](https://ollama.com), charge Gemma 4 26B et ouvre l'application sur `localhost:8010`. Ajoutez `-SansIA` pour vous passer de modèle de langage : le coach répond alors avec les mêmes chiffres, sans texte généré. L'installation Python ci-dessous est à faire une fois.
+```bash
+bash scripts/start.sh      # Linux, macOS, WSL
+```
 
-### Partout, avec Python 3.12
+Le script vérifie Docker et crée `.env` avec des secrets aléatoires au premier lancement. Il démarre ensuite PostgreSQL, importe les 30 222 aliments et le profil de démonstration, puis lance l'application, Prometheus, Alertmanager et Grafana depuis l'[image publiée](https://github.com/Rateur/nutri-predict/releases). Enfin, il vérifie que tout répond et affiche les adresses. Sous Windows, il ouvre aussi le navigateur et garde une fenêtre qui montre les requêtes de l'application en direct. Tout écoute uniquement sur `127.0.0.1`, et la base n'est pas publiée du tout.
+
+Le modèle de langage reste hors de Docker, sur la machine elle-même. Le script Windows démarre [Ollama](https://ollama.com) avec Gemma 4 26B sur la carte graphique, et un petit relais permet à l'application de le joindre. Dans un conteneur, Ollama serait limité par la mémoire de la machine virtuelle WSL ; sur la machine, il profite du GPU et de toute la RAM.
+
+Options utiles :
+- `-SansIA` (`--sans-ia`) : le coach répond avec les mêmes chiffres, sans texte généré.
+- `-Modele gemma4:12b-it-qat` (`--modele`) : un modèle plus petit.
+- `-Build` (`--build`) : reconstruit l'image depuis votre code.
+
+> [!TIP]
+> Si Docker tourne dans WSL avec le pare-feu UFW actif, le script affiche les deux règles étroites à ajouter une fois : l'une laisse le navigateur joindre l'application, l'autre laisse l'application joindre le relais. Ports `8000` ou `3000` déjà pris ? Réglez `NUTRI_PORT` et `GRAFANA_PORT` dans `.env`.
+
+### Sans Docker
+
+Sous Windows, `.\scripts\demo.ps1` lance l'application avec SQLite sur `localhost:8010`, Ollama compris. Partout, avec Python 3.12 :
 
 ```bash
 python -m venv .venv && source .venv/bin/activate   # Windows : .venv\Scripts\activate
@@ -64,16 +80,6 @@ cp .env.example .env                                 # remplir les secrets (voir
 python -m pipeline.import_db && python -m app.seed_demo
 uvicorn app.main:app                                 # http://localhost:8000, API sur /docs
 ```
-
-### Avec Docker
-
-```bash
-cp .env.example .env
-docker compose up -d --build
-docker compose exec api python -m pipeline.import_db
-```
-
-PostgreSQL, Prometheus, Alertmanager et Grafana sont alors de la partie. Chaque [version](https://github.com/Rateur/nutri-predict/releases) publie aussi l'image sur le registre de GitHub.
 
 ## Quel modèle de langage
 
@@ -112,7 +118,7 @@ Le travail est suivi carte par carte sur le [Kanban du projet](https://github.co
   <img alt="GitHub Actions" src="https://img.shields.io/badge/GitHub_Actions-2088FF?style=flat-square&logo=githubactions&logoColor=white">
 </p>
 
-Un pipeline transforme des données ouvertes (NHANES, Ciqual, Open Food Facts, Santé publique France) en jeux propres, chaque règle de rejet comptée. Le modèle est entraîné avec scikit-learn et suivi dans MLflow ; il n'est livré que s'il bat la formule publiée. Un seul service FastAPI sert le modèle, les calculs, le chatbot et une interface HTML/CSS/JS de moins de 100 Ko. Prometheus, Alertmanager et Grafana surveillent l'ensemble.
+Un pipeline transforme des données ouvertes (NHANES, Ciqual, Open Food Facts, Santé publique France) en jeux propres, chaque règle de rejet comptée. Le modèle est entraîné avec scikit-learn et suivi dans MLflow ; il n'est livré que s'il bat la formule publiée. Un seul service FastAPI sert le modèle, les calculs, le chatbot et une interface HTML/CSS/JS de moins de 100 Ko ; tout, sauf le modèle de langage, tourne dans Docker Compose. Prometheus, Alertmanager et Grafana surveillent l'ensemble.
 
 - **114 tests**, 89 % de couverture, exécutés sur PostgreSQL en CI.
 - **CI/CD** : lint, tests, règles d'alerte vérifiées, image construite et démarrée ; une chaîne MLOps qui réentraîne et valide le modèle ; un tag publie l'image et la version.

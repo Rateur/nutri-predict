@@ -14,7 +14,7 @@ body:
     attributes:
       label: Steps to reproduce
       placeholder: |
-        1. Run `.\scripts\demo.ps1`
+        1. Run `.\scripts\start.ps1`
         2. Open the coach and ask…
     validations:
       required: true
@@ -23,9 +23,10 @@ body:
     attributes:
       label: How you run it
       options:
-        - Windows demo script (Ollama)
+        - Start script with Docker (start.ps1 or start.sh)
+        - Windows demo script without Docker (demo.ps1)
         - Python, without Docker
-        - Docker Compose
+        - Docker Compose by hand
     validations:
       required: true
   - type: input

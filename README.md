@@ -47,15 +47,31 @@ Questions outside nutrition get a polite no. Eating disorders, pregnancy, minors
 
 ## Run it
 
-### Windows, with a graphics card
+### With Docker, in one command
 
 ```powershell
-.\scripts\demo.ps1
+.\scripts\start.ps1        # Windows
 ```
 
-One command starts [Ollama](https://ollama.com), loads Gemma 4 26B and opens the app on `localhost:8010`. Add `-SansIA` to run without a language model: the coach then answers with the same numbers, without generated text. You need the Python setup below once.
+```bash
+bash scripts/start.sh      # Linux, macOS, WSL
+```
 
-### Anywhere, with Python 3.12
+The script checks Docker and creates `.env` with random secrets on the first run. It then starts PostgreSQL, imports the 30,222 foods and the demo profile, and runs the app, Prometheus, Alertmanager and Grafana from the [published image](https://github.com/Rateur/nutri-predict/releases). Finally, it checks that everything answers and prints the addresses. On Windows it also opens the browser and keeps a window showing the app's requests live. Everything listens on `127.0.0.1` only, and the database isn't published at all.
+
+The language model stays outside Docker, on the machine itself. The Windows script starts [Ollama](https://ollama.com) with Gemma 4 26B on the graphics card, and a small relay lets the app reach it. In a container, Ollama would be capped by the memory of the WSL virtual machine; on the machine, it uses the GPU and all the RAM.
+
+Useful options:
+- `-SansIA` (`--sans-ia`): the coach answers with the same numbers, without generated text.
+- `-Modele gemma4:12b-it-qat` (`--modele`): a smaller model.
+- `-Build` (`--build`): rebuild the image from your code.
+
+> [!TIP]
+> If Docker runs inside WSL with the UFW firewall on, the script prints the two narrow rules to add once: one lets the browser reach the app, the other lets the app reach the relay. Ports `8000` and `3000` taken? Set `NUTRI_PORT` and `GRAFANA_PORT` in `.env`.
+
+### Without Docker
+
+On Windows, `.\scripts\demo.ps1` runs the app with SQLite on `localhost:8010`, Ollama included. Anywhere, with Python 3.12:
 
 ```bash
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
@@ -64,16 +80,6 @@ cp .env.example .env                                 # fill in the secrets (see 
 python -m pipeline.import_db && python -m app.seed_demo
 uvicorn app.main:app                                 # http://localhost:8000, API docs on /docs
 ```
-
-### With Docker
-
-```bash
-cp .env.example .env
-docker compose up -d --build
-docker compose exec api python -m pipeline.import_db
-```
-
-This adds PostgreSQL, Prometheus, Alertmanager and Grafana. Each [release](https://github.com/Rateur/nutri-predict/releases) also publishes the image to GitHub's container registry.
 
 ## Which language model
 
@@ -112,7 +118,7 @@ The work is tracked card by card on the [project board](https://github.com/users
   <img alt="GitHub Actions" src="https://img.shields.io/badge/GitHub_Actions-2088FF?style=flat-square&logo=githubactions&logoColor=white">
 </p>
 
-A data pipeline turns open data (NHANES, Ciqual, Open Food Facts, Santé publique France) into clean datasets, with every rejection rule counted. The model is trained with scikit-learn and tracked in MLflow; it only ships if it beats the published formula. One FastAPI service runs the model, the calculations, the chatbot and a plain HTML/CSS/JS interface under 100 KB. Prometheus, Alertmanager and Grafana watch it all.
+A data pipeline turns open data (NHANES, Ciqual, Open Food Facts, Santé publique France) into clean datasets, with every rejection rule counted. The model is trained with scikit-learn and tracked in MLflow; it only ships if it beats the published formula. One FastAPI service runs the model, the calculations, the chatbot and a plain HTML/CSS/JS interface under 100 KB; everything but the language model runs in Docker Compose. Prometheus, Alertmanager and Grafana watch it all.
 
 - **114 tests**, 89% coverage, run on PostgreSQL in CI.
 - **CI/CD**: lint, tests, alert rules checked, image built and started; an MLOps pipeline that retrains and validates the model; a tag publishes the image and the release.
