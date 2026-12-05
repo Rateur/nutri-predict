@@ -6,25 +6,18 @@ sans doublon (contrainte d'unicité source + source_id) ni perte des journaux ut
 Lancement : python -m pipeline.import_db            (base définie par DATABASE_URL)
 """
 import sys
-import unicodedata
 
 import pandas as pd
 from sqlalchemy import insert, select, update
 from sqlalchemy.orm import Session
 
 from app.db import engine, init_db
-from app.models import Food
+from app.models import Food, search_key
 from pipeline.common import PROCESSED, get_logger
 
 log = get_logger("import_db")
 COLUMNS = ["source", "source_id", "name", "brand", "group", "kcal", "protein_g", "carbs_g", "fat_g",
            "sugars_g", "fiber_g", "sat_fat_g", "salt_g", "nutriscore"]
-
-
-def search_key(text: str) -> str:
-    """Minuscules sans accents : « Pâtes complètes » -> « pates completes »."""
-    normalized = unicodedata.normalize("NFKD", text.lower())
-    return "".join(c for c in normalized if not unicodedata.combining(c))[:300]
 
 
 def import_foods(session: Session, frame: pd.DataFrame) -> dict:

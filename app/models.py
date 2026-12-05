@@ -4,6 +4,7 @@ Données de santé (poids, tour de taille, taille, objectif) chiffrées en AES-2
 Les journaux techniques (prédictions, chatbot) ne contiennent ni contenu de conversation ni lien
 direct vers une personne identifiable au-delà de l'identifiant interne.
 """
+import unicodedata
 from datetime import UTC, date, datetime
 
 from sqlalchemy import Boolean, CheckConstraint, Date, DateTime, Float, ForeignKey, Index, Integer, String, UniqueConstraint
@@ -11,6 +12,12 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
 from app.security import EncryptedFloat
+
+
+def search_key(text: str) -> str:
+    """Minuscules sans accents : « Pâtes complètes » -> « pates completes »."""
+    normalized = unicodedata.normalize("NFKD", text.lower())
+    return "".join(c for c in normalized if not unicodedata.combining(c))[:300]
 
 
 def _now() -> datetime:
