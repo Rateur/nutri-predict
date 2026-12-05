@@ -47,7 +47,7 @@ Trois messages à faire passer, les chiffres à connaître par cœur, la phrase 
 ### E4 — Application (C14 → C19)
 - **Messages** : 1) l'accessibilité est dans les critères d'acceptation ; 2) une architecture sobre validée par une
   preuve de concept, avec un avis ; 3) un pilotage agile tracé jusque dans Git.
-- **Chiffres** : 10 user stories ; contrastes de 6,5:1 à 13,5:1 ; 55 cartes Kanban dont 46 faites et 6 abandons motivés ;
+- **Chiffres** : 10 user stories ; contrastes de 6,5:1 à 13,5:1 ; 62 cartes Kanban dont 53 faites et 6 abandons motivés ;
   27 branches fusionnées ; interface sans framework < 100 Ko.
 - **Transition** : « Une application en production doit être surveillée : voici un incident réel. »
 

@@ -6,7 +6,7 @@
 | Détecté par | Test de bout en bout de la stack Docker (API, PostgreSQL, Prometheus, Alertmanager, Grafana) dans WSL |
 | Composant | `app/monitoring.py` (compteur `nutripredict_llm_errors_total`), règle `ErreursLLM` de `monitoring/alerts.yml` |
 | Gravité | Haute pour l'exploitation : une panne du fournisseur de LLM pouvait passer inaperçue. Aucun impact pour l'utilisateur, qui recevait une réponse en mode secours |
-| Suivi | Carte « Bug : alerte ErreursLLM muette » du Kanban Notion |
+| Suivi | Carte « Bug : alerte ErreursLLM muette » du [Kanban](https://github.com/users/Rateur/projects/4) |
 | Correctif | Branche `fix/alerte-llm-muette`, fusionnée dans `dev` |
 
 ## 1. Détection
