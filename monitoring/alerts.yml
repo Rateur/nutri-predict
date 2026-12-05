@@ -85,11 +85,12 @@ groups:
           description: "Le fournisseur LLM échoue (clé, crédits, quota ou panne) ; l'application répond en mode secours."
 
       - alert: ErreursLLM
-        expr: increase(nutripredict_llm_errors_total[10m]) > 5
+        # somme de toutes les raisons : 3 délais + 3 refus de connexion font aussi un incident
+        expr: sum(increase(nutripredict_llm_errors_total[10m])) > 5
         labels: {severity: warning}
         annotations:
           summary: "Plus de 5 erreurs d'appel au LLM en 10 minutes"
-          description: "Type d'erreur : {{ $labels.reason }}."
+          description: "Détail par raison (connexion, délai, http, réponse invalide) dans le tableau de bord Grafana."
 
       - alert: ConsommationJetonsAnormale
         expr: sum(increase(nutripredict_llm_tokens_total[1h])) > 500000

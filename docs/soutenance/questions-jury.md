@@ -98,32 +98,37 @@ Réponses courtes (30 secondes), suivies de la preuve à montrer. Règle d'or : 
 37. **Comment calculez-vous la dérive ?** Écart entre la moyenne des 200 dernières entrées et la moyenne d'entraînement,
     en écarts-types. Au-delà de 0,5 (effet « moyen » de Cohen) pendant 30 minutes : alerte.
 38. **Vos alertes fonctionnent-elles vraiment ?** Prometheus → Alertmanager → webhook de l'application protégé par jeton
-    → journal JSON, compteur et liste pour l'administrateur. Testé en bac à sable et par un test automatisé.
-39. **Racontez votre incident.** Le monitoring a montré une dérive (scores jusqu'à 1,05) alors qu'un seul utilisateur
+    → journal JSON, compteur et liste pour l'administrateur. Testé de bout en bout dans Docker : je simule une panne du
+    LLM, l'alerte arrive au webhook en 30 s. Et ce test a d'abord **échoué** : c'est mon second incident.
+39. **Pourquoi l'alerte ne partait-elle pas ?** Les 8 erreurs sont arrivées entre deux collectes de Prometheus : la série
+    du compteur est née directement à 8, et `increase()` ne voyait aucune hausse. Correctif : créer les séries à 0 au
+    démarrage, borner les raisons d'erreur (4 valeurs au lieu du nom de l'exception) et alerter sur la somme. Leçon :
+    une alerte se teste en la voyant partir.
+40. **Racontez votre incident.** Le monitoring a montré une dérive (scores jusqu'à 1,05) alors qu'un seul utilisateur
     rechargeait son bilan : chaque affichage comptait comme une prédiction. Reproduit par un test (40 lignes au lieu
     d'une), corrigé (un profil compte une fois par jour), fusionné depuis une branche `fix/`, documenté.
-40. **Quand réentraîner ?** Dérive persistante plus de 24 h, plus de 20 % d'entrées hors domaine, ou nouvelle vague NHANES.
+41. **Quand réentraîner ?** Dérive persistante plus de 24 h, plus de 20 % d'entrées hors domaine, ou nouvelle vague NHANES.
     Export pseudonymisé pour analyser la population, puis chaîne MLOps.
 
 ## Paramètres et antécédents
 
-41. **Votre modèle prend-il assez de paramètres en compte ?** Oui, et chacun est justifié : sexe, âge, poids, taille, tour
+42. **Votre modèle prend-il assez de paramètres en compte ?** Oui, et chacun est justifié : sexe, âge, poids, taille, tour
     de taille pour la masse grasse ; poids quotidien, apports et activité pour la dépense ; objectif, poids visé et
     antécédents pour les recommandations. *Montrer `docs/parametres-pris-en-compte.md`.*
-42. **Et les antécédents médicaux ?** Ils sont dans le profil, facultatifs et chiffrés. Ils **adaptent les
+43. **Et les antécédents médicaux ?** Ils sont dans le profil, facultatifs et chiffrés. Ils **adaptent les
     recommandations** : aucun déficit en cas d'antécédent de trouble alimentaire ou de grossesse, déficit plafonné à
     300 kcal pour le diabète, une maladie rénale ou cardiaque.
-43. **Pourquoi ne pas les mettre dans le modèle ?** Je l'ai testé : ajouter le diabète réduit l'erreur de 0,008 point,
+44. **Pourquoi ne pas les mettre dans le modèle ?** Je l'ai testé : ajouter le diabète réduit l'erreur de 0,008 point,
     rien. Règle fixée avant l'expérience : 0,05 point minimum. On ne collecte pas une donnée de santé sans gain (RGPD,
     minimisation). Et l'effet réel d'une thyroïde ou d'un traitement sur la dépense est **mesuré** par le filtre de Kalman.
 
 ## Questions pièges
 
-44. **Votre projet de la session précédente était-il faux ?** Oui : la cible était calculée par une formule, le modèle la
+45. **Votre projet de la session précédente était-il faux ?** Oui : la cible était calculée par une formule, le modèle la
     réapprenait. Je l'ai reconnu, abandonné, et reconstruit sur des données mesurées avec une référence à battre.
-45. **Est-ce un dispositif médical ?** Non : bien-être, sans diagnostic ni traitement. Le coach oriente vers un
+46. **Est-ce un dispositif médical ?** Non : bien-être, sans diagnostic ni traitement. Le coach oriente vers un
     professionnel dans les situations sensibles. C'est un système à risque limité au sens de l'AI Act (transparence).
-46. **Qu'est-ce qui n'est pas fini ?** Valider le modèle sur une population française, essayer le filtre de Kalman sur de
+47. **Qu'est-ce qui n'est pas fini ?** Valider le modèle sur une population française, essayer le filtre de Kalman sur de
     vrais suivis de 6 à 8 semaines, et déployer en hébergement HDS. C'est écrit dans l'avis de la PoC.
-47. **Combien ça coûte ?** 0 € d'infrastructure en développement, environ 5 € de crédits LLM pour la démonstration,
+48. **Combien ça coûte ?** 0 € d'infrastructure en développement, environ 5 € de crédits LLM pour la démonstration,
     environ 5 € par mois d'hébergement européen.

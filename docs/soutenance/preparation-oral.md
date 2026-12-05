@@ -47,15 +47,16 @@ Trois messages à faire passer, les chiffres à connaître par cœur, la phrase 
 ### E4 — Application (C14 → C19)
 - **Messages** : 1) l'accessibilité est dans les critères d'acceptation ; 2) une architecture sobre validée par une
   preuve de concept, avec un avis ; 3) un pilotage agile tracé jusque dans Git.
-- **Chiffres** : 10 user stories ; contrastes de 6,5:1 à 13,5:1 ; 46 cartes Kanban dont 6 abandons motivés ;
-  15 branches fusionnées ; interface sans framework < 100 Ko.
+- **Chiffres** : 10 user stories ; contrastes de 6,5:1 à 13,5:1 ; 55 cartes Kanban dont 44 faites et 6 abandons motivés ;
+  26 branches fusionnées ; interface sans framework < 100 Ko.
 - **Transition** : « Une application en production doit être surveillée : voici un incident réel. »
 
 ### E5 — Monitoring et incident (C20 → C21)
 - **Messages** : 1) des seuils justifiés, une chaîne d'alerte testée de bout en bout ; 2) un incident détecté en bac à
   sable, reproduit par un test, corrigé et versionné ; 3) ce que j'en retiens.
 - **Chiffres** : 11 règles d'alerte ; seuil de dérive 0,5 écart-type (effet moyen de Cohen) ; 40 prédictions fantômes,
-  46 lignes pour 1 profil ; branche `fix/derive-faux-positif`.
+  46 lignes pour 1 profil ; branche `fix/derive-faux-positif` ; second incident trouvé en testant la pile Docker :
+  alerte `ErreursLLM` muette (série née à 8 entre deux collectes), corrigée, alerte reçue en 30 s.
 
 ## 3. Répondre aux questions
 

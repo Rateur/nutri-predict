@@ -134,3 +134,22 @@ def test_dashboard_views_do_not_inflate_predictions_or_drift():
         client.get("/api/v1/coach/summary", headers=headers)
         with SessionLocal() as session:
             assert session.scalar(select(func.count(PredictionLog.id))) == before + 2
+
+
+def test_alerted_counters_exist_at_zero_before_the_first_error():
+    # incident du 05/12 (test de la stack Docker) : 8 erreurs LLM entre deux collectes ont fait naître la série
+    # directement à 8, increase() y voyait 0 et l'alerte ErreursLLM ne partait jamais
+    import httpx
+
+    from app.chatbot import LLMError, llm_error_reason
+    from app.monitoring import LLM_ERROR_REASONS
+    for reason in LLM_ERROR_REASONS:
+        assert REGISTRY.get_sample_value("nutripredict_llm_errors_total", {"reason": reason}) is not None, reason
+    assert REGISTRY.get_sample_value("nutripredict_external_api_errors_total", {"service": "open_food_facts"}) is not None
+    request = httpx.Request("POST", "http://llm.test")
+    assert llm_error_reason(httpx.ConnectError("refus", request=request)) == "connexion"
+    assert llm_error_reason(httpx.ReadTimeout("délai", request=request)) == "delai"
+    assert llm_error_reason(httpx.HTTPStatusError("402", request=request, response=httpx.Response(402))) == "http"
+    assert llm_error_reason(LLMError("vide")) == "reponse_invalide"
+    rules = (ROOT / "monitoring" / "alerts.yml").read_text(encoding="utf-8")
+    assert "sum(increase(nutripredict_llm_errors_total[10m])) > 5" in rules

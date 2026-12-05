@@ -113,10 +113,10 @@ slide("E1", "", "Déroulé des 80 minutes", 30, table(
       "avec une démonstration, vingt sur l'application avec une démonstration, et dix sur le monitoring et un incident réel.")
 
 slide("E1", "C1", "Ce qui a changé depuis la session précédente", 75, cols(
-    "<h3>Session 2026</h3>" + ul("Cible <strong>simulée</strong> : une formule + du bruit",
+    "<h2>Session 2026</h2>" + ul("Cible <strong>simulée</strong> : une formule + du bruit",
                                   "Le modèle réapprenait la formule (R² 0,985 trompeur)",
                                   "3 variables, 1 000 biscuits", "Retour du jury : « le modèle ne se base sur rien »"),
-    "<h3>Aujourd'hui</h3>" + ul("Cible <strong>mesurée</strong> : masse grasse par DXA sur 11 707 adultes",
+    "<h2>Aujourd'hui</h2>" + ul("Cible <strong>mesurée</strong> : masse grasse par DXA sur 11 707 adultes",
                                  "Une référence publiée à battre : la formule RFM (2018)",
                                  "Une dépense apprise sur les <strong>vraies pesées</strong> de l'utilisateur",
                                  "Paramètres justifiés un par un ; <strong>antécédents médicaux</strong> qui adaptent les conseils")),
@@ -164,11 +164,11 @@ slide("E1", "C1", "Cinq modes d'extraction, un pipeline", 60, flow(
       "la sauvegarde. Les téléchargements se font avec reprises et écriture atomique pour ne jamais laisser un fichier corrompu.")
 
 slide("E1", "C1", "Fichiers et API REST", 60, cols(
-    "<h3>NHANES (CDC)</h3>" + ul("4 cycles 2011-2018, 3 tables : démographie, mesures, DXA",
+    "<h2>NHANES (CDC)</h2>" + ul("4 cycles 2011-2018, 3 tables : démographie, mesures, DXA",
                                   "Jointure sur l'identifiant de participant", "22 619 participants avec DXA") +
-    "<h3>Ciqual 2025 (ANSES)</h3>" + ul("Site en maintenance → <strong>dépôt officiel Recherche Data Gouv</strong>",
+    "<h2>Ciqual 2025 (ANSES)</h2>" + ul("Site en maintenance → <strong>dépôt officiel Recherche Data Gouv</strong>",
                                          "3 484 aliments, Licence Ouverte 2.0"),
-    "<h3>Open Food Facts, API v2</h3>" + ul("Code-barres validé (8 à 14 chiffres) avant l'appel",
+    "<h2>Open Food Facts, API v2</h2>" + ul("Code-barres validé (8 à 14 chiffres) avant l'appel",
                                              "Hôte fixe : pas d'URL fournie par l'utilisateur (OWASP API7)",
                                              "Pause de 0,7 s : sous la limite de 100 requêtes/min",
                                              "Même client dans le pipeline et dans l'application")),
@@ -326,12 +326,12 @@ Impact pour NutriPredict : ...""")),
       "contexte de soins, publié le 27 novembre, directement pertinent pour moi.")
 
 slide("E2", "C6", "Synthèse réglementaire", 120, cols(
-    "<h3>AI Act (règlement 2024/1689)</h3>" + ul(
+    "<h2>AI Act (règlement 2024/1689)</h2>" + ul(
         "En vigueur depuis le 1er août 2024, application par étapes",
         "<strong>Transparence, art. 50 : applicable depuis le 2 août 2026</strong> — un chatbot doit dire qu'il est une IA",
         "Omnibus IA : haut risque repoussé au 2 décembre 2027 (à recouper au JO)",
         "NutriPredict : bien-être, sans diagnostic → <strong>risque limité</strong>"),
-    "<h3>RGPD et santé</h3>" + ul("Art. 9 : consentement explicite", "Hébergement HDS pour une mise en production réelle",
+    "<h2>RGPD et santé</h2>" + ul("Art. 9 : consentement explicite", "Hébergement HDS pour une mise en production réelle",
                                     "Guide CNIL-HAS (27/11/2026) : information, consentement, supervision, traçabilité") +
     note("Décisions : mode et mention « IA » sur chaque réponse, page de transparence du modèle, orientation vers un professionnel.")),
       "Côté réglementaire : l'AI Act est en vigueur depuis août 2024, et l'obligation de transparence de l'article 50 "
@@ -368,9 +368,9 @@ slide("E2", "C7", "Services écartés et conclusion", 75, cols(
                                      ["Claude Haiku", "pas d'avantage décisif, pas d'hébergement UE garanti"],
                                      ["Modèles santé (Med-PaLM)", "accès restreint, glisse vers le médical"],
                                      ["Hugging Face Spaces", "Docker payant depuis 2026"]]),
-    "<h3>Hébergé : Mistral Small</h3>" + ul("+ français, outils, UE, coût, impact documenté, format ouvert",
+    "<h2>Hébergé : Mistral Small</h2>" + ul("+ français, outils, UE, coût, impact documenté, format ouvert",
                                            "− crédits, service externe → <strong>mode de secours sans LLM</strong>") +
-    "<h3>Démo : un modèle local</h3>" + ul("Soutenance à distance sur mon PC (RTX 4070) : ni réseau, ni crédits",
+    "<h2>Démo : un modèle local</h2>" + ul("Soutenance à distance sur mon PC (RTX 4070) : ni réseau, ni crédits",
                                           "Aucune donnée de santé ne quitte la machine")),
       "J'ai aussi listé les services non étudiés et pourquoi. Pour une version hébergée : Mistral Small, avec ses "
       "inconvénients assumés, crédits et service externe, compensés par un mode de secours intégré. Mais la soutenance se "
@@ -379,7 +379,7 @@ slide("E2", "C7", "Services écartés et conclusion", 75, cols(
 
 slide("E2", "C7", "Banc d'essai : 7 modèles locaux dans le vrai chatbot", 105, cols(
     table(["Modèle", "Taille", "Bons outils", "Chiffres exacts", "Latence"], LOCAL_ROWS, cls="dense"),
-    "<h3>Retenu : Gemma 4 26B</h3>" + ul("Mélange d'experts : 26 Md de paramètres, 3,8 Md actifs",
+    "<h2>Retenu : Gemma 4 26B</h2>" + ul("Mélange d'experts : 26 Md de paramètres, 3,8 Md actifs",
                                          "Plus gros n'est pas mieux : Qwen 3.6 35B saute les outils",
                                          "Plan B : Gemma 4 12B ; plan C : mode secours") +
     note("Le banc d'essai a trouvé <strong>3 défauts de mon code</strong>, corrigés avec un test chacun."), ratio="1.5fr 1fr"),
@@ -477,11 +477,11 @@ slide("E3", "C12", "Équité, accord et explicabilité", 90, cols(
       "en tête, ce qui est cohérent avec la physiologie.")
 
 slide("E3", "C12", "Deux modèles personnels : Kalman et Hall", 90, cols(
-    "<h3>Dépense réelle — filtre de Kalman</h3>" + ul(
+    "<h2>Dépense réelle — filtre de Kalman</h2>" + ul(
         "État : [poids réel, dépense]", "Prédiction : poids + (apport − dépense) / ρ",
         "Mise à jour : la pesée bruitée corrige l'état", "Départ : formule × niveau d'activité",
         "Démo : <strong>2 890 → 2 630 ± 208 kcal</strong>"),
-    "<h3>Prévision — modèle de Hall</h3>" + ul(
+    "<h2>Prévision — modèle de Hall</h2>" + ul(
         "ΔP(t) = (ΔE / ε)(1 − e<sup>−εt/ρ</sup>)", "ρ ≈ 8 840 kcal/kg, ε ≈ 24 kcal/kg/j",
         "La perte ralentit : le corps s'adapte", "Règle des 7 700 kcal : perte linéaire, surestimée") +
     note("Testé sur des trajectoires simulées uniquement pour vérifier qu'il retrouve une valeur connue.")),
@@ -549,7 +549,7 @@ slide("E3", "C11", "Monitoring du modèle", 90, cols(
        "<strong>Hors domaine</strong> : âge &gt; 59 ans, mensurations atypiques",
        "<strong>Santé</strong> : latence d'inférence, erreurs, disponibilité",
        "Restitution temps réel : Grafana (16 panneaux décrits, palette daltoniens)"),
-    "<h3>Réentraînement si…</h3>" + ul("dérive &gt; 0,5 écart-type pendant 24 h", "plus de 20 % d'entrées hors domaine",
+    "<h2>Réentraînement si…</h2>" + ul("dérive &gt; 0,5 écart-type pendant 24 h", "plus de 20 % d'entrées hors domaine",
                                        "nouvelle vague NHANES") +
     note("Chaîne testée d'abord en <strong>bac à sable</strong> : trafic normal, puis dérivé.")),
       "Le monitoring du modèle suit sa performance, la stabilité des données d'entrée, la part hors domaine et sa santé "
@@ -637,7 +637,7 @@ slide("E4", "C15", "Flux de données et éco-conception", 90, cols(
        "Modèle → journal : entrées <strong>arrondies, sans identifiant</strong>",
        "API → LLM : question + chiffres, <strong>pseudonymisés</strong> (local : rien ne sort)",
        "API → Prometheus : métriques <strong>agrégées</strong>"),
-    "<h3>Éco-conception</h3>" + ul("Polices système, aucun framework JS, graphiques SVG", "Interface &lt; 100 Ko",
+    "<h2>Éco-conception</h2>" + ul("Polices système, aucun framework JS, graphiques SVG", "Interface &lt; 100 Ko",
                                    "Inférence CPU &lt; 10 ms", "LLM local sans datacenter, 600 jetons, réponses sans LLM quand c'est possible",
                                    "Lecture colonnaire du Parquet, cache local")),
       "Le diagramme de flux de données montre où passe chaque donnée et sous quelle forme : chiffrée en base, arrondie et sans "
@@ -664,27 +664,28 @@ slide("E4", "C16", "Coordination agile", 90, cols(
        "Kanban Notion : Backlog → À faire → En cours → En revue → Fait / Abandonné",
        "Chaque carte : sprint, épreuve, compétences, branche, points",
        "Pilotage partagé en lecture avec le formateur"),
-    stats(("46", "cartes"), ("30", "faites"), ("5", "en revue"), ("6", "abandonnées, raison écrite")) +
+    stats(("55", "cartes"), ("44", "faites"), ("2", "en revue"), ("6", "abandonnées, raison écrite")) +
     ul("Abandons tracés : ancien RandomForest, MyFitnessPal, CALERIE, Streamlit, Gemini gratuit, Spaces Docker")),
       "Le projet est piloté en sprints d'une semaine avec un Kanban Notion. Chaque carte indique sa branche Git et les "
-      "compétences visées. Quarante-six cartes, trente faites, cinq en revue, et six abandonnées : chaque abandon a sa raison "
+      "compétences visées. Cinquante-cinq cartes, quarante-quatre faites, deux en revue, et six abandonnées : chaque abandon a sa raison "
       "écrite, par exemple Streamlit, qui montrait mal l'API et le front.")
 
 slide("E4", "C16", "Une branche par fonctionnalité", 60, cols(code(
-    """*   Merge branch 'fix/coach-reponses' into dev
-*   Merge branch 'feature/documentation' into dev
+    """*   Merge fix/alerte-llm-muette
+*   Merge fix/accessibilite-supports
+*   Merge feature/rapports
+*   Merge feature/diaporama-modele-local
+*   Merge docs/preparation-oral
+*   Merge feature/llm-local
+*   Merge branch 'fix/style-encadres' into dev
+*   Merge branch 'feature/antecedents-medicaux' into dev
+*   Merge branch 'fix/coach-reponses' into dev
 *   Merge branch 'feature/veille' into dev
 *   Merge branch 'feature/ci-cd' into dev
 *   Merge branch 'fix/derive-faux-positif' into dev
 *   Merge branch 'feature/monitoring' into dev
-*   Merge branch 'feature/interface' into dev
-*   Merge branch 'feature/chatbot' into dev
-*   Merge branch 'feature/api' into dev
-*   Merge branch 'feature/base-de-donnees' into dev
-*   Merge branch 'feature/coach-science' into dev
-*   Merge branch 'feature/modele-masse-grasse' into dev
 *   Merge branch 'fix/off-hf-rate-limit' into dev
-*   Merge branch 'feature/pipeline-donnees' into dev"""),
+*   … 26 branches fusionnées au total"""),
     ul("<code>main</code> toujours stable", "<code>dev</code> : intégration", "<code>feature/*</code>, <code>fix/*</code> : une carte, une branche",
        "Fusion avec commit de merge : l'historique garde chaque fonctionnalité", "Commits conventionnels en français")),
       "Côté Git : main reste toujours stable, dev sert à l'intégration, et chaque carte a sa branche feature ou fix, fusionnée "
@@ -741,7 +742,7 @@ slide("E4", "", "Bilan E4", 30, table(["Compétence", "Preuve"], [
 slide("E5", "", TITLES["E5"], 15, "<p class='subtitle'>Une fausse alerte de dérive, détectée avant la production</p>",
       "Dernière épreuve : la surveillance de l'application et un incident réel.", "section")
 
-slide("E5", "C20", "Métriques et seuils d'alerte", 105, table(
+slide("E5", "C20", "Métriques et seuils d'alerte", 90, table(
     ["Métrique", "Seuil", "Justification"],
     [["API disponible", "0 pendant 1 min", "visible par l'utilisateur"], ["Erreurs 5xx", "&gt; 5 % sur 5 min", "au-delà : vraie panne"],
      ["Latence p95 (hors chat)", "&gt; 500 ms, 10 min", "les routes répondent en &lt; 50 ms"],
@@ -758,10 +759,12 @@ slide("E5", "C20", "Une chaîne d'alerte qui fonctionne de bout en bout", 75, fl
     ("API /metrics", "métriques métier<br>+ HTTP"), ("Prometheus", "11 règles"), ("Alertmanager", "regroupement,<br>résolution"),
     ("Webhook de l'API", "jeton dédié"), ("Journal JSON", "+ compteur<br>+ liste admin")) + ul(
     "Journalisation : une ligne JSON par requête, identifiant de requête, <strong>jamais</strong> de donnée de santé",
-    "Outils justifiés : standards ouverts, gratuits, provisionnés en code", "Ports de supervision limités à 127.0.0.1"),
+    "Outils justifiés : standards ouverts, gratuits, provisionnés en code", "Ports de supervision limités à 127.0.0.1",
+    "<strong>Testée dans Docker</strong> : panne du LLM simulée → alerte reçue par le webhook en 30 s"),
       "Les alertes vont de Prometheus à Alertmanager, puis au webhook de l'application, protégé par un jeton dédié, qui les "
-      "journalise et les rend visibles à l'administrateur. La boucle est testée de bout en bout. Les journaux ne contiennent "
-      "jamais de donnée de santé.")
+      "journalise et les rend visibles à l'administrateur. La boucle est testée de bout en bout dans Docker : je simule une "
+      "panne du LLM, et l'alerte arrive au webhook trente secondes plus tard. Les journaux ne contiennent jamais de donnée "
+      "de santé.")
 
 slide("E5", "C21", "Incident : détection", 60, cols(code(
     """nutripredict_input_drift_score{feature="height_cm"} 1.045
@@ -780,7 +783,7 @@ slide("E5", "C21", "Diagnostic et reproduction", 105, cols(
     "<li>Le journal : <code>46 lignes, 1 seul profil distinct</code></li>"
     "<li>Le code : <code>/summary</code> → <code>build_summary</code> → prédiction <strong>instrumentée</strong></li>"
     "<li><strong>Cause racine</strong> : confusion entre afficher un résultat et servir une prédiction</li></ol>",
-    "<h3>Reproduit en développement</h3>" + code(
+    "<h2>Reproduit en développement</h2>" + code(
         """>  assert count(PredictionLog) == before + 1
 E  AssertionError: assert 40 == (0 + 1)""") +
     ul("Test de non-régression écrit <strong>avant</strong> le correctif", "Débogage tracé dans la carte « Bug » du Kanban")),
@@ -803,21 +806,27 @@ slide("E5", "C21", "Correctif et versionnement", 105, cols(
       "exactement le même résultat. Le correctif est versionné sur une branche fix, fusionnée dans dev avec un commit de merge, "
       "et documenté étape par étape.")
 
-slide("E5", "C21", "Deux autres incidents, même méthode", 60, cols(
-    "<h3>HTTP 429 Hugging Face</h3>" + ul("Chaque lecture de DuckDB passait par le résolveur (3 000 req / 5 min)",
-                                          "Correctif : résoudre une fois, lire le CDN", "Branche <code>fix/off-hf-rate-limit</code>"),
-    "<h3>Recette du coach</h3>" + ul("« 2 630 kcal/j » lu « 630 » par le garde-fou", "« banane » → banane plantain",
-                                     "Extrait mal découpé", "Branche <code>fix/coach-reponses</code>, 6 tests de non-régression")),
-      "Deux autres incidents ont suivi la même méthode : une limite de débit chez Hugging Face pendant l'extraction big data, "
-      "et trois défauts trouvés en recette du coach, dont un garde-fou qui lisait 2 630 comme 630 à cause du séparateur "
-      "de milliers. Chacun a sa branche, son test et sa trace.")
+slide("E5", "C21", "Trois autres incidents, même méthode", 75, table(
+    ["Incident", "Cause racine", "Correctif et trace"],
+    [["<strong>Alerte « erreurs LLM » muette</strong> (test Docker)",
+      "8 erreurs entre deux collectes : la série naît à 8, <code>increase()</code> voit 0",
+      "séries créées à 0, raisons bornées, alerte sur la somme ; <code>fix/alerte-llm-muette</code>"],
+     ["HTTP 429 Hugging Face", "chaque lecture DuckDB passait par le résolveur (3 000 req / 5 min)",
+      "résoudre une fois, lire le CDN ; <code>fix/off-hf-rate-limit</code>"],
+     ["Recette du coach", "« 2 630 kcal/j » lu « 630 », banane plantain, extrait mal découpé",
+      "6 tests de non-régression ; <code>fix/coach-reponses</code>"]], cls="dense"),
+      "Trois autres incidents ont suivi la même méthode. Le plus instructif : en testant toute la pile Docker, j'ai simulé "
+      "une panne du LLM, et l'alerte n'est jamais partie. Les huit erreurs étaient arrivées entre deux collectes : la série "
+      "est née directement à huit, et Prometheus n'y voyait aucune hausse. Correctif : créer les séries à zéro au "
+      "démarrage. Les deux autres : une limite de débit chez Hugging Face, et trois défauts de recette du coach.")
 
 slide("E5", "", "Ce que je retiens", 60, cols(
     ul("Une métrique métier compte un <strong>événement métier</strong>, pas un affichage",
-       "Tester en bac à sable a évité une fausse alerte en production",
+       "Une alerte se teste comme du code : <strong>il faut la voir partir</strong>",
        "Une référence publiée à battre rend un modèle <strong>défendable</strong>"),
-    "<h3>Suite</h3>" + ul("Valider sur une population française", "Suivis réels de 6 à 8 semaines", "Hébergement HDS")),
-      "Ce que je retiens : une métrique métier doit compter un événement métier, tester en bac à sable paie, et un modèle se "
+    "<h2>Suite</h2>" + ul("Valider sur une population française", "Suivis réels de 6 à 8 semaines", "Hébergement HDS")),
+      "Ce que je retiens : une métrique métier doit compter un événement métier, une alerte se teste en la voyant partir, "
+      "et un modèle se "
       "défend quand on le compare à une référence publiée. La suite est écrite : population française, vrais suivis, "
       "hébergement certifié.")
 
