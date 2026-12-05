@@ -1,0 +1,37 @@
+{
+  "bodyfat": {
+    "lignes_brutes": 22619,
+    "doublon_participant": 0,
+    "scan_dxa_incomplet": 2976,
+    "hors_adultes_18_59": 6350,
+    "mesure_manquante": 1586,
+    "taille_implausible": 0,
+    "poids_implausible": 0,
+    "tour_de_taille_implausible": 0,
+    "masse_grasse_implausible": 0,
+    "lignes_finales": 11707
+  },
+  "foods": {
+    "lignes_brutes": 33484,
+    "doublon_identifiant": 0,
+    "nom_manquant": 688,
+    "nom_generique": 8,
+    "energie_manquante": 1947,
+    "macronutriments_manquants": 138,
+    "energie_hors_bornes_0_900": 20,
+    "nutriment_negatif_ou_sup_100g": 7,
+    "somme_macros_sup_105g": 71,
+    "sucres_sup_glucides": 31,
+    "satures_sup_lipides": 9,
+    "energie_incoherente_atwater_off": 343,
+    "lignes_finales": 30222,
+    "par_source": {
+      "off": 26899,
+      "ciqual": 3323
+    }
+  },
+  "guidelines": {
+    "passages_bruts": 126,
+    "passages_gardes": 102
+  }
+}

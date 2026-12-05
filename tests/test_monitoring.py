@@ -1,0 +1,136 @@
+"""Tests du monitoring : dérive, webhook d'alertes, cohérence entre métriques, règles d'alerte et tableau de bord."""
+import json
+import random
+import re
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+from prometheus_client import REGISTRY
+
+from app.bodyfat import BodyFatModel
+from app.db import SessionLocal
+from app.deps import limiter
+from app.main import app
+from app.monitoring import DriftMonitor
+
+ROOT = Path(__file__).resolve().parents[1]
+DASHBOARD = ROOT / "monitoring" / "grafana" / "dashboards" / "nutripredict.json"
+REFERENCE = BodyFatModel.load().card["reference"]
+
+
+def _profiles(rng, n, drifted):
+    for _ in range(n):
+        yield {"sex": rng.choice("FM"), "age": rng.randint(60, 85) if drifted else rng.randint(20, 55),
+               "weight_kg": rng.gauss(100 if drifted else 80, 12), "height_cm": rng.gauss(168, 9),
+               "waist_cm": rng.gauss(115 if drifted else 96, 12)}
+
+
+def test_drift_score_stays_low_on_training_like_inputs():
+    monitor, rng = DriftMonitor(REFERENCE), random.Random(1)
+    scores = {}
+    for inputs in _profiles(rng, 60, drifted=False):
+        scores = monitor.observe(inputs)
+    assert scores and max(scores.values()) < 0.5
+
+
+def test_drift_score_rises_on_shifted_inputs_and_counts_out_of_domain():
+    monitor, rng = DriftMonitor(REFERENCE), random.Random(2)
+    before = REGISTRY.get_sample_value("nutripredict_out_of_domain_total", {"feature": "age_hors_18_59"}) or 0
+    for inputs in _profiles(rng, 60, drifted=True):
+        scores = monitor.observe(inputs)
+    assert scores["age"] > 1 and scores["waist_cm"] > 0.5
+    after = REGISTRY.get_sample_value("nutripredict_out_of_domain_total", {"feature": "age_hors_18_59"})
+    assert after - before == 60
+    gauge = REGISTRY.get_sample_value("nutripredict_input_drift_score", {"feature": "age"})
+    assert gauge == pytest.approx(scores["age"], abs=1e-3)
+
+
+def test_no_score_before_minimum_samples():
+    monitor = DriftMonitor(REFERENCE)
+    assert monitor.observe({"sex": "F", "age": 30, "weight_kg": 60, "height_cm": 165, "waist_cm": 75}) == {}
+
+
+ALERT = {"alerts": [{"status": "firing", "labels": {"alertname": "DeriveDesEntrees", "severity": "warning"},
+                     "annotations": {"summary": "Les profils reçus s'éloignent des données d'entraînement"},
+                     "startsAt": "2026-12-05T10:00:00Z"}]}
+
+
+def test_alert_webhook_requires_its_token_and_is_listed_for_admins():
+    limiter.reset()
+    with TestClient(app) as client:
+        assert client.post("/api/v1/ops/alerts", json=ALERT).status_code == 401
+        assert client.post("/api/v1/ops/alerts", json=ALERT, headers={"Authorization": "Bearer faux"}).status_code == 401
+        ok = client.post("/api/v1/ops/alerts", json=ALERT, headers={"Authorization": "Bearer jeton-webhook-test"})
+        assert ok.status_code == 202 and ok.json() == {"recues": 1}
+        tokens = client.post("/api/v1/auth/register", json={"email": "ops@test.fr", "password": "motdepasse-solide-42",
+                                                            "health_consent": True}).json()
+        headers = {"Authorization": f"Bearer {tokens['access_token']}"}
+        assert client.get("/api/v1/ops/alerts", headers=headers).status_code == 403
+        with SessionLocal() as session:
+            session.execute(__import__("sqlalchemy").text("UPDATE utilisateur SET role='admin' WHERE email='ops@test.fr'"))
+            session.commit()
+        alerts = client.get("/api/v1/ops/alerts", headers=headers).json()
+        assert alerts[0]["alerte"] == "DeriveDesEntrees" and alerts[0]["statut"] == "firing"
+        assert 'nutripredict_alerts_received_total{alertname="DeriveDesEntrees",status="firing"}' in client.get("/metrics").text
+
+
+def _declared_metrics() -> set[str]:
+    sources = "".join((ROOT / path).read_text(encoding="utf-8") for path in ("app/monitoring.py", "app/routers/ops.py"))
+    return set(re.findall(r'"(nutripredict_\w+)"', sources))
+
+
+def _base(name: str) -> str:
+    return re.sub(r"_(bucket|count|sum)$", "", name)
+
+
+def test_alert_rules_and_dashboard_only_use_existing_metrics():
+    declared = _declared_metrics()
+    rules = (ROOT / "monitoring" / "alerts.yml").read_text(encoding="utf-8")
+    dashboard = DASHBOARD.read_text(encoding="utf-8")
+    used = {_base(m) for m in re.findall(r"nutripredict_\w+", rules + dashboard)}
+    assert used <= declared, f"métriques inconnues : {used - declared}"
+    assert {"nutripredict_input_drift_score", "nutripredict_llm_errors_total"} <= used
+
+
+def test_dashboard_panels_are_described():
+    panels = json.loads(DASHBOARD.read_text(encoding="utf-8"))["panels"]
+    data_panels = [p for p in panels if p["type"] != "row"]
+    assert len(data_panels) >= 12
+    assert all(p["description"] for p in data_panels)
+    assert all(t["datasource"]["uid"] == "prometheus" for p in data_panels for t in p["targets"])
+
+
+def test_dashboard_views_do_not_inflate_predictions_or_drift():
+    """Non-régression de l'incident du 05/12/2026 : 40 affichages du bilan par un même utilisateur
+    comptaient 40 prédictions identiques et faisaient dépasser le seuil de dérive."""
+    from datetime import date, timedelta
+
+    from sqlalchemy import func, select
+
+    from app.models import PredictionLog
+
+    limiter.reset()
+    with TestClient(app) as client:
+        tokens = client.post("/api/v1/auth/register", json={"email": "refresh@test.fr", "password": "motdepasse-solide-42",
+                                                            "health_consent": True}).json()
+        headers = {"Authorization": f"Bearer {tokens['access_token']}"}
+        client.put("/api/v1/me/profile", headers=headers, json={"sex": "M", "birth_year": 1997, "height_cm": 191,
+                                                                "activity": "actif", "goal": "maintien"})
+        yesterday = (date.today() - timedelta(days=1)).isoformat()
+        client.post("/api/v1/me/measurements", headers=headers, json={"day": yesterday, "weight_kg": 90, "waist_cm": 95})
+        with SessionLocal() as session:
+            before = session.scalar(select(func.count(PredictionLog.id)))
+        counter = REGISTRY.get_sample_value("nutripredict_predictions_total", {"model_version": app.state.bodyfat.version}) or 0
+        for _ in range(40):
+            assert client.get("/api/v1/coach/summary", headers=headers).status_code == 200
+        with SessionLocal() as session:
+            assert session.scalar(select(func.count(PredictionLog.id))) == before + 1
+        assert REGISTRY.get_sample_value("nutripredict_predictions_total",
+                                         {"model_version": app.state.bodyfat.version}) == counter + 1
+        # une nouvelle mesure change le profil : elle compte de nouveau
+        client.post("/api/v1/me/measurements", headers=headers,
+                    json={"day": date.today().isoformat(), "weight_kg": 89, "waist_cm": 94})
+        client.get("/api/v1/coach/summary", headers=headers)
+        with SessionLocal() as session:
+            assert session.scalar(select(func.count(PredictionLog.id))) == before + 2

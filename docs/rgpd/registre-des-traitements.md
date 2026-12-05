@@ -1,0 +1,42 @@
+# Registre des activités de traitement — NutriPredict
+
+Registre tenu au titre de l'article 30 du RGPD. Responsable de traitement : porteur du projet NutriPredict
+(projet de certification, données de démonstration fictives uniquement). Dernière mise à jour : décembre 2026.
+
+> Les poids, mesures et objectifs liés à une personne sont des **données concernant la santé** (art. 9 RGPD) :
+> leur traitement repose sur le **consentement explicite** de l'utilisateur (art. 9.2.a), recueilli à l'inscription
+> par une case non pré-cochée et horodaté (`utilisateur.health_consent_at`). En production réelle, l'hébergement
+> devrait être certifié HDS (art. L.1111-8 du Code de la santé publique).
+
+| # | Traitement | Finalité | Base légale | Données | Personnes | Destinataires | Durée de conservation | Mesures de sécurité |
+|---|---|---|---|---|---|---|---|---|
+| 1 | Gestion des comptes | Authentifier l'utilisateur | Exécution du service (art. 6.1.b) | e-mail, mot de passe haché, rôle, dates | Utilisateurs | Application | Jusqu'à suppression du compte, ou **24 mois** d'inactivité | scrypt, JWT courts (15 min), jetons de renouvellement révocables |
+| 2 | Suivi nutritionnel | Estimer dépense, masse grasse, prévision de poids | **Consentement explicite** (art. 9.2.a) | sexe, année de naissance, taille, poids, tour de taille, objectif, journal alimentaire, antécédents déclarés (facultatifs) | Utilisateurs | Application | Comme le compte ; effacement immédiat sur demande (`DELETE /api/v1/me`) | Chiffrement AES-256-GCM des mesures et des antécédents, accès limité au titulaire du compte |
+| 3 | Chatbot nutrition | Répondre aux questions avec les outils du coach | Consentement explicite (art. 9.2.a) | question, valeurs du profil **sans identité** | Utilisateurs | Sous-traitant LLM (Mistral AI, hébergement UE) | Non conservé par l'application (texte jamais stocké) | Pseudonymisation : aucun nom ni e-mail envoyé ; garde-fous santé |
+| 4 | Journal des échanges du chatbot | Superviser le service (latence, coût, erreurs) | Intérêt légitime (art. 6.1.f) | date, fournisseur, latence, nombre de jetons, outils appelés | Utilisateurs | Équipe technique | **12 mois** | Aucun texte de conversation |
+| 5 | Journal des prédictions | Détecter la dérive du modèle | Intérêt légitime (art. 6.1.f) | sexe, âge, mesures **arrondies**, résultat, version du modèle | Aucune personne identifiable | Équipe technique | **90 jours** | Anonyme dès l'écriture (pas d'identifiant) |
+| 6 | Journaux techniques (logs) | Sécurité, diagnostic d'incidents | Intérêt légitime (art. 6.1.f) | route, statut, latence, identifiant de requête | Utilisateurs | Équipe technique | 30 jours (rotation de l'hébergeur) | Pas de corps de requête ni de donnée de santé dans les logs |
+| 7 | Export pseudonymisé | Suivi de dérive, préparation d'un réentraînement | Intérêt légitime (art. 6.1.f) | apports quotidiens agrégés, identifiant haché salé | Utilisateurs | Équipe data | 90 jours | Hachage SHA-256 salé, sel hors dépôt |
+
+## Droits des personnes
+
+| Droit | Mise en œuvre |
+|---|---|
+| Accès et portabilité | `GET /api/v1/me/export` : toutes les données du compte en JSON |
+| Rectification | Modification du profil et des mesures dans l'application |
+| Effacement | `DELETE /api/v1/me` : suppression en cascade (profil, mesures, journal, jetons) ; événements de chat anonymisés |
+| Retrait du consentement | Équivaut à l'effacement des données de santé (traitement 2 impossible sans consentement) |
+
+## Procédure de tri
+
+| Données | Règle | Traitement | Fréquence |
+|---|---|---|---|
+| Journal des prédictions | plus de 90 jours | **automatisé** : `python -m pipeline.purge` | quotidienne (tâche planifiée) |
+| Événements de chat | plus de 12 mois | **automatisé** : `python -m pipeline.purge` | quotidienne |
+| Jetons de renouvellement | expirés ou révoqués | **automatisé** : `python -m pipeline.purge` | quotidienne |
+| Comptes inactifs | 24 mois sans connexion | **automatisé** après un e-mail de prévenance à 23 mois (**manuel**, hors périmètre de la démo) | quotidienne |
+| Exports pseudonymisés `data/raw/app_*.parquet` | plus de 90 jours | **manuel** : suppression par l'équipe data | mensuelle |
+| Demande d'effacement | à réception | **automatisé** par l'utilisateur (`DELETE /api/v1/me`) | immédiate |
+
+Le mode `--dry-run` de la purge compte les lignes concernées sans rien supprimer ; il est exécuté avant
+chaque mise en production d'une nouvelle règle.

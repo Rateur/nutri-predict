@@ -1,61 +1,81 @@
+# Environnement complet : base PostgreSQL, API + interface, Prometheus, Alertmanager, Grafana.
+#   cp .env.example .env   (remplir les secrets)
+#   docker compose up -d --build
+#   docker compose exec api python -m pipeline.import_db
+#   docker compose exec api python -m app.seed_demo
+# Application : http://localhost:8000   Grafana : http://localhost:3000   Prometheus : http://localhost:9090
+
 services:
   db:
-    image: postgres:16-alpine
-    container_name: nutri_db
+    image: postgres:16.6-alpine
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-nutri_user}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-nutri_pass}
-      POSTGRES_DB: ${POSTGRES_DB:-nutri_db}
-    ports:
-      - "5432:5432"
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER manquant dans .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manquant dans .env}
+      POSTGRES_DB: ${POSTGRES_DB:-nutripredict}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-nutri_user} -d ${POSTGRES_DB:-nutri_db}"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 10
+    restart: unless-stopped
+    # Pas de port publié : la base n'est joignable que depuis le réseau interne de compose.
 
   api:
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
-    container_name: nutri_api
+    build: .
+    image: ghcr.io/rateur/nutri-predict:local
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-nutripredict}
+      ENVIRONMENT: production
     depends_on:
       db:
         condition: service_healthy
-    environment:
-      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-nutri_user}:${POSTGRES_PASSWORD:-nutri_pass}@db:5432/${POSTGRES_DB:-nutri_db}
-      ENCRYPTION_KEY: ${ENCRYPTION_KEY}
-      PROJECT_NAME: ${PROJECT_NAME:-NutriPredict}
-    env_file:
-      - .env
     ports:
       - "8000:8000"
+    restart: unless-stopped
 
   prometheus:
-    image: prom/prometheus:latest
-    container_name: nutri_prometheus
+    image: prom/prometheus:v3.1.0
     volumes:
-      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
       - prometheus_data:/prometheus
-    command:
-      - '--config.file=/etc/prometheus/prometheus.yml'
-      - '--storage.tsdb.path=/prometheus'
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=15d"]
     ports:
-      - "9090:9090"
+      - "127.0.0.1:9090:9090"
+    restart: unless-stopped
+
+  alertmanager:
+    image: prom/alertmanager:v0.28.0
+    volumes:
+      - ./monitoring/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+    secrets:
+      - source: alert_webhook_token
+        target: /etc/alertmanager/webhook_token
+    ports:
+      - "127.0.0.1:9093:9093"
+    restart: unless-stopped
 
   grafana:
-    image: grafana/grafana:latest
-    container_name: nutri_grafana
-    depends_on:
-      - prometheus
-    volumes:
-      - grafana_data:/var/lib/grafana
-      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning
+    image: grafana/grafana:11.4.0
     environment:
-      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD:-admin}
-      - GF_USERS_ALLOW_SIGN_UP=false
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?GRAFANA_PASSWORD manquant dans .env}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    depends_on: [prometheus]
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
+    restart: unless-stopped
+
+secrets:
+  alert_webhook_token:
+    environment: ALERT_WEBHOOK_TOKEN
 
 volumes:
   postgres_data:

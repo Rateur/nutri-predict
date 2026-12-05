@@ -1,156 +1,126 @@
-# Nutri-Predict
+# NutriPredict — le coach nutrition qui apprend de vos pesées
 
-[![Backend CI](https://github.com/Rateur/nutri-predict/actions/workflows/backend-ci.yml/badge.svg)](https://github.com/Rateur/nutri-predict/actions/workflows/backend-ci.yml)
-[![CD Deployment Pipeline](https://github.com/Rateur/nutri-predict/actions/workflows/cd-deployment.yml/badge.svg)](https://github.com/Rateur/nutri-predict/actions/workflows/cd-deployment.yml)
+[![CI](https://github.com/Rateur/nutri-predict/actions/workflows/ci.yml/badge.svg)](https://github.com/Rateur/nutri-predict/actions/workflows/ci.yml)
+[![MLOps](https://github.com/Rateur/nutri-predict/actions/workflows/mlops.yml/badge.svg)](https://github.com/Rateur/nutri-predict/actions/workflows/mlops.yml)
 
-Systeme de Machine Learning de bout en bout predisant l'impact ponderal d'une consommation calorique donnee. Developpe dans le cadre du Titre RNCP Developpeur en Intelligence Artificielle -- Simplon / Lyon 2026.
+Les formules donnent une estimation de votre dépense calorique. Vos pesées quotidiennes disent la vraie.
+NutriPredict corrige l'une par l'autre, estime votre masse grasse avec un modèle entraîné sur des **mesures réelles**,
+prévoit l'évolution de votre poids de façon réaliste et répond à vos questions en citant les recommandations officielles.
 
-> Ce depot public reprend l'etat final du projet, nettoye : aucune cle ni aucun mot de passe. L'historique de developpement reste prive.
+![Bilan : dépense estimée jour après jour, objectif, masse grasse, prévision](docs/captures/02-bilan.png)
 
----
+Projet du titre RNCP 37827 « Développeur en intelligence artificielle » (Simplon). La correspondance avec les
+21 compétences est détaillée dans [`docs/competences.md`](docs/competences.md).
 
-## Table des matieres
+## Ce qui est mesuré, pas simulé
 
-- [Apercu du projet](#apercu-du-projet)
-- [Architecture technique](#architecture-technique)
-- [Securite](#securite)
-- [Installation et deploiement](#installation-et-deploiement)
-- [Tests](#tests)
-- [Rapports RNCP](#rapports-rncp)
+| Brique | Données | Résultat |
+|---|---|---|
+| **Masse grasse** | 11 707 adultes de l'enquête NHANES (CDC), masse grasse mesurée par DXA | Erreur moyenne **2,68 points** sur des personnes jamais vues, contre 3,16 pour la formule publiée RFM (**−15 %**), meilleur dans chaque sous-groupe ; intervalle à 90 % qui couvre 89 % des cas |
+| **Dépense réelle** | Les pesées et le journal de l'utilisateur | Filtre de Kalman : la formule annonçait 2 890 kcal, les pesées du profil de démonstration disent **2 630 ± 208 kcal** |
+| **Antécédents** | Diabète, hypertension, thyroïde, trouble alimentaire, grossesse… (facultatifs, chiffrés) | Ils **adaptent les recommandations** (déficit supprimé ou plafonné, conseils) ; ajoutés au modèle, ils ne réduisent pas l'erreur ([étude](docs/parametres-pris-en-compte.md)) |
+| **Prévision** | Modèle dynamique de Hall (NIH) | La perte ralentit avec l'adaptation du corps, là où la règle des 7 700 kcal promet une perte linéaire |
+| **Aliments** | Ciqual 2025 (ANSES) + 27 000 produits Open Food Facts | 30 222 aliments nettoyés, recherche par nom ou code-barres |
+| **Conseils** | Recommandations de Santé publique France (PNNS) | Chatbot qui cite la page, garde-fous santé, aucun chiffre inventé |
 
----
+## Fonctionnalités
 
-## Apercu du projet
+- **Bilan** : dépense réelle avec son incertitude, objectif calorique sûr (plancher, perte limitée à 1 % du poids par
+  semaine), masse grasse, tendance du poids, prévision à 6 mois.
+- **Journal** : pesées, recherche d'aliments (Ciqual, Open Food Facts) ou code-barres, totaux du jour.
+- **Coach** : chatbot Mistral avec appels d'outils ; sans clé d'API, un mode de secours répond avec les mêmes chiffres.
+- **Le modèle** : performances, erreur par groupe de personnes, limites ; transparence exigée par l'AI Act.
+- **Mon compte** : export de toutes ses données et suppression du compte (RGPD).
 
-Nutri-Predict expose une API de prediction nutritionnelle entrainee sur les donnees OpenFoodFacts. L'utilisateur soumet un profil biometrique et une consommation calorique ; le modele retourne une estimation d'impact ponderal.
+| Journal | Coach | Le modèle |
+|---|---|---|
+| ![Journal](docs/captures/03-journal.png) | ![Coach](docs/captures/04-coach.png) | ![Le modèle](docs/captures/05-modele.png) |
 
-Le projet couvre l'ensemble du cycle de vie d'un systeme IA : ingestion de donnees, modelisation, exposition via API REST, interface web, monitoring et pipeline CI/CD.
+## Démarrer
 
-Les calories des biscuits viennent d'OpenFoodFacts (licence ODbL). Le metabolisme, la portion et la variation de poids sont simules : la cible est calculee par une formule avec du bruit (voir `research/notebooks/01_eda_predictive_modeling.ipynb`).
+### En local (Python 3.12)
 
----
-
-## Architecture technique
-
-```
-nutri-predict/
-├── backend/
-│   ├── app/
-│   │   ├── api/endpoints/     # Routes FastAPI (predict, products, health_metrics)
-│   │   ├── core/              # Config, auth API Key, chiffrement AES-256, rate limiter
-│   │   ├── models/            # Modeles SQLAlchemy (User, HealthMetrics)
-│   │   ├── schemas/           # Schemas Pydantic (validation entree/sortie)
-│   │   ├── services/          # Logique metier (MLService singleton)
-│   │   └── main.py            # Point d'entree FastAPI, middlewares, CORS
-│   ├── tests/                 # Tests unitaires et d'integration (Pytest, 13 tests)
-│   ├── Dockerfile
-│   └── requirements.txt
-├── research/
-│   ├── data/processed/        # Datasets Parquet (ml_training_dataset)
-│   ├── models/                # Modele serialise (nutri_predict_rf_model.joblib)
-│   ├── notebooks/             # EDA, feature engineering, entrainement
-│   └── scripts/               # MLflow experiment, evaluation ML, ingestion
-├── frontend/                  # Interface web (HTML / Vanilla JS)
-├── monitoring/                # Config Prometheus, dashboards Grafana
-├── docs/                      # Rapports RNCP PDF (E1-E5), screenshots
-├── .github/workflows/         # CI (lint, tests, validation ML) + CD (Docker, GHCR)
-└── docker-compose.yml
+```bash
+python -m venv .venv && source .venv/bin/activate      # Windows : .venv\Scripts\activate
+pip install -r requirements-dev.txt
+cp .env.example .env                                    # remplir ENCRYPTION_KEY, JWT_SECRET, DEMO_PASSWORD…
+python -m pipeline.import_db                            # crée la base et importe les aliments
+python -m app.seed_demo                                 # profil de démonstration fictif (8 semaines)
+uvicorn app.main:app --reload                           # http://localhost:8000 — API : /docs
 ```
 
-**Stack principale**
-
-| Couche | Technologie |
-|--------|-------------|
-| Traitement donnees | DuckDB, Apache Parquet |
-| Base de donnees | PostgreSQL 16, modelisation Merise |
-| Backend | FastAPI, Python 3.12, Pydantic v2 |
-| Machine Learning | Scikit-Learn -- `RandomForestRegressor` (R2=0.985, MAE=2.09g) |
-| Frontend | Vanilla JS |
-| MLOps | MLflow (tracking des experimentations) |
-| Observabilite | Structlog (JSON), Prometheus, Grafana |
-| Deploiement | Docker, GitHub Actions, GHCR |
-
----
-
-## Securite
-
-Les donnees biometriques (BMR, poids, taille) ne sont jamais stockees en clair.
-
-- **Chiffrement AES-256-GCM** -- implemente dans `backend/app/core/security.py`. La cle est injectee au runtime via variable d'environnement, jamais presente dans le code source.
-- **Authentification API Key** -- verification via `X-API-KEY` header (`backend/app/core/auth.py`).
-- **Rate Limiting** -- SlowAPI, 5 req/min par IP sur les endpoints sensibles (`backend/app/core/limiter.py`).
-- **Headers de securite** -- CSP, X-Frame-Options, X-Content-Type-Options, Referrer-Policy (middleware dans `main.py`).
-- **CORS restreint** -- origines autorisees configurables via `.env`.
-
----
-
-## Installation et deploiement
-
-### Prerequis
-
-- Docker et Docker Compose
-- Python 3.12+ (pour le developpement local)
-
-### 1. Configurer les variables d'environnement
+### Avec Docker (PostgreSQL, Prometheus, Alertmanager, Grafana)
 
 ```bash
 cp .env.example .env
-# Renseigner ENCRYPTION_KEY (32 octets, base64 URL-safe) et API_KEY.
-# Generer une cle :
-python -c "import base64, os; print(base64.urlsafe_b64encode(os.urandom(32)).decode())"
-```
-
-Reporter la meme valeur d'`API_KEY` dans `frontend/app.js`. C'est une cle de demo : le front la lit en clair. En production, le front passerait par un serveur qui garde la cle.
-
-### 2. Demarrer l'infrastructure
-
-```bash
 docker compose up -d --build
+docker compose exec api python -m pipeline.import_db
+docker compose exec api python -m app.seed_demo
 ```
 
-| Service | URL |
-|---------|-----|
-| API (Swagger) | `http://localhost:8000/docs` |
-| Frontend | `http://localhost:5500` |
-| Prometheus | `http://localhost:9090` |
-| Grafana | `http://localhost:3000` (admin/admin par defaut, a changer avec `GRAFANA_PASSWORD`) |
+Application : http://localhost:8000 · Grafana : http://127.0.0.1:3000 · Prometheus : http://127.0.0.1:9090
 
-### 3. Developpement local (sans Docker)
+### Reconstruire les données et le modèle
 
 ```bash
-cd backend
-pip install -r requirements.txt
-uvicorn app.main:app --reload
+python -m pipeline.extract_nhanes && python -m pipeline.extract_ciqual
+python -m pipeline.extract_off bigdata --limit 30000 && python -m pipeline.scrape_guidelines
+python -m pipeline.build_datasets        # règles de qualité : data/processed/quality_report.json
+python -m ml.train_bodyfat               # validation croisée, MLflow, barrière : battre la formule RFM
 ```
 
----
+## Architecture
 
-## Tests
-
-```bash
-# Tests unitaires et d'integration backend (13 tests)
-PYTHONPATH=backend pytest backend/tests/ -v
-
-# Validation des performances du modele (R2 > 0.95, MAE < 5.0)
-PYTHONPATH=. pytest research/scripts/test_model_performance.py -v
+```mermaid
+flowchart LR
+    S["NHANES · Ciqual · Open Food Facts<br/>Santé publique France"] --> P[Pipeline<br/>DuckDB, pandas]
+    P --> D[(Jeux nettoyés)]
+    D --> T[Entraînement<br/>scikit-learn, MLflow]
+    T --> M[Modèle]
+    D --> DB[(PostgreSQL<br/>chiffré)]
+    subgraph API["FastAPI"]
+        M
+        K[Kalman, Hall]
+        C[Chatbot outillé]
+    end
+    DB <--> API
+    C <--> L[Mistral]
+    API --> UI[Interface web]
+    API --> PR[Prometheus] --> G[Grafana]
+    PR --> AM[Alertmanager] --> API
 ```
 
-Les seuils de performance sont verifies automatiquement a chaque push via le pipeline CI (`test-ml-performance`).
+| Dossier | Contenu |
+|---|---|
+| `pipeline/` | Extraction (fichiers, API REST, scraping, big data, base), nettoyage, import, purge RGPD |
+| `ml/` | Entraînement et évaluation du modèle de masse grasse |
+| `app/` | API FastAPI, science (formules, Kalman, Hall), chatbot, interface web statique |
+| `monitoring/` | Prometheus, règles d'alerte, Alertmanager, tableau de bord Grafana, bac à sable |
+| `veille/` | Agrégateur RSS de veille |
+| `tests/` | 105 tests (89 % de couverture, seuil 80 %) |
+| `docs/` | Conception, Merise, RGPD, veille, benchmark, monitoring, incidents, tests, gestion de projet |
 
----
+## Qualité et sécurité
 
-## Rapports RNCP
+- **Tests** : 105 tests, exécutés sur PostgreSQL en CI ; seuil de couverture bloquant à 80 %. Voir [`docs/tests.md`](docs/tests.md).
+- **CI/CD** : lint, tests, vérification des règles d'alerte, image construite et démarrée ; chaîne MLOps avec rapport
+  d'évaluation en commentaire de PR ; livraison sur tag vers GHCR puis release.
+- **Sécurité** : JWT court avec rotation, contrôle d'accès par objet, validation stricte, limitation de débit, CSP sans
+  exception, données de santé chiffrées en AES-256-GCM, image Docker non root.
+- **RGPD** : consentement explicite, registre des traitements, purge automatique, export et effacement en libre-service.
+- **Accessibilité** : critères RGAA dans les user stories, contrastes ≥ 6,5:1, navigation au clavier, graphiques décrits.
 
-Ce projet est le livrable d'evaluation du Titre RNCP37827 Developpeur IA. Les rapports PDF sont disponibles dans `docs/`.
+## Documentation
 
-| Epreuve | Rapport | Competences |
-|---------|---------|-------------|
-| E1 | `docs/RAPPORT_E1.pdf` -- Base de Donnees et Ingestion Data | C1 a C5 |
-| E2 | `docs/RAPPORT_E2.pdf` -- Developpement Backend et API | C6 a C8 |
-| E3 | `docs/RAPPORT_E3.pdf` -- Intelligence Artificielle et MLOps | C9 a C13 |
-| E4 | `docs/RAPPORT_E4.pdf` -- CI/CD, DevOps et Monitoring | C14 a C17 |
-| E5 | `docs/RAPPORT_E5.pdf` -- Gestion de Projet Agile | C18 a C20 |
+[Besoin](docs/conception/besoins.md) · [Spécifications et PoC](docs/conception/specifications-techniques.md) ·
+[Merise](docs/donnees/merise.md) · [RGPD](docs/rgpd/registre-des-traitements.md) · [Veille](docs/veille/organisation.md) ·
+[Benchmark LLM](docs/veille/benchmark-services-ia.md) · [Service IA](docs/service-ia.md) ·
+[Monitoring](docs/monitoring.md) · [Incidents](docs/incidents/) · [Tests](docs/tests.md) ·
+[Gestion de projet](docs/gestion-de-projet.md)
 
----
+## Licences des données
 
-*Projet realise par Valentin Peries -- Simplon Lyon, promotion 2026.*
+NHANES : domaine public (CDC). Ciqual : Licence Ouverte Etalab 2.0 (ANSES). Open Food Facts : ODbL.
+Recommandations : Santé publique France. Code : licence MIT.
+
+*Estimations à visée d'information : elles ne remplacent pas l'avis d'un médecin ou d'un(e) diététicien(ne)-nutritionniste.*

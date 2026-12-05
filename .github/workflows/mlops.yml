@@ -1,0 +1,83 @@
+# Chaîne MLOps du modèle de masse grasse (C13).
+# Déclencheurs : modification des données, du pipeline ou du code du modèle ; lancement manuel ; chaque mois.
+# Étapes : tests des données -> entraînement suivi par MLflow -> validation (barrière : battre la formule RFM)
+#          -> rapport d'évaluation joint à l'exécution et publié en commentaire de la PR.
+name: MLOps
+
+on:
+  push:
+    branches: [dev, main]
+    paths: ["data/processed/**", "pipeline/**", "ml/**", "app/bodyfat.py", "requirements*.txt"]
+  pull_request:
+    paths: ["data/processed/**", "pipeline/**", "ml/**", "app/bodyfat.py", "requirements*.txt"]
+  workflow_dispatch:
+  schedule:
+    - cron: "0 6 1 * *"   # le 1er de chaque mois : vérifier que le modèle se réentraîne toujours
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  modele:
+    name: Données, entraînement, validation
+    runs-on: ubuntu-latest
+    env:
+      MLFLOW_TRACKING_URI: sqlite:///mlflow.db
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - run: pip install -r requirements-dev.txt
+      - name: Secrets éphémères
+        run: |
+          echo "ENCRYPTION_KEY=$(python -c 'import base64, os; print(base64.urlsafe_b64encode(os.urandom(32)).decode())')" >> "$GITHUB_ENV"
+          echo "JWT_SECRET=$(python -c 'import secrets; print(secrets.token_urlsafe(32))')" >> "$GITHUB_ENV"
+
+      - name: 1. Tests des données (schéma, bornes, règles de nettoyage)
+        run: pytest tests/test_pipeline.py "tests/test_model.py::test_data_schema_and_completeness" "tests/test_model.py::test_data_ranges"
+
+      - name: 2. Entraînement (validation croisée, suivi MLflow, barrière qualité)
+        run: python -m ml.train_bodyfat | tee entrainement.log
+
+      - name: 3. Validation du modèle entraîné
+        run: pytest tests/test_model.py
+
+      - name: 4. Rapport d'évaluation
+        run: |
+          python - <<'EOF' > rapport-modele.md
+          import json
+          c = json.load(open("models/bodyfat_card.json", encoding="utf-8"))
+          t = c["test"]
+          print(f"## Rapport d'évaluation — {c['version']}\n")
+          print(f"Modèle : **{c['modele']}** {c['parametres']} — entraîné sur {c['donnees']['n_entrainement']} adultes, "
+                f"testé sur {c['donnees']['n_test']} ({c['donnees']['decoupage']}).\n")
+          print("| | MAE (points) | RMSE | R² | biais | erreur ≤ 3 pts |\n|---|---|---|---|---|---|")
+          for name, label in [("modele", "Modèle"), ("rfm", "Formule RFM"), ("deurenberg", "Formule Deurenberg")]:
+              m = t[name]
+              print(f"| {label} | {m['mae']:.2f} | {m['rmse']:.2f} | {m['r2']:.3f} | {m['biais']:+.2f} | {m['part_erreur_moins_3pts']:.0%} |")
+          print(f"\nGain sur RFM : **{c['gain_vs_rfm']:.0%}** d'erreur en moins. "
+                f"Intervalle à 90 % : ± {c['interval_90']:.2f} pts, couverture mesurée {c['couverture_test']:.1%}.\n")
+          print("### Erreur par sous-groupe\n\n| Groupe | n | Modèle | RFM |\n|---|---|---|---|")
+          for r in c["equite"]:
+              print(f"| {r['groupe']} {r['valeur']} | {r['n']} | {r['mae_modele']:.2f} | {r['mae_rfm']:.2f} |")
+          EOF
+          cat rapport-modele.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: modele-et-rapport
+          path: |
+            rapport-modele.md
+            entrainement.log
+            models/
+            docs/figures/
+            mlflow.db
+            mlruns/
+      - name: Rapport en commentaire de la pull request
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh pr comment ${{ github.event.pull_request.number }} --body-file rapport-modele.md
