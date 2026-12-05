@@ -12,6 +12,11 @@ from app.models import MealEntry, Measurement, PredictionLog, User
 from app.monitoring import PREDICTED_BODYFAT, PREDICTION_LATENCY, PREDICTIONS, DriftMonitor
 
 HISTORY_DAYS = 120
+# Dernier profil compté par utilisateur pour le bilan : (jour, entrées du modèle).
+# Incident du 05/12/2026 (docs/incidents/2026-12-05-derive-faux-positif.md) : chaque affichage du bilan
+# comptait une prédiction, et un seul utilisateur qui rechargeait la page faisait « dériver » les entrées.
+# shortcut: mémoire du processus ; à déplacer dans Redis si l'API tourne sur plusieurs workers.
+_COUNTED: dict[int, tuple[date, tuple]] = {}
 
 
 def predict_bodyfat(session: Session, model: BodyFatModel, drift: DriftMonitor | None, **inputs) -> dict:
@@ -29,10 +34,13 @@ def predict_bodyfat(session: Session, model: BodyFatModel, drift: DriftMonitor |
                               waist_cm=round(inputs["waist_cm"]), body_fat_pct=result.body_fat_pct,
                               latency_ms=round(elapsed * 1000, 3)))
     session.commit()
-    warnings = []
+    return {**result.__dict__, "warnings": domain_warnings(inputs)}
+
+
+def domain_warnings(inputs: dict) -> list[str]:
     if inputs["age"] > 59:
-        warnings.append("Âge hors du domaine d'entraînement (18-59 ans) : estimation moins fiable.")
-    return {**result.__dict__, "warnings": warnings}
+        return ["Âge hors du domaine d'entraînement (18-59 ans) : estimation moins fiable."]
+    return []
 
 
 def build_summary(session: Session, user: User, model: BodyFatModel, drift: DriftMonitor | None = None) -> dict:
@@ -58,8 +66,13 @@ def build_summary(session: Session, user: User, model: BodyFatModel, drift: Drif
            "black_1996": science.black_1996(profile.sex, weight, profile.height_cm, age)}
     bodyfat = None
     if waist:
-        bodyfat = predict_bodyfat(session, model, drift, sex=profile.sex, age=age, weight_kg=weight,
-                                  height_cm=profile.height_cm, waist_cm=waist)
+        inputs = {"sex": profile.sex, "age": age, "weight_kg": weight, "height_cm": profile.height_cm, "waist_cm": waist}
+        if _COUNTED.get(user.id) != (today, tuple(inputs.values())):
+            # Un profil compte une fois par jour pour le monitoring, sauf s'il change (nouvelle mesure).
+            bodyfat = predict_bodyfat(session, model, drift, **inputs)
+            _COUNTED[user.id] = (today, tuple(inputs.values()))
+        else:
+            bodyfat = {**model.predict(**inputs).__dict__, "warnings": domain_warnings(inputs)}
         bmr["katch_mcardle"] = science.katch_mcardle(weight, bodyfat["body_fat_pct"])
 
     theoretical = science.tdee(bmr["mifflin_st_jeor"], profile.activity)

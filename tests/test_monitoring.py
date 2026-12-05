@@ -99,3 +99,38 @@ def test_dashboard_panels_are_described():
     assert len(data_panels) >= 12
     assert all(p["description"] for p in data_panels)
     assert all(t["datasource"]["uid"] == "prometheus" for p in data_panels for t in p["targets"])
+
+
+def test_dashboard_views_do_not_inflate_predictions_or_drift():
+    """Non-régression de l'incident du 05/12/2026 : 40 affichages du bilan par un même utilisateur
+    comptaient 40 prédictions identiques et faisaient dépasser le seuil de dérive."""
+    from datetime import date, timedelta
+
+    from sqlalchemy import func, select
+
+    from app.models import PredictionLog
+
+    limiter.reset()
+    with TestClient(app) as client:
+        tokens = client.post("/api/v1/auth/register", json={"email": "refresh@test.fr", "password": "motdepasse-solide-42",
+                                                            "health_consent": True}).json()
+        headers = {"Authorization": f"Bearer {tokens['access_token']}"}
+        client.put("/api/v1/me/profile", headers=headers, json={"sex": "M", "birth_year": 1997, "height_cm": 191,
+                                                                "activity": "actif", "goal": "maintien"})
+        yesterday = (date.today() - timedelta(days=1)).isoformat()
+        client.post("/api/v1/me/measurements", headers=headers, json={"day": yesterday, "weight_kg": 90, "waist_cm": 95})
+        with SessionLocal() as session:
+            before = session.scalar(select(func.count(PredictionLog.id)))
+        counter = REGISTRY.get_sample_value("nutripredict_predictions_total", {"model_version": app.state.bodyfat.version}) or 0
+        for _ in range(40):
+            assert client.get("/api/v1/coach/summary", headers=headers).status_code == 200
+        with SessionLocal() as session:
+            assert session.scalar(select(func.count(PredictionLog.id))) == before + 1
+        assert REGISTRY.get_sample_value("nutripredict_predictions_total",
+                                         {"model_version": app.state.bodyfat.version}) == counter + 1
+        # une nouvelle mesure change le profil : elle compte de nouveau
+        client.post("/api/v1/me/measurements", headers=headers,
+                    json={"day": date.today().isoformat(), "weight_kg": 89, "waist_cm": 94})
+        client.get("/api/v1/coach/summary", headers=headers)
+        with SessionLocal() as session:
+            assert session.scalar(select(func.count(PredictionLog.id))) == before + 2
