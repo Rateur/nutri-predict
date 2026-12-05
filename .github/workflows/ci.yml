@@ -141,6 +141,39 @@ jobs:
           test ! -e sauvegardes/nutripredict-20000101-000000.dump
           test -e sauvegardes/nutripredict-20000102-000000.dump
           rm sauvegardes/nutripredict-20000102-000000.dump
+      - name: Restauration de bout en bout (perte totale, archive corrompue, effacement RGPD réappliqué)
+        run: |
+          q() { echo "$1" | docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tA'; }
+          etat() { q "select (select count(*) from utilisateur)||'/'||(select count(*) from mesure)||'/'||(select count(*) from entree_journal)||'/'||(select count(*) from aliment)"; }
+          echo "::group::Perte totale"
+          bash scripts/sauvegarde.sh
+          avant=$(etat)
+          q "truncate utilisateur cascade"
+          bash scripts/restauration.sh --oui
+          echo "avant $avant, après $(etat)"
+          test "$(etat)" = "$avant"
+          curl -fsS http://127.0.0.1:8000/ready > /dev/null
+          ls sauvegardes/avant-restauration-*.dump
+          echo "::endgroup::"
+          echo "::group::Archive corrompue"
+          head -c 4000 "$(find sauvegardes -maxdepth 1 -name 'nutripredict-*.dump' | sort | tail -n 1)" > sauvegardes/corrompue.dump
+          if bash scripts/restauration.sh --oui sauvegardes/corrompue.dump; then exit 1; fi
+          test "$(etat)" = "$avant"
+          curl -fsS http://127.0.0.1:8000/ready > /dev/null
+          rm sauvegardes/corrompue.dump
+          echo "::endgroup::"
+          echo "::group::Effacement réappliqué"
+          mdp="ci-$(date +%s)-jetable"
+          inscrire() { curl -fsS -X POST http://127.0.0.1:8000/api/v1/auth/register -H 'Content-Type: application/json' -d "{\"email\":\"$1\",\"password\":\"$mdp\",\"health_consent\":true}" | python3 -c "import json,sys; print(json.load(sys.stdin)['access_token'])"; }
+          inscrire garde@ci.test > /dev/null
+          jeton=$(inscrire efface@ci.test)
+          bash scripts/sauvegarde.sh
+          curl -fsS -X DELETE http://127.0.0.1:8000/api/v1/me -H "Authorization: Bearer $jeton"
+          bash scripts/restauration.sh --oui
+          test "$(q "select count(*) from utilisateur where email = 'efface@ci.test'")" -eq 0
+          test "$(q "select count(*) from utilisateur where email in ('garde@ci.test', 'demo@nutripredict.local')")" -eq 2
+          test "$(q "select count(*) from jeton_renouvellement")" -eq 0
+          echo "::endgroup::"
       - name: Journaux en cas d'échec
         if: failure()
         run: docker compose logs --tail 50

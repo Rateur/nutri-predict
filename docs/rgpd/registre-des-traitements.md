@@ -24,7 +24,7 @@ Registre tenu au titre de l'article 30 du RGPD. Responsable de traitement : port
 |---|---|
 | Accès et portabilité | `GET /api/v1/me/export` : toutes les données du compte en JSON |
 | Rectification | Modification du profil et des mesures dans l'application |
-| Effacement | `DELETE /api/v1/me` : suppression en cascade (profil, mesures, journal, jetons) ; événements de chat anonymisés |
+| Effacement | `DELETE /api/v1/me` : suppression en cascade (profil, mesures, journal, jetons) ; événements de chat anonymisés ; le compte effacé subsiste au plus 30 jours dans les sauvegardes, qui ne sont jamais consultées, et toute restauration réapplique les effacements (`scripts/restauration.sh`). Limite : un effacement fait entre la dernière sauvegarde et une perte totale de la base ne peut pas être réappliqué ; en production, les effacements seraient journalisés hors de la base |
 | Retrait du consentement | Équivaut à l'effacement des données de santé (traitement 2 impossible sans consentement) |
 
 ## Procédure de tri
