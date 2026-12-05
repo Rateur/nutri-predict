@@ -37,6 +37,7 @@ Registre tenu au titre de l'article 30 du RGPD. Responsable de traitement : port
 | Comptes inactifs | 24 mois sans connexion | **automatisé** après un e-mail de prévenance à 23 mois (**manuel**, hors périmètre de la démo) | à chaque démarrage de la pile (service `init`) |
 | Exports pseudonymisés `data/raw/app_*.parquet` | plus de 90 jours | **manuel** : suppression par l'équipe data | mensuelle |
 | Demande d'effacement | à réception | **automatisé** par l'utilisateur (`DELETE /api/v1/me`) | immédiate |
+| Sauvegardes `sauvegardes/*.dump` | plus de 30 jours | **automatisé** : `scripts/sauvegarde.sh` (rotation après chaque sauvegarde relue) | à chaque sauvegarde : au plus une par jour au lancement, plus les sauvegardes manuelles |
 
 La pile ne tourne que pendant les séances d'utilisation : purge et rotation s'exécutent au démarrage suivant, si bien
 qu'une donnée échue peut rester sur le disque jusqu'à ce démarrage. En production, le planificateur du serveur (cron)
@@ -44,3 +45,15 @@ lancerait les mêmes commandes chaque jour.
 
 Le mode `--dry-run` de la purge compte les lignes concernées sans rien supprimer ; il est exécuté avant
 chaque mise en production d'une nouvelle règle.
+
+## Sauvegardes (mesure de sécurité, art. 32.1.c)
+
+Une sauvegarde n'est pas un traitement de plus : c'est une mesure de sécurité du traitement 2.
+- **Contenu** : toute la base, au format `pg_dump -Fc`. Mesures, taille, objectif et antécédents restent chiffrés en
+  AES-256-GCM ; l'e-mail et le journal alimentaire sont en clair, comme dans la base.
+- **Clé** : `ENCRYPTION_KEY` n'est jamais rangée dans `sauvegardes/` ; sans elle, une sauvegarde ne rend pas les données
+  de santé lisibles.
+- **Emplacement** : dossier `sauvegardes/` du projet, sur le disque de la machine, ignoré par Git et par Docker ; accès
+  limité au compte de l'utilisateur.
+- **Durée** : 30 jours, rotation automatique (procédure de tri ci-dessus).
+- **Copie hors de la machine** : seulement sur un support chiffré.

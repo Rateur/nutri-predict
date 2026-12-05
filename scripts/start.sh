@@ -48,6 +48,7 @@ if [ ! -f .env ]; then
     done
     chmod 600 .env
     echo "Fichier .env créé (jamais commité). Le mot de passe du compte de démo est DEMO_PASSWORD."
+    [ -z "$(find sauvegardes -maxdepth 1 -name '*.dump' -print -quit 2>/dev/null)" ]         || echo "Attention : des sauvegardes existent ; elles ne se relisent qu'avec l'ancienne ENCRYPTION_KEY."
 fi
 manquants=""
 for cle in ENCRYPTION_KEY JWT_SECRET POSTGRES_USER POSTGRES_PASSWORD GRAFANA_PASSWORD ALERT_WEBHOOK_TOKEN DEMO_PASSWORD; do
@@ -135,6 +136,15 @@ else
   sudo ufw allow in on loopback0 from 127.0.0.1 to 127.0.0.1 port $NUTRI_PORT,$GRAFANA_PORT,9090,9093 proto tcp comment 'NutriPredict navigateur'"
 fi
 
+etape "Sauvegarde de la base (au plus une par jour)"
+if [ -n "$(find sauvegardes -maxdepth 1 -name 'nutripredict-*.dump' -mmin -1440 -print -quit 2>/dev/null)" ]; then
+    echo "Une sauvegarde de moins de 24 h existe déjà."
+elif ! bash scripts/sauvegarde.sh; then
+    echec=1
+    echo "La sauvegarde a échoué ; l'application tourne quand même (relancez : bash scripts/sauvegarde.sh)."
+fi
+derniere="$(find sauvegardes -maxdepth 1 -name 'nutripredict-*.dump' 2>/dev/null | sort | tail -n 1 || true)"
+
 etape "Bilan"
 docker compose "${profils[@]}" ps --format 'table {{.Service}}\t{{.Status}}'
 cat <<FIN
@@ -143,6 +153,7 @@ cat <<FIN
   Grafana      http://127.0.0.1:$GRAFANA_PORT   (admin, mot de passe : GRAFANA_PASSWORD dans .env)
   Prometheus   http://127.0.0.1:9090     Alertmanager  http://127.0.0.1:9093
   Coach        $coach
+  Sauvegarde   ${derniere:-aucune}   (restaurer : bash scripts/restauration.sh)
 
   Arrêter      docker compose --profile ia down        (les données sont gardées)
   Journaux     docker compose logs -f api

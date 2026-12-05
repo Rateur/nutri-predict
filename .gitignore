@@ -35,3 +35,6 @@ presentation/vendor/
 presentation/rapports/*.html
 .taste-skill/
 site/dist/
+
+# Sauvegardes de la base (scripts/sauvegarde.sh) : données personnelles, jamais commitées
+sauvegardes/
