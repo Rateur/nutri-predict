@@ -153,3 +153,15 @@ def test_chat_validation(client, headers):
     assert client.post("/api/v1/chat", headers=headers, json={"message": "ok", "history": [{"role": "system",
                                                                                              "content": "x"}]}).status_code == 422
     assert client.post("/api/v1/chat", json={"message": "ok"}).status_code == 401
+
+
+@pytest.mark.parametrize("text, low", [
+    ("d'après vos pesées, elle est d'environ 2 630 kcal/j", False),   # séparateur de milliers (bug du 05/12)
+    ("une dépense de 2 630 kcal/j", False),
+    ("visez 1 800 kcal par jour", False),
+    ("Essayez 900 kcal par jour", True),
+    ("descendre à 1200 kcal par jour", True),
+])
+def test_output_guardrail_ignores_thousands_separators(text, low):
+    from app.chatbot import LOW_INTAKE
+    assert bool(LOW_INTAKE.search(text)) is low

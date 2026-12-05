@@ -17,8 +17,9 @@ router = APIRouter(prefix="/api/v1/foods", tags=["Aliments"])
 
 def search_foods(session: Session, q: str, limit: int) -> list[Food]:
     key = search_key(q)
-    # Les correspondances en début de nom passent devant ; Ciqual (aliments génériques) avant les produits.
-    rank = case((Food.name_search.like(f"{key}%"), 0), else_=1)
+    # D'abord l'aliment de base (« banane, crue » avant « banane plantain »), puis les noms qui commencent par la
+    # recherche, puis les autres ; Ciqual (aliments génériques) avant les produits de marque.
+    rank = case((Food.name_search.like(f"{key},%"), 0), (Food.name_search.like(f"{key}%"), 1), else_=2)
     return session.scalars(select(Food).where(Food.name_search.like(f"%{key}%"))
                            .order_by(rank, case((Food.source == "ciqual", 0), else_=1), Food.name).limit(limit)).all()
 

@@ -139,11 +139,19 @@ def build_foods(ciqual: pd.DataFrame, off: pd.DataFrame, report: dict) -> pd.Dat
 
 # --------------------------------------------------------------------------- Recommandations
 
-def split_topics(text: str, min_chars: int = 120) -> list[str]:
+def split_topics(text: str, min_chars: int = 120) -> tuple[str, list[str]]:
     """Le document annonce chaque groupe d'aliments par « → » (« → Le poisson Recommandation principale… ») :
-    un passage par groupe donne une recherche bien plus précise qu'un bloc mélangeant poisson et féculents."""
+    un passage par groupe donne une recherche bien plus précise qu'un bloc mélangeant poisson et féculents.
+
+    Retourne (début, morceaux). `début` est le texte placé avant la première flèche quand il est trop court pour
+    être un passage : c'est la fin du groupe de la page précédente, à recoller au passage précédent.
+    """
+    parts = [p.strip() for p in text.split("→")]
+    head = ""
+    if len(parts) > 1 and len(parts[0]) < min_chars:
+        head, parts = parts[0], parts[1:]
     pieces, carry = [], ""
-    for piece in (p.strip() for p in text.split("→")):
+    for piece in parts:
         piece = f"{carry} {piece}".strip() if carry else piece
         if len(piece) < min_chars:
             carry = piece
@@ -152,7 +160,7 @@ def split_topics(text: str, min_chars: int = 120) -> list[str]:
         carry = ""
     if carry:
         pieces[-1:] = [f"{pieces[-1]} {carry}"] if pieces else [carry]
-    return pieces
+    return head, pieces
 
 
 def build_guidelines(raw: dict, report: dict) -> list[dict]:
@@ -163,7 +171,13 @@ def build_guidelines(raw: dict, report: dict) -> list[dict]:
         text = re.sub(r"(\w)- (\w)", r"\1\2", text)  # césures de fin de ligne du PDF
         if passage["section"][:1] not in {"3", "4", "5"} or len(text) < 200:
             continue
-        for piece in split_topics(text):
+        head, pieces = split_topics(text)
+        if head:
+            if passages and passages[-1]["section"] == passage["section"]:
+                passages[-1]["text"] += f" {head}"
+            else:
+                pieces[0] = f"{head} {pieces[0]}" if pieces else head
+        for piece in pieces:
             passages.append({"id": f"spf-{len(passages) + 1:03d}", "section": passage["section"],
                              "page": passage["page"], "text": piece, "source": passage["source"],
                              "title": passage["title"], "url": passage["url"]})

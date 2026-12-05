@@ -275,3 +275,17 @@ def test_health_ready_metrics_and_security_headers(client):
     metrics = client.get("/metrics").text
     assert "nutripredict_predictions_total" in metrics and "http_requests_total" in metrics
     assert client.get("/openapi.json").json()["info"]["title"] == "NutriPredict API"
+
+
+def test_food_search_prefers_the_base_food(client):
+    with SessionLocal() as session:
+        session.add_all([
+            Food(source="ciqual", source_id="13025", name="Banane plantain, crue", name_search="banane plantain, crue",
+                 group="fruits", kcal=132),
+            Food(source="ciqual", source_id="13005", name="Banane, chair sans peau, crue",
+                 name_search="banane, chair sans peau, crue", group="fruits", kcal=90),
+        ])
+        session.commit()
+    headers = auth(register(client, "banane@test.fr"))
+    names = [f["name"] for f in client.get("/api/v1/foods/search", params={"q": "banane"}, headers=headers).json()]
+    assert names[0] == "Banane, chair sans peau, crue"
