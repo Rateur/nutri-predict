@@ -86,7 +86,7 @@ if [ "$BUILD" -eq 1 ]; then
     docker compose "${profils[@]}" up -d --build
 else
     etape "Démarrage avec l'image publiée ghcr.io/rateur/nutri-predict:$(lire_env NUTRI_VERSION 2.1.0)"
-    docker compose "${profils[@]}" up -d --pull missing --no-build
+    docker compose "${profils[@]}" up -d --pull missing --no-build --quiet-pull
 fi
 
 etape "Import des données et profil de démonstration"
@@ -105,12 +105,15 @@ done
 [ "$(docker compose ps api --format '{{.Health}}')" = "healthy" ] || { docker compose logs api | tail -n 20; erreur "l'API n'est pas en bonne santé."; }
 
 echec=0
+coach="mode secours, sans modèle de langage"
 if [ "$IA" -eq 1 ]; then
     etape "Le coach joint-il le modèle local ?"
     if docker compose exec -T api python -c "import urllib.request; urllib.request.urlopen('http://host.docker.internal:11436/api/version', timeout=5)" 2>/dev/null; then
         echo "Oui : $MODELE via le relais $OLLAMA_RELAIS_IP:11436."
+        coach="modèle local $MODELE"
     else
         echec=1
+        coach="mode secours : le relais vers le modèle local est bloqué"
         echo "Non : le relais n'est pas joignable depuis l'API (le coach répondra en mode secours)."
         sous_wsl && echo "Sous WSL avec UFW, autorisez uniquement ce passage (une seule fois) :
   sudo ufw allow in on br-nutri to $OLLAMA_RELAIS_IP port 11436 proto tcp comment 'NutriPredict relais Ollama'"
@@ -134,7 +137,7 @@ cat <<FIN
   Application  http://127.0.0.1:$NUTRI_PORT   (compte demo@nutripredict.local, mot de passe : DEMO_PASSWORD dans .env)
   Grafana      http://127.0.0.1:$GRAFANA_PORT   (admin, mot de passe : GRAFANA_PASSWORD dans .env)
   Prometheus   http://127.0.0.1:9090     Alertmanager  http://127.0.0.1:9093
-  Coach        $([ "$IA" -eq 1 ] && echo "modèle local $MODELE" || echo "mode secours, sans modèle de langage")
+  Coach        $coach
 
   Arrêter      docker compose --profile ia down        (les données sont gardées)
   Journaux     docker compose logs -f api
