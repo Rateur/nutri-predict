@@ -664,27 +664,28 @@ slide("E4", "C16", "Coordination agile", 90, cols(
        "Kanban Notion : Backlog → À faire → En cours → En revue → Fait / Abandonné",
        "Chaque carte : sprint, épreuve, compétences, branche, points",
        "Pilotage partagé en lecture avec le formateur"),
-    stats(("46", "cartes"), ("30", "faites"), ("5", "en revue"), ("6", "abandonnées, raison écrite")) +
+    stats(("55", "cartes"), ("44", "faites"), ("2", "en revue"), ("6", "abandonnées, raison écrite")) +
     ul("Abandons tracés : ancien RandomForest, MyFitnessPal, CALERIE, Streamlit, Gemini gratuit, Spaces Docker")),
       "Le projet est piloté en sprints d'une semaine avec un Kanban Notion. Chaque carte indique sa branche Git et les "
-      "compétences visées. Quarante-six cartes, trente faites, cinq en revue, et six abandonnées : chaque abandon a sa raison "
+      "compétences visées. Cinquante-cinq cartes, quarante-quatre faites, deux en revue, et six abandonnées : chaque abandon a sa raison "
       "écrite, par exemple Streamlit, qui montrait mal l'API et le front.")
 
 slide("E4", "C16", "Une branche par fonctionnalité", 60, cols(code(
-    """*   Merge branch 'fix/coach-reponses' into dev
-*   Merge branch 'feature/documentation' into dev
+    """*   Merge fix/alerte-llm-muette
+*   Merge fix/accessibilite-supports
+*   Merge feature/rapports
+*   Merge feature/diaporama-modele-local
+*   Merge docs/preparation-oral
+*   Merge feature/llm-local
+*   Merge branch 'fix/style-encadres' into dev
+*   Merge branch 'feature/antecedents-medicaux' into dev
+*   Merge branch 'fix/coach-reponses' into dev
 *   Merge branch 'feature/veille' into dev
 *   Merge branch 'feature/ci-cd' into dev
 *   Merge branch 'fix/derive-faux-positif' into dev
 *   Merge branch 'feature/monitoring' into dev
-*   Merge branch 'feature/interface' into dev
-*   Merge branch 'feature/chatbot' into dev
-*   Merge branch 'feature/api' into dev
-*   Merge branch 'feature/base-de-donnees' into dev
-*   Merge branch 'feature/coach-science' into dev
-*   Merge branch 'feature/modele-masse-grasse' into dev
 *   Merge branch 'fix/off-hf-rate-limit' into dev
-*   Merge branch 'feature/pipeline-donnees' into dev"""),
+*   … 26 branches fusionnées au total"""),
     ul("<code>main</code> toujours stable", "<code>dev</code> : intégration", "<code>feature/*</code>, <code>fix/*</code> : une carte, une branche",
        "Fusion avec commit de merge : l'historique garde chaque fonctionnalité", "Commits conventionnels en français")),
       "Côté Git : main reste toujours stable, dev sert à l'intégration, et chaque carte a sa branche feature ou fix, fusionnée "
@@ -741,7 +742,7 @@ slide("E4", "", "Bilan E4", 30, table(["Compétence", "Preuve"], [
 slide("E5", "", TITLES["E5"], 15, "<p class='subtitle'>Une fausse alerte de dérive, détectée avant la production</p>",
       "Dernière épreuve : la surveillance de l'application et un incident réel.", "section")
 
-slide("E5", "C20", "Métriques et seuils d'alerte", 105, table(
+slide("E5", "C20", "Métriques et seuils d'alerte", 90, table(
     ["Métrique", "Seuil", "Justification"],
     [["API disponible", "0 pendant 1 min", "visible par l'utilisateur"], ["Erreurs 5xx", "&gt; 5 % sur 5 min", "au-delà : vraie panne"],
      ["Latence p95 (hors chat)", "&gt; 500 ms, 10 min", "les routes répondent en &lt; 50 ms"],
@@ -758,10 +759,12 @@ slide("E5", "C20", "Une chaîne d'alerte qui fonctionne de bout en bout", 75, fl
     ("API /metrics", "métriques métier<br>+ HTTP"), ("Prometheus", "11 règles"), ("Alertmanager", "regroupement,<br>résolution"),
     ("Webhook de l'API", "jeton dédié"), ("Journal JSON", "+ compteur<br>+ liste admin")) + ul(
     "Journalisation : une ligne JSON par requête, identifiant de requête, <strong>jamais</strong> de donnée de santé",
-    "Outils justifiés : standards ouverts, gratuits, provisionnés en code", "Ports de supervision limités à 127.0.0.1"),
+    "Outils justifiés : standards ouverts, gratuits, provisionnés en code", "Ports de supervision limités à 127.0.0.1",
+    "<strong>Testée dans Docker</strong> : panne du LLM simulée → alerte reçue par le webhook en 30 s"),
       "Les alertes vont de Prometheus à Alertmanager, puis au webhook de l'application, protégé par un jeton dédié, qui les "
-      "journalise et les rend visibles à l'administrateur. La boucle est testée de bout en bout. Les journaux ne contiennent "
-      "jamais de donnée de santé.")
+      "journalise et les rend visibles à l'administrateur. La boucle est testée de bout en bout dans Docker : je simule une "
+      "panne du LLM, et l'alerte arrive au webhook trente secondes plus tard. Les journaux ne contiennent jamais de donnée "
+      "de santé.")
 
 slide("E5", "C21", "Incident : détection", 60, cols(code(
     """nutripredict_input_drift_score{feature="height_cm"} 1.045
@@ -803,21 +806,27 @@ slide("E5", "C21", "Correctif et versionnement", 105, cols(
       "exactement le même résultat. Le correctif est versionné sur une branche fix, fusionnée dans dev avec un commit de merge, "
       "et documenté étape par étape.")
 
-slide("E5", "C21", "Deux autres incidents, même méthode", 60, cols(
-    "<h2>HTTP 429 Hugging Face</h2>" + ul("Chaque lecture de DuckDB passait par le résolveur (3 000 req / 5 min)",
-                                          "Correctif : résoudre une fois, lire le CDN", "Branche <code>fix/off-hf-rate-limit</code>"),
-    "<h2>Recette du coach</h2>" + ul("« 2 630 kcal/j » lu « 630 » par le garde-fou", "« banane » → banane plantain",
-                                     "Extrait mal découpé", "Branche <code>fix/coach-reponses</code>, 6 tests de non-régression")),
-      "Deux autres incidents ont suivi la même méthode : une limite de débit chez Hugging Face pendant l'extraction big data, "
-      "et trois défauts trouvés en recette du coach, dont un garde-fou qui lisait 2 630 comme 630 à cause du séparateur "
-      "de milliers. Chacun a sa branche, son test et sa trace.")
+slide("E5", "C21", "Trois autres incidents, même méthode", 75, table(
+    ["Incident", "Cause racine", "Correctif et trace"],
+    [["<strong>Alerte « erreurs LLM » muette</strong> (test Docker)",
+      "8 erreurs entre deux collectes : la série naît à 8, <code>increase()</code> voit 0",
+      "séries créées à 0, raisons bornées, alerte sur la somme ; <code>fix/alerte-llm-muette</code>"],
+     ["HTTP 429 Hugging Face", "chaque lecture DuckDB passait par le résolveur (3 000 req / 5 min)",
+      "résoudre une fois, lire le CDN ; <code>fix/off-hf-rate-limit</code>"],
+     ["Recette du coach", "« 2 630 kcal/j » lu « 630 », banane plantain, extrait mal découpé",
+      "6 tests de non-régression ; <code>fix/coach-reponses</code>"]], cls="dense"),
+      "Trois autres incidents ont suivi la même méthode. Le plus instructif : en testant toute la pile Docker, j'ai simulé "
+      "une panne du LLM, et l'alerte n'est jamais partie. Les huit erreurs étaient arrivées entre deux collectes : la série "
+      "est née directement à huit, et Prometheus n'y voyait aucune hausse. Correctif : créer les séries à zéro au "
+      "démarrage. Les deux autres : une limite de débit chez Hugging Face, et trois défauts de recette du coach.")
 
 slide("E5", "", "Ce que je retiens", 60, cols(
     ul("Une métrique métier compte un <strong>événement métier</strong>, pas un affichage",
-       "Tester en bac à sable a évité une fausse alerte en production",
+       "Une alerte se teste comme du code : <strong>il faut la voir partir</strong>",
        "Une référence publiée à battre rend un modèle <strong>défendable</strong>"),
     "<h2>Suite</h2>" + ul("Valider sur une population française", "Suivis réels de 6 à 8 semaines", "Hébergement HDS")),
-      "Ce que je retiens : une métrique métier doit compter un événement métier, tester en bac à sable paie, et un modèle se "
+      "Ce que je retiens : une métrique métier doit compter un événement métier, une alerte se teste en la voyant partir, "
+      "et un modèle se "
       "défend quand on le compare à une référence publiée. La suite est écrite : population française, vrais suivis, "
       "hébergement certifié.")
 
