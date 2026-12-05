@@ -1,0 +1,9 @@
+theme,source,url,fiabilite
+reglementaire,CNIL (actualités),https://www.cnil.fr/fr/rss.xml,autorité publique française de protection des données
+reglementaire,EU AI Act Newsletter (Future of Life Institute),https://artificialintelligenceact.substack.com/feed,auteurs identifiés, cite les textes officiels
+securite,OWASP GenAI Security Project,https://genai.owasp.org/feed/,fondation à but non lucratif, référentiel OWASP Top 10 LLM
+technique,Hugging Face (blog),https://huggingface.co/blog/feed.xml,éditeur de référence des modèles ouverts
+technique,Simon Willison (LLM et outils),https://simonwillison.net/atom/everything/,auteur identifié (co-créateur de Django), sources liées
+technique,scikit-learn (versions),https://github.com/scikit-learn/scikit-learn/releases.atom,dépôt officiel du projet
+technique,FastAPI (versions),https://github.com/fastapi/fastapi/releases.atom,dépôt officiel du projet
+technique,Mistral AI client Python (versions),https://github.com/mistralai/client-python/releases.atom,dépôt officiel de l'éditeur
