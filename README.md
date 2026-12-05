@@ -12,7 +12,7 @@
   <p><b>English</b> · <a href="README.fr.md">Français</a> · <a href="https://nutri-predict.rateur.fr">Website</a></p>
 </div>
 
-![NutriPredict's dashboard: the formula said 2,890 kcal a day, 46 weigh-ins say 2,630 ± 208, with the daily estimate converging inside its confidence band, then the calorie target, body fat, trend weight and three-month forecast](.github/assets/hero.png)
+![NutriPredict at work: the dashboard shows 2,630 kcal a day measured from 46 weigh-ins where the formula said 2,890, then the weigh-in trend and Hall's forecast; the coach answers "how much should I eat a day to reach my goal?" with the user's own numbers, through Gemma 4 running locally; last, the model's page with its error by group](.github/assets/demo.gif)
 
 Nutrition apps set your calorie target with a formula, and formulas are often 10 to 20% off. NutriPredict measures what you really burn from your daily weigh-ins, estimates your body fat with a model trained on real scans, adapts its advice to your medical history, and answers your questions with a chatbot that cites its sources. The language model runs on your own computer.
 
@@ -22,7 +22,7 @@ Nutrition apps set your calorie target with a formula, and formulas are often 10
 ## What it does
 
 - **Your real expenditure.** A Kalman filter starts from the formula and corrects it with every weigh-in, with a confidence band that narrows over time.
-- **Body fat from a tape measure.** A model trained on 11,707 adults whose body fat was measured by DXA, 15% more accurate than the published RFM formula.
+- **Body fat from a tape measure.** A model trained on 9,281 adults whose body fat was measured by DXA, then tested on 2,426 others: 15% more accurate than the published RFM formula.
 - **A safe target.** Floors at 1,200 / 1,500 kcal, at most 1% of body weight lost per week, and advice adapted to diabetes, hypertension, thyroid, pregnancy or a past eating disorder.
 - **A realistic forecast.** Hall's dynamic model (NIH): weight loss slows down as the body adapts, unlike the 7,700 kcal rule.
 - **30,222 foods.** Ciqual 2025 (ANSES) and Open Food Facts, searchable by name or barcode.
@@ -31,6 +31,19 @@ Nutrition apps set your calorie target with a formula, and formulas are often 10
 | Journal | Coach | The model |
 |---|---|---|
 | ![Food journal with search](docs/captures/03-journal.png) | ![The coach answering with Gemma 4 running locally, a cited page and a health guardrail](docs/captures/04-coach.png) | ![The model's page: accuracy, error by group, limits](docs/captures/05-modele.png) |
+
+## Ask the coach
+
+The coach answers in French, from your own data. For example:
+
+- "What's my real expenditure?" It reads your weigh-ins.
+- "How much should I eat each day to reach my goal?"
+- "How many calories in 150 g of cooked white rice?" It looks the food up in Ciqual.
+- "How many times a week should I eat fish?" It quotes the official guideline and links its page.
+- "If I eat 300 kcal less a day, what will I weigh in 3 months?" It runs Hall's model.
+- "My waist is 92 cm: what's my body fat?" It calls the body-fat model.
+
+Questions outside nutrition get a polite no. Eating disorders, pregnancy, minors and extreme goals are caught before the language model sees the question, and get a referral instead of a calorie target.
 
 ## Run it
 
@@ -75,6 +88,14 @@ Seven open models answered the demo's eight questions through the real chatbot, 
 
 Bigger isn't better: Qwen 3.6 skipped the tools and once made up a calorie target. Full results in [docs/veille/modeles-locaux.md](docs/veille/modeles-locaux.md). Without a graphics card, the same code works with Mistral's API.
 
+## Versions
+
+- **[2.1](https://github.com/Rateur/nutri-predict/releases/tag/v2.1.0)**: the green identity, [the website](https://nutri-predict.rateur.fr), this README in two languages, and every page of a grouped citation checked.
+- **[2.0](https://github.com/Rateur/nutri-predict/releases/tag/v2.0.0)**: rebuilt on measured data: the body-fat model, the Kalman filter, Hall's forecast, medical history, the coach with its tools and guardrails, monitoring and CI/CD.
+- **[1.0](https://github.com/Rateur/nutri-predict/releases/tag/v1.0.0)** (October 2026): the first version, on simulated data. Kept for the record.
+
+The work is tracked card by card on the [project board](https://github.com/users/Rateur/projects/4), with each card's branch, exam and skills.
+
 ## How it's built
 
 <p>
@@ -116,7 +137,7 @@ Your weight, measurements and medical history are encrypted in the database. Wit
 
 ## Contributing
 
-NutriPredict is open source under the MIT license: fork it, learn from it, make it yours. Issues and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md), and [SECURITY.md](SECURITY.md) to report a vulnerability privately.
+NutriPredict is open source under the MIT license: fork it, learn from it, make it yours. Issues and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md), and [SECURITY.md](SECURITY.md) to report a vulnerability privately. Coding agents start with [AGENTS.md](AGENTS.md).
 
 ## License
 
@@ -124,4 +145,4 @@ NutriPredict is open source under the MIT license: fork it, learn from it, make 
 
 NutriPredict gives estimates for information. It doesn't replace a doctor or a dietitian.
 
-Made by [Valentin Périès](https://valentinperies.fr), looking for a two-year work-study contract in AI.
+Made by [Valentin Périès](https://valentinperies.fr), looking for a two-year work-study contract in AI. If NutriPredict helps you, a star helps other people find it.
