@@ -104,7 +104,7 @@ main#main { padding: clamp(1.5rem, 4vw, 3rem); max-width: 78rem; margin: 0 auto;
 .facts small { display: block; font-family: var(--font); font-size: var(--t-sm); font-weight: 400; color: var(--encre-douce); margin-top: 0.3rem; }
 
 .warnings { list-style: none; padding: 0; margin: 1.5rem 0 0; }
-.warnings li { border-left: 4px solid var(--pois-chiche); background: #FBF6E6; padding: 0.7rem 1rem; margin-bottom: 0.5rem; border-radius: 0 8px 8px 0; max-width: 68ch; }
+.warnings li { border: 1px solid #E7CF86; background: #FBF6E6; padding: 0.7rem 1rem; margin-bottom: 0.5rem; border-radius: 8px; max-width: 68ch; }
 .warnings:empty { display: none; }
 
 .two-charts { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(1.5rem, 4vw, 3.5rem); margin-top: 2.5rem; }
