@@ -24,6 +24,14 @@ GUARDRAILS = Counter("nutripredict_guardrail_triggers_total", "Garde-fous santé
 EXTERNAL_ERRORS = Counter("nutripredict_external_api_errors_total", "Erreurs des services externes", ["service"])
 LOGIN_FAILURES = Counter("nutripredict_login_failures_total", "Échecs de connexion")
 
+# Raisons bornées (pas le nom de l'exception) et séries créées à 0 dès le démarrage. Sans cela, une rafale d'erreurs
+# entre deux collectes fait naître la série directement à N : increase() y voit 0 et l'alerte ne part jamais
+# (incident du 05/12, docs/incidents/2026-12-05-alerte-llm-muette.md).
+LLM_ERROR_REASONS = ("connexion", "delai", "http", "reponse_invalide")
+for _reason in LLM_ERROR_REASONS:
+    LLM_ERRORS.labels(_reason)
+EXTERNAL_ERRORS.labels("open_food_facts")
+
 NUMERIC_INPUTS = ("age", "weight_kg", "height_cm", "waist_cm")
 
 
