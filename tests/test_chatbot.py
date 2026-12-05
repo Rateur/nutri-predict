@@ -134,6 +134,16 @@ def test_llm_tool_calling_loop(client, headers, monkeypatch):
     assert 'nutripredict_llm_tokens_total{kind="prompt"}' in metrics
 
 
+def test_ollama_reached_from_docker_counts_as_local(client, headers, monkeypatch):
+    # Depuis Docker, Ollama (sur Windows) est joint par le relais : c'est toujours le modèle local.
+    monkeypatch.setattr(get_settings(), "llm_api_url", "http://host.docker.internal:11436/v1/chat/completions")
+    _mock_llm(monkeypatch, lambda request: httpx.Response(200, json={
+        "usage": {"prompt_tokens": 10, "completion_tokens": 5},
+        "choices": [{"message": {"role": "assistant", "content": "Bonjour, que voulez-vous savoir ?"}}]}))
+    assert client.post("/api/v1/chat", headers=headers, json={"message": "Bonjour"}).json()["mode"] == "llm"
+    assert 'nutripredict_chat_requests_total{fallback="false",provider="local"}' in client.get("/metrics").text
+
+
 def test_llm_failure_falls_back(client, headers, monkeypatch):
     _mock_llm(monkeypatch, lambda request: httpx.Response(402, json={"message": "Payment required"}))
     reply = client.post("/api/v1/chat", headers=headers, json={"message": "Quelle est ma dépense ?"}).json()
