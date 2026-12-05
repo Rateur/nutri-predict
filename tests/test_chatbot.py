@@ -89,8 +89,12 @@ def test_fallback_answers_with_the_coach_numbers(client, headers):
     assert food["answer"].startswith("Pomme") and "kcal pour 100 g" in food["answer"]
     unknown = client.post("/api/v1/chat", headers=headers, json={"message": "Combien de calories dans un zorglub ?"})
     assert "pas trouvé" in unknown.json()["answer"]
-    guideline = client.post("/api/v1/chat", headers=headers, json={"message": "Le poisson, c'est recommandé ?"}).json()
-    assert "Santé publique France [p." in guideline["answer"] and guideline["sources"]
+    for question in ("Le poisson, c'est recommandé ?", "Combien de poisson par semaine ?"):
+        guideline = client.post("/api/v1/chat", headers=headers, json={"message": question}).json()
+        assert "Santé publique France [p." in guideline["answer"] and guideline["sources"]
+        assert "poisson" in guideline["answer"].lower()
+    target = client.post("/api/v1/chat", headers=headers, json={"message": "Combien dois-je manger par jour ?"}).json()
+    assert "visez environ" in target["answer"] and "sans" not in target["disclaimer"]
 
 
 def _mock_llm(monkeypatch, handler):

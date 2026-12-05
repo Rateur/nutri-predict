@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     llm_api_key: str = ""
     llm_timeout_seconds: float = 20
     off_user_agent: str = "educational-data-pipeline/2.0"
+    demo_password: str = ""
 
     @property
     def data_api_key_set(self) -> set[str]:

@@ -69,7 +69,8 @@ def build_summary(session: Session, user: User, model: BodyFatModel, drift: Drif
     adaptive = estimate_expenditure([DayLog(weights.get(d), intake.get(d)) for d in days], prior_kcal=theoretical)
     retained = adaptive.kcal if adaptive.reliable else round(theoretical)
     target = science.calorie_target(profile.sex, adaptive.trend_weight_kg, retained, profile.goal)
-    trend = {day: point["poids_tendance"] for day, point in zip(days, adaptive.trajectory, strict=True)}
+    points = dict(zip(days, adaptive.trajectory, strict=True))
+    trend = {day: point["poids_tendance"] for day, point in points.items()}
     week_ago = trend.get(today - timedelta(days=7))
     recent_intake = [intake[d] for d in days[-14:] if d in intake]
     forecast = science.forecast_weight(adaptive.trend_weight_kg, target["ecart_kcal"], 182)
@@ -105,6 +106,7 @@ def build_summary(session: Session, user: User, model: BodyFatModel, drift: Drif
                      "jours_avant_objectif": eta},
         "prevision": forecast,
         "historique": [{"jour": d.isoformat(), "poids": weights.get(d), "tendance": trend[d],
-                        "apport": round(intake[d]) if d in intake else None} for d in days],
+                        "apport": round(intake[d]) if d in intake else None,
+                        "depense": points[d]["depense"], "depense_sd": points[d]["depense_sd"]} for d in days],
         "avertissements": warnings,
     }

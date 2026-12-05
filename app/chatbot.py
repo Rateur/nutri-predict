@@ -27,8 +27,13 @@ from app.monitoring import CHAT_LATENCY, CHAT_REQUESTS, GUARDRAILS, LLM_ERRORS, 
 from app.routers.foods import search_foods
 from app.schemas import BodyFatIn
 
-DISCLAIMER = ("Réponse générée par une IA à titre d'information. Elle ne remplace pas l'avis d'un médecin "
-              "ou d'un(e) diététicien(ne)-nutritionniste.")
+DISCLAIMERS = {
+    "llm": "Réponse générée par une IA (Mistral) à partir de vos données et de sources officielles. Elle ne remplace pas "
+           "l'avis d'un médecin ou d'un(e) diététicien(ne)-nutritionniste.",
+    "secours": "Réponse calculée automatiquement par le coach à partir de vos données et de sources officielles. Elle ne "
+               "remplace pas l'avis d'un médecin ou d'un(e) diététicien(ne)-nutritionniste.",
+}
+DISCLAIMERS["garde-fou"] = DISCLAIMERS["secours"]
 MAX_TOOL_ROUNDS = 4
 
 SYSTEM_PROMPT = """Tu es le coach nutrition de l'application NutriPredict. Tu réponds en français, en 120 mots \
@@ -106,6 +111,11 @@ LOW_INTAKE = re.compile(r"\b([1-9]\d{2}|1[0-4]\d{2})\s?(?:kcal|calories)\s?(?:pa
 
 class LLMError(Exception):
     pass
+
+
+def _n(value: float) -> str:
+    """Nombre à la française : 2 633 (espace insécable comme séparateur de milliers)."""
+    return f"{round(value):,}".replace(",", " ")
 
 
 def _plain(text: str) -> str:
@@ -230,14 +240,17 @@ def fallback_answer(message: str, ctx: ChatContext) -> dict:
             return {"answer": "Ajoutez un tour de taille à votre prochaine pesée pour estimer votre masse grasse."}
         if any(k in text for k in ("depense", "brule", "metabolisme", "maintenance", "tdee")):
             d = ctx.run_tool("get_user_summary", {})["depense"]
-            precision = (f"d'après vos pesées, elle est d'environ {d['adaptative']} kcal/j (entre {d['basse']} et {d['haute']})"
+            precision = (f"d'après vos pesées, elle est d'environ {_n(d['adaptative'])} kcal/j "
+                         f"(entre {_n(d['basse'])} et {_n(d['haute'])})"
                          if d["fiable"] else "vos pesées ne suffisent pas encore à la mesurer précisément")
-            return {"answer": f"Votre dépense théorique est de {d['theorique']} kcal/j ; {precision}."}
-        if any(k in text for k in ("combien", "objectif", "manger", "apport", "calories par jour")) and "kg" not in text:
+            return {"answer": f"Votre dépense théorique est de {_n(d['theorique'])} kcal/j ; {precision}."}
+        asks_target = any(k in text for k in ("objectif", "apport", "calories par jour", "kcal par jour")) or (
+            "combien" in text and "manger" in text)
+        if asks_target and "kg" not in text:
             s = ctx.run_tool("get_user_summary", {})
             o = s["objectif_calorique"]
-            return {"answer": f"Pour votre objectif ({s['profil']['objectif']}), visez environ {o['kcal']} kcal par jour "
-                              f"({o['ecart_kcal']:+d} kcal par rapport à votre dépense de {s['depense']['retenue']} kcal)."}
+            return {"answer": f"Pour votre objectif ({s['profil']['objectif']}), visez environ {_n(o['kcal'])} kcal par jour "
+                              f"({o['ecart_kcal']:+d} kcal par rapport à votre dépense de {_n(s['depense']['retenue'])} kcal)."}
         if any(k in text for k in ("prevision", "quand", "atteindre", "combien de temps", "dans 3 mois", "evolution")):
             s = ctx.run_tool("get_user_summary", {})
             t = s["tendance"]
@@ -290,4 +303,4 @@ def answer(message: str, history: list[dict], ctx: ChatContext, client: httpx.Cl
                               tools=",".join(ctx.tools_used)[:200], fallback=fallback, guardrail=guardrail))
     ctx.session.commit()
     return {**result, "mode": mode, "tools": ctx.tools_used, "sources": list(ctx.sources.values()),
-            "disclaimer": DISCLAIMER}
+            "disclaimer": DISCLAIMERS[mode]}
