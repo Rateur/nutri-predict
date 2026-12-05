@@ -61,7 +61,7 @@ async def lifespan(app: FastAPI):
 
 def create_app() -> FastAPI:
     settings = get_settings()
-    app = FastAPI(title="NutriPredict API", version="2.1.0", description=DESCRIPTION, lifespan=lifespan,
+    app = FastAPI(title="NutriPredict API", version="2.2.0", description=DESCRIPTION, lifespan=lifespan,
                   openapi_tags=[{"name": "Authentification"}, {"name": "Mon compte"}, {"name": "Coach IA"},
                                 {"name": "Aliments"}, {"name": "API de données"}, {"name": "Supervision"}])
     app.state.limiter = limiter
