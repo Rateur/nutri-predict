@@ -31,8 +31,9 @@ services:
 
   init:
     <<: *app
-    # Import des aliments (idempotent) puis profil de démonstration recalé sur la date du jour, à chaque lancement.
-    command: ["sh", "-c", "python -m pipeline.import_db && python -m app.seed_demo"]
+    # Import des aliments (idempotent), purge RGPD (durées du registre), puis profil de démonstration recalé sur la date
+    # du jour, à chaque lancement.
+    command: ["sh", "-c", "python -m pipeline.import_db && python -m pipeline.purge && python -m app.seed_demo"]
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-nutripredict}
       ENVIRONMENT: production

@@ -1,5 +1,6 @@
 """Tests de la base : chiffrement, contraintes, import idempotent, purge RGPD, extraction SQL."""
 from datetime import UTC, date, datetime, timedelta
+from pathlib import Path
 
 import pandas as pd
 import pytest
@@ -113,6 +114,15 @@ def test_purge_applies_retention(session):
     assert result == {"predictions": 1, "evenements_chat": 1, "jetons": 1, "comptes_inactifs": 1}
     assert [u.email for u in session.scalars(select(User))] == ["actif@b.fr"]
 
+
+
+def test_rgpd_register_matches_what_runs():
+    """Le registre ne promet que ce qui tourne : purge lancée par init, rotation des sauvegardes à 30 jours."""
+    root = Path(__file__).resolve().parents[1]
+    registre = (root / "docs/rgpd/registre-des-traitements.md").read_text(encoding="utf-8")
+    assert "python -m pipeline.purge" in (root / "docker-compose.yml").read_text(encoding="utf-8")
+    assert "tâche planifiée" not in registre
+    assert "-mmin +43200" in (root / "scripts/sauvegarde.sh").read_text(encoding="utf-8") and "30 jours" in registre
 
 def test_extract_app_db_pseudonymizes(session):
     user = _user()

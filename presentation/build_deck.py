@@ -251,14 +251,14 @@ slide("E1", "C4", "RGPD : des données de santé", 75, cols(
     ul("Poids et mesures = <strong>données de santé</strong> (art. 9)", "Base légale : <strong>consentement explicite</strong>, horodaté",
        "Chiffrement <strong>AES-256-GCM</strong> colonne par colonne, clé hors dépôt",
        "Mots de passe : scrypt, comparaison en temps constant", "Export et effacement en libre-service"),
-    table(["Données", "Durée", "Tri"], [["Journal des prédictions (anonyme)", "90 j", "auto, quotidien"],
-                                       ["Événements du chatbot", "12 mois", "auto, quotidien"],
-                                       ["Jetons expirés / révoqués", "dès expiration", "auto, quotidien"],
+    table(["Données", "Durée", "Tri"], [["Journal des prédictions (anonyme)", "90 j", "auto, à chaque démarrage"],
+                                       ["Événements du chatbot", "12 mois", "auto, à chaque démarrage"],
+                                       ["Jetons expirés / révoqués", "dès expiration", "auto, à chaque démarrage"],
                                        ["Comptes inactifs", "24 mois", "auto + prévenance"],
                                        ["Exports pseudonymisés", "90 j", "manuel, mensuel"]])),
       "Le poids d'une personne est une donnée de santé au sens de l'article 9 : la base légale est le consentement explicite, "
       "case non pré-cochée et horodatée. Les mesures sont chiffrées en AES-256 dans la base : un vol de la base ne révèle rien. "
-      "Le registre recense sept traitements, et la procédure de tri est automatisée par un script quotidien, avec un mode "
+      "Le registre recense sept traitements, et la procédure de tri est automatisée par un script lancé à chaque démarrage, avec un mode "
       "simulation. Pour une mise en production réelle, il faudrait un hébergeur certifié HDS.")
 
 slide("E1", "C5", "API REST de mise à disposition des données", 75, cols(
@@ -505,12 +505,12 @@ slide("E3", "C9", "L'API du modèle et du coach", 90, cols(
       "famille est révoquée. Les entrées sont validées strictement, et la connexion ne permet pas de savoir si un e-mail existe.")
 
 slide("E3", "C9", "Tests de tous les points d'accès", 60, cols(
-    stats(("117", "tests automatisés"), ("87 %", "de couverture"), ("80 %", "seuil bloquant")),
+    stats(("118", "tests automatisés"), ("87 %", "de couverture"), ("80 %", "seuil bloquant")),
     ul("Authentification : consentement, rotation, réutilisation, jetons expirés ou forgés",
        "Droits : contrôle par objet (BOLA), clé partenaire, rôle admin",
        "Métier : bilan, journal, export, effacement, code-barres (cache, service en panne)",
        "Exécutés sur <strong>PostgreSQL</strong> en CI")),
-      "Tous les points d'accès sont testés : 117 tests, 87 % de couverture avec un seuil bloquant à 80 %. Pour chaque règle "
+      "Tous les points d'accès sont testés : 118 tests, 87 % de couverture avec un seuil bloquant à 80 %. Pour chaque règle "
       "d'accès, je teste le cas autorisé et le cas refusé, par exemple qu'un utilisateur ne peut pas supprimer le repas d'un autre.")
 
 slide("E3", "C10", "Intégration dans l'application", 60, cols(
@@ -577,7 +577,7 @@ slide("E3", "C13", "Chaîne MLOps", 90, flow(
       "s'arrête. Puis elle publie ce rapport d'évaluation en commentaire de la pull request.")
 
 slide("E3", "", "Bilan E3", 30, table(["Compétence", "Preuve"], [
-    ["C9 API du modèle", "JWT + rotation, OWASP, 117 tests"], ["C10 Intégration", "renouvellement automatique, interface complète"],
+    ["C9 API du modèle", "JWT + rotation, OWASP, 118 tests"], ["C10 Intégration", "renouvellement automatique, interface complète"],
     ["C11 Monitoring", "dérive, hors domaine, Grafana, bac à sable"], ["C12 Tests", "données, qualité, comportement, 80 % mini"],
     ["C13 MLOps", "données → entraînement → validation → rapport"]]),
       "En résumé : un modèle qui bat la science publiée, exposé de façon sécurisée, intégré, monitoré, testé et livré par une "

@@ -26,7 +26,7 @@ Trois messages à faire passer, les chiffres à connaître par cœur, la phrase 
 - **Messages** : 1) cinq modes d'extraction réels ; 2) un nettoyage traçable, règle par règle ; 3) une base conforme au
   RGPD, données de santé chiffrées.
 - **Chiffres** : 22 619 → 11 707 adultes NHANES ; 4,8 M produits Open Food Facts lus en SQL ; 30 222 aliments ;
-  343 incohérences d'Atwater ; 7 traitements au registre ; purge quotidienne.
+  343 incohérences d'Atwater ; 7 traitements au registre ; purge à chaque démarrage (service `init`).
 - **Transition** : « Ces données alimentent un coach qui parle : comment l'ai-je choisi et paramétré ? »
 
 ### E2 — Veille, benchmark, service d'IA (C6 → C8)
@@ -41,7 +41,7 @@ Trois messages à faire passer, les chiffres à connaître par cœur, la phrase 
 - **Messages** : 1) le modèle bat la science publiée sur des personnes jamais vues ; 2) chaque paramètre est justifié,
   les antécédents adaptent les conseils ; 3) une chaîne MLOps qui refuse de livrer un modèle moins bon.
 - **Chiffres** : MAE 2,68 contre 3,16 pour RFM (−15 %), R² 0,84 ; intervalle à 90 % couvert à 89 % ; + diabète = 0,008
-  point de gain ; dépense démo 2 890 → 2 630 ± 208 kcal ; 117 tests, 87 % de couverture.
+  point de gain ; dépense démo 2 890 → 2 630 ± 208 kcal ; 118 tests, 87 % de couverture.
 - **Transition** : « Ce modèle vit dans une application : de l'analyse du besoin à la livraison. »
 
 ### E4 — Application (C14 → C19)

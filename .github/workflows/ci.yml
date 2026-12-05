@@ -96,8 +96,8 @@ jobs:
           sed -i 's/^POSTGRES_PASSWORD=$/POSTGRES_PASSWORD=ci/; s/^GRAFANA_PASSWORD=$/GRAFANA_PASSWORD=ci/; s/^ALERT_WEBHOOK_TOKEN=$/ALERT_WEBHOOK_TOKEN=ci/; s/^DEMO_PASSWORD=$/DEMO_PASSWORD=ci/' .env
           docker compose config --quiet
           OLLAMA_RELAIS_IP=172.17.0.1 docker compose --profile ia config --quiet
-      - name: Script de lancement (shellcheck)
-        run: shellcheck scripts/start.sh
+      - name: Scripts de lancement, de sauvegarde et de restauration (shellcheck)
+        run: shellcheck scripts/*.sh
 
   lancement:
     name: Lancement complet par le script (start.sh)
@@ -115,6 +115,65 @@ jobs:
           test "$aliments" -gt 30000 && test "$demo" -eq 1
       - name: Second lancement (idempotent)
         run: bash scripts/start.sh --build --sans-ia
+      - name: Purge par init, sonde de /ready et une seule sauvegarde automatique
+        run: |
+          docker compose logs init | grep evenements_chat > /dev/null
+          docker compose ps --format '{{.Service}}' | grep -x blackbox > /dev/null
+          n=$(find sauvegardes -maxdepth 1 -name 'nutripredict-*.dump' | wc -l)
+          f=$(find sauvegardes -maxdepth 1 -name 'nutripredict-*.dump' | head -n 1)
+          echo "sauvegardes : $n ($f)"
+          test "$n" -eq 1
+          test "$(stat -c %a sauvegardes)" = 700 && test "$(stat -c %a "$f")" = 600
+          git check-ignore -q "$f"
+          # L'antécédent du profil de démo est chiffré : il ne doit pas apparaître en clair dans la sauvegarde.
+          c=$(docker compose exec -T db pg_restore -f - < "$f" | grep -c hypertension || true)
+          test "$c" -eq 0
+          for _ in $(seq 1 45); do
+            docker compose exec -T prometheus wget -qO- 'http://localhost:9090/api/v1/query?query=probe_success' | grep '"1"]' > /dev/null && exit 0
+            sleep 2
+          done
+          echo "la sonde de /ready ne répond pas 1"; exit 1
+      - name: Rotation des sauvegardes (30 jours)
+        run: |
+          touch -d '31 days ago' sauvegardes/nutripredict-20000101-000000.dump
+          touch -d '29 days ago' sauvegardes/nutripredict-20000102-000000.dump
+          bash scripts/sauvegarde.sh
+          test ! -e sauvegardes/nutripredict-20000101-000000.dump
+          test -e sauvegardes/nutripredict-20000102-000000.dump
+          rm sauvegardes/nutripredict-20000102-000000.dump
+      - name: Restauration de bout en bout (perte totale, archive corrompue, effacement RGPD réappliqué)
+        run: |
+          q() { echo "$1" | docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tA'; }
+          etat() { q "select (select count(*) from utilisateur)||'/'||(select count(*) from mesure)||'/'||(select count(*) from entree_journal)||'/'||(select count(*) from aliment)"; }
+          echo "::group::Perte totale"
+          bash scripts/sauvegarde.sh
+          avant=$(etat)
+          q "truncate utilisateur cascade"
+          bash scripts/restauration.sh --oui
+          echo "avant $avant, après $(etat)"
+          test "$(etat)" = "$avant"
+          curl -fsS http://127.0.0.1:8000/ready > /dev/null
+          ls sauvegardes/avant-restauration-*.dump
+          echo "::endgroup::"
+          echo "::group::Archive corrompue"
+          head -c 4000 "$(find sauvegardes -maxdepth 1 -name 'nutripredict-*.dump' | sort | tail -n 1)" > sauvegardes/corrompue.dump
+          if bash scripts/restauration.sh --oui sauvegardes/corrompue.dump; then exit 1; fi
+          test "$(etat)" = "$avant"
+          curl -fsS http://127.0.0.1:8000/ready > /dev/null
+          rm sauvegardes/corrompue.dump
+          echo "::endgroup::"
+          echo "::group::Effacement réappliqué"
+          mdp="ci-$(date +%s)-jetable"
+          inscrire() { curl -fsS -X POST http://127.0.0.1:8000/api/v1/auth/register -H 'Content-Type: application/json' -d "{\"email\":\"$1\",\"password\":\"$mdp\",\"health_consent\":true}" | python3 -c "import json,sys; print(json.load(sys.stdin)['access_token'])"; }
+          inscrire garde@ci.test > /dev/null
+          jeton=$(inscrire efface@ci.test)
+          bash scripts/sauvegarde.sh
+          curl -fsS -X DELETE http://127.0.0.1:8000/api/v1/me -H "Authorization: Bearer $jeton"
+          bash scripts/restauration.sh --oui
+          test "$(q "select count(*) from utilisateur where email = 'efface@ci.test'")" -eq 0
+          test "$(q "select count(*) from utilisateur where email in ('garde@ci.test', 'demo@nutripredict.local')")" -eq 2
+          test "$(q "select count(*) from jeton_renouvellement")" -eq 0
+          echo "::endgroup::"
       - name: Journaux en cas d'échec
         if: failure()
         run: docker compose logs --tail 50
