@@ -3,11 +3,11 @@
   <h1>NutriPredict</h1>
   <p>The nutrition coach that learns from your weigh-ins.</p>
   <p>
-    <a href="https://github.com/Rateur/nutri-predict/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Rateur/nutri-predict?style=flat-square&color=A3245A"></a>
+    <a href="https://github.com/Rateur/nutri-predict/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Rateur/nutri-predict?style=flat-square&color=2B7534"></a>
     <a href="https://github.com/Rateur/nutri-predict/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/Rateur/nutri-predict/ci.yml?branch=main&style=flat-square&label=CI"></a>
     <a href="https://github.com/Rateur/nutri-predict/actions/workflows/mlops.yml"><img alt="MLOps" src="https://img.shields.io/github/actions/workflow/status/Rateur/nutri-predict/mlops.yml?branch=main&style=flat-square&label=MLOps"></a>
     <img alt="Python 3.12" src="https://img.shields.io/badge/Python-3.12-3776AB?style=flat-square&logo=python&logoColor=white">
-    <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/github/license/Rateur/nutri-predict?style=flat-square&color=3E6B4E"></a>
+    <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/github/license/Rateur/nutri-predict?style=flat-square&color=0F2A15"></a>
   </p>
   <p><b>English</b> · <a href="README.fr.md">Français</a> · <a href="https://nutri-predict.rateur.fr">Website</a></p>
 </div>
@@ -116,7 +116,7 @@ Your weight, measurements and medical history are encrypted in the database. Wit
 
 ## Contributing
 
-NutriPredict is open source under the MIT license: fork it, learn from it, make it yours. Issues are welcome. Code lands on `dev` first, one branch per feature.
+NutriPredict is open source under the MIT license: fork it, learn from it, make it yours. Issues and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md), and [SECURITY.md](SECURITY.md) to report a vulnerability privately.
 
 ## License
 
