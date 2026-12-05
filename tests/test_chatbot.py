@@ -174,7 +174,18 @@ def test_invented_page_citations_are_removed(client, headers, monkeypatch):
         "role": "assistant", "content": "Deux portions de poisson par semaine. Source : [p. 10 du PNNS](https://x.fr)."}}]}))
     reply = client.post("/api/v1/chat", headers=headers, json={"message": "Combien de poisson par semaine ?"}).json()
     assert "p. 10" not in reply["answer"] and "non vérifiable" in reply["note"]
-    assert reply["sources"] and reply["modele"]                      # extraits fournis au modèle, modèle nommé
+    assert reply["tools"][0] == "search_guidelines" and reply["modele"]  # extraits fournis au modèle, modèle nommé
+    assert reply["sources"] == []                                     # aucune page citée : aucune source affichée
+
+
+def test_only_cited_pages_are_shown_as_sources(client, headers, monkeypatch):
+    # démo du 05/12 : « Quelle est ma dépense ? » affichait les pages 56 et 23, fournies au modèle mais non citées
+    index: BM25Index = app.state.knowledge
+    page = index.search("poisson par semaine", 1)[0]["page"]
+    _mock_llm(monkeypatch, lambda request: httpx.Response(200, json={"choices": [{"message": {
+        "role": "assistant", "content": f"Du poisson deux fois par semaine [p. {page}]."}}]}))
+    reply = client.post("/api/v1/chat", headers=headers, json={"message": "Combien de poisson par semaine ?"}).json()
+    assert [s["page"] for s in reply["sources"]] == [page]
 
 
 def test_bodyfat_tool_reads_the_profile(client, headers, monkeypatch):

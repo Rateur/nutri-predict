@@ -343,5 +343,9 @@ def answer(message: str, history: list[dict], ctx: ChatContext, client: httpx.Cl
                               prompt_tokens=tokens["prompt"], completion_tokens=tokens["completion"],
                               tools=",".join(ctx.tools_used)[:200], fallback=fallback, guardrail=guardrail))
     ctx.session.commit()
+    sources = list(ctx.sources.values())
+    if mode == "llm":  # seules les pages réellement citées sont affichées, pas tous les extraits fournis au modèle
+        cited = {int(m.group(1)) for m in CITATION.finditer(result["answer"])}
+        sources = [s for s in sources if s["page"] in cited]
     return {**result, "mode": mode, "modele": settings.llm_model if mode == "llm" else None, "tools": ctx.tools_used,
-            "sources": list(ctx.sources.values()), "disclaimer": DISCLAIMERS[mode].format(modele=settings.llm_model)}
+            "sources": sources, "disclaimer": DISCLAIMERS[mode].format(modele=settings.llm_model)}
