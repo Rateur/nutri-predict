@@ -30,3 +30,4 @@ tasks/
 # Outils locaux
 .claude/
 .playwright-mcp/
+presentation/*.html
