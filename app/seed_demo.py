@@ -6,7 +6,6 @@ Les repas sont composés d'aliments réels du référentiel Ciqual ; les pesées
 
 Lancement : python -m app.seed_demo   (mot de passe lu dans DEMO_PASSWORD, sinon généré et affiché)
 """
-import os
 import random
 import secrets
 from datetime import UTC, date, datetime, timedelta
@@ -14,6 +13,7 @@ from datetime import UTC, date, datetime, timedelta
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
+from app.config import get_settings
 from app.db import engine, init_db
 from app.models import Food, MealEntry, Measurement, Profile, User
 from app.science import EPSILON_KCAL_PER_KG_DAY, RHO_KCAL_PER_KG
@@ -84,11 +84,12 @@ def seed(session: Session, password: str, days: int = 56, today: date | None = N
 
 def main() -> None:
     init_db()
-    password = os.getenv("DEMO_PASSWORD") or secrets.token_urlsafe(12)
+    configured = get_settings().demo_password
+    password = configured or secrets.token_urlsafe(12)
     with Session(engine) as session:
         seed(session, password)
     print(f"Profil de démonstration fictif créé : {DEMO_EMAIL}")
-    if not os.getenv("DEMO_PASSWORD"):
+    if not configured:
         print(f"Mot de passe généré (à reporter dans .env sous DEMO_PASSWORD) : {password}")
 
 
