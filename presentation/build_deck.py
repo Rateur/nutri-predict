@@ -664,10 +664,10 @@ slide("E4", "C16", "Coordination agile", 90, cols(
        "Kanban Notion : Backlog → À faire → En cours → En revue → Fait / Abandonné",
        "Chaque carte : sprint, épreuve, compétences, branche, points",
        "Pilotage partagé en lecture avec le formateur"),
-    stats(("55", "cartes"), ("44", "faites"), ("2", "en revue"), ("6", "abandonnées, raison écrite")) +
+    stats(("55", "cartes"), ("46", "faites"), ("1", "en revue"), ("6", "abandonnées, raison écrite")) +
     ul("Abandons tracés : ancien RandomForest, MyFitnessPal, CALERIE, Streamlit, Gemini gratuit, Spaces Docker")),
       "Le projet est piloté en sprints d'une semaine avec un Kanban Notion. Chaque carte indique sa branche Git et les "
-      "compétences visées. Cinquante-cinq cartes, quarante-quatre faites, deux en revue, et six abandonnées : chaque abandon a sa raison "
+      "compétences visées. Cinquante-cinq cartes, quarante-six faites, une en revue, et six abandonnées : chaque abandon a sa raison "
       "écrite, par exemple Streamlit, qui montrait mal l'API et le front.")
 
 slide("E4", "C16", "Une branche par fonctionnalité", 60, cols(code(
@@ -685,7 +685,7 @@ slide("E4", "C16", "Une branche par fonctionnalité", 60, cols(code(
 *   Merge branch 'fix/derive-faux-positif' into dev
 *   Merge branch 'feature/monitoring' into dev
 *   Merge branch 'fix/off-hf-rate-limit' into dev
-*   … 26 branches fusionnées au total"""),
+*   … 27 branches fusionnées au total"""),
     ul("<code>main</code> toujours stable", "<code>dev</code> : intégration", "<code>feature/*</code>, <code>fix/*</code> : une carte, une branche",
        "Fusion avec commit de merge : l'historique garde chaque fonctionnalité", "Commits conventionnels en français")),
       "Côté Git : main reste toujours stable, dev sert à l'intégration, et chaque carte a sa branche feature ou fix, fusionnée "
