@@ -31,12 +31,16 @@ Registre tenu au titre de l'article 30 du RGPD. Responsable de traitement : port
 
 | Données | Règle | Traitement | Fréquence |
 |---|---|---|---|
-| Journal des prédictions | plus de 90 jours | **automatisé** : `python -m pipeline.purge` | quotidienne (tâche planifiée) |
-| Événements de chat | plus de 12 mois | **automatisé** : `python -m pipeline.purge` | quotidienne |
-| Jetons de renouvellement | expirés ou révoqués | **automatisé** : `python -m pipeline.purge` | quotidienne |
-| Comptes inactifs | 24 mois sans connexion | **automatisé** après un e-mail de prévenance à 23 mois (**manuel**, hors périmètre de la démo) | quotidienne |
+| Journal des prédictions | plus de 90 jours | **automatisé** : `python -m pipeline.purge` | à chaque démarrage de la pile (service `init`) et après chaque restauration |
+| Événements de chat | plus de 12 mois | **automatisé** : `python -m pipeline.purge` | à chaque démarrage de la pile (service `init`) et après chaque restauration |
+| Jetons de renouvellement | expirés ou révoqués ; tous supprimés après une restauration | **automatisé** : `python -m pipeline.purge` | à chaque démarrage de la pile (service `init`) et après chaque restauration |
+| Comptes inactifs | 24 mois sans connexion | **automatisé** après un e-mail de prévenance à 23 mois (**manuel**, hors périmètre de la démo) | à chaque démarrage de la pile (service `init`) |
 | Exports pseudonymisés `data/raw/app_*.parquet` | plus de 90 jours | **manuel** : suppression par l'équipe data | mensuelle |
 | Demande d'effacement | à réception | **automatisé** par l'utilisateur (`DELETE /api/v1/me`) | immédiate |
+
+La pile ne tourne que pendant les séances d'utilisation : purge et rotation s'exécutent au démarrage suivant, si bien
+qu'une donnée échue peut rester sur le disque jusqu'à ce démarrage. En production, le planificateur du serveur (cron)
+lancerait les mêmes commandes chaque jour.
 
 Le mode `--dry-run` de la purge compte les lignes concernées sans rien supprimer ; il est exécuté avant
 chaque mise en production d'une nouvelle règle.

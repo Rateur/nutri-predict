@@ -26,7 +26,7 @@ Trois messages à faire passer, les chiffres à connaître par cœur, la phrase 
 - **Messages** : 1) cinq modes d'extraction réels ; 2) un nettoyage traçable, règle par règle ; 3) une base conforme au
   RGPD, données de santé chiffrées.
 - **Chiffres** : 22 619 → 11 707 adultes NHANES ; 4,8 M produits Open Food Facts lus en SQL ; 30 222 aliments ;
-  343 incohérences d'Atwater ; 7 traitements au registre ; purge quotidienne.
+  343 incohérences d'Atwater ; 7 traitements au registre ; purge à chaque démarrage (service `init`).
 - **Transition** : « Ces données alimentent un coach qui parle : comment l'ai-je choisi et paramétré ? »
 
 ### E2 — Veille, benchmark, service d'IA (C6 → C8)

@@ -1,6 +1,7 @@
 """Procédure de tri RGPD (C4) : suppression automatique des données au-delà de leur durée de conservation.
 
-À exécuter chaque jour (tâche planifiée). Durées définies dans docs/rgpd/registre-des-traitements.md :
+Exécutée à chaque démarrage de la pile (service init de docker-compose.yml) et après chaque restauration
+(scripts/restauration.sh). Durées définies dans docs/rgpd/registre-des-traitements.md :
 - journal des prédictions (anonyme)       : 90 jours
 - métadonnées des échanges avec le chatbot : 12 mois
 - jetons de renouvellement expirés ou révoqués : dès expiration

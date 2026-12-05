@@ -251,14 +251,14 @@ slide("E1", "C4", "RGPD : des données de santé", 75, cols(
     ul("Poids et mesures = <strong>données de santé</strong> (art. 9)", "Base légale : <strong>consentement explicite</strong>, horodaté",
        "Chiffrement <strong>AES-256-GCM</strong> colonne par colonne, clé hors dépôt",
        "Mots de passe : scrypt, comparaison en temps constant", "Export et effacement en libre-service"),
-    table(["Données", "Durée", "Tri"], [["Journal des prédictions (anonyme)", "90 j", "auto, quotidien"],
-                                       ["Événements du chatbot", "12 mois", "auto, quotidien"],
-                                       ["Jetons expirés / révoqués", "dès expiration", "auto, quotidien"],
+    table(["Données", "Durée", "Tri"], [["Journal des prédictions (anonyme)", "90 j", "auto, à chaque démarrage"],
+                                       ["Événements du chatbot", "12 mois", "auto, à chaque démarrage"],
+                                       ["Jetons expirés / révoqués", "dès expiration", "auto, à chaque démarrage"],
                                        ["Comptes inactifs", "24 mois", "auto + prévenance"],
                                        ["Exports pseudonymisés", "90 j", "manuel, mensuel"]])),
       "Le poids d'une personne est une donnée de santé au sens de l'article 9 : la base légale est le consentement explicite, "
       "case non pré-cochée et horodatée. Les mesures sont chiffrées en AES-256 dans la base : un vol de la base ne révèle rien. "
-      "Le registre recense sept traitements, et la procédure de tri est automatisée par un script quotidien, avec un mode "
+      "Le registre recense sept traitements, et la procédure de tri est automatisée par un script lancé à chaque démarrage, avec un mode "
       "simulation. Pour une mise en production réelle, il faudrait un hébergeur certifié HDS.")
 
 slide("E1", "C5", "API REST de mise à disposition des données", 75, cols(
