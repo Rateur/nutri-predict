@@ -123,6 +123,10 @@ Index : `ix_aliment_name_search` (recherche d'aliment), `ix_journal_user_day` (j
 | Données de santé : transactions ACID, sauvegardes, rôles | oui | non pertinent |
 | Zéro installation pour la démo et la CI | — | oui |
 
+Sauvegardes : `scripts/sauvegarde.sh` (`pg_dump`, gardées 30 jours), restauration en une transaction par
+`scripts/restauration.sh`. Rôles : la démo n'en crée pas, l'API se connecte avec le compte propriétaire créé par
+l'image PostgreSQL (limite connue).
+
 Une base documentaire (MongoDB) a été écartée : les données sont fortement structurées et reliées
 (utilisateur → mesures → journal → aliments), et l'intégrité référentielle est une exigence RGPD
 (suppression en cascade).

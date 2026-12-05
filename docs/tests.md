@@ -1,6 +1,6 @@
 # Stratégie et plan de tests (C9, C12, C17, C18)
 
-**117 tests automatisés** (pytest), exécutés à chaque push par la CI sur **PostgreSQL 16**, et en local sur SQLite.
+**118 tests automatisés** (pytest), exécutés à chaque push par la CI sur **PostgreSQL 16**, et en local sur SQLite.
 Couverture de lignes : **87 %**, avec un seuil bloquant à **80 %** (`fail_under` dans `pyproject.toml`).
 
 ## Environnement de test
@@ -31,7 +31,7 @@ autrement : le script d'entraînement (exécuté et validé par la chaîne MLOps
 | **Modèle : qualité** | `test_model.py` (3) | MAE < RFM et < 3 points, R² > 0,75, couverture de l'intervalle à 90 % entre 85 et 95 %, fiche cohérente avec l'artefact | Sur le **test temporel 2017-2018**, jamais vu à l'entraînement |
 | **Modèle : comportement** | `test_model.py` (3) | Plus de tour de taille donne plus de masse grasse ; femme > homme à mesures égales ; sortie bornée avec intervalle | Tests directionnels (invariance et monotonie attendues par la physiologie) |
 | **Science** | `test_science.py` (15) | Équations de métabolisme, objectif avec planchers et adaptation aux antécédents, Hall contre 7 700, filtre de Kalman (précision, rétrécissement de l'intervalle, jours manquants) | Valeurs publiées ; trajectoires **simulées** par le modèle de Hall uniquement pour vérifier que le filtre retrouve une valeur connue |
-| **Base de données** | `test_database.py` (8) | Chiffrement au repos, hachage scrypt, unicité d'une pesée par jour, contraintes CHECK, import idempotent, purge RGPD, extraction SQL pseudonymisée | Base réelle (SQLite en local, PostgreSQL en CI), vidée avant et après chaque test |
+| **Base de données** | `test_database.py` (9) | Chiffrement au repos, hachage scrypt, unicité d'une pesée par jour, contraintes CHECK, import idempotent, purge RGPD, extraction SQL pseudonymisée, registre RGPD cohérent avec ce qui tourne (purge par `init`, rotation des sauvegardes) | Base réelle (SQLite en local, PostgreSQL en CI), vidée avant et après chaque test |
 | **API : authentification** | `test_api.py` (5) | Inscription (consentement, affectation de masse refusée), connexion uniforme et limitée, rotation et réutilisation des jetons, déconnexion, jetons expirés ou forgés | Client HTTP de test sur l'application complète |
 | **API : accès et droits** | `test_api.py` (5) + `test_monitoring.py` (1) | Contrôle par objet (BOLA), clé partenaire, rôle admin, pagination, webhook d'alertes | Un test par règle d'autorisation, cas autorisé **et** refusé |
 | **API : composants métier** | `test_api.py` (10) | Profil et antécédents chiffrés, pesées, journal, export, effacement, masse grasse, bilan, prévision, fiche du modèle, aliments (aliment de base d'abord, ponctuation et quantités ignorées), code-barres (cache, service en panne) | Scénarios complets ; services externes simulés |
@@ -48,7 +48,8 @@ autrement : le script d'entraînement (exécuté et validé par la chaîne MLOps
 | Qualité du code | ruff (style, imports, bugbear, sécurité bandit) | oui |
 | Tests + couverture ≥ 80 % | pytest, pytest-cov, PostgreSQL 16 | oui |
 | Règles d'alerte et configurations | promtool (syntaxe, et 4 cas rejoués par `promtool test rules`), amtool, `docker compose config`, shellcheck | oui |
-| Lancement complet sur une machine neuve | `scripts/start.sh --build --sans-ia`, deux fois (idempotent) | oui |
+| Lancement complet sur une machine neuve | `scripts/start.sh --build --sans-ia`, deux fois (idempotent), purge par `init`, sonde de `/ready` à 1 | oui |
+| Sauvegarde et restauration | une seule sauvegarde automatique, droits 700/600, antécédent absent en clair, rotation à 30 jours, perte totale, archive corrompue, effacement RGPD réappliqué | oui |
 | Image Docker construite et démarrée | buildx, `curl /ready` | oui |
 | Données → entraînement → validation | chaîne MLOps (`mlops.yml`) | oui (barrière : battre RFM) |
 
