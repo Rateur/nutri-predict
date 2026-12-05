@@ -69,6 +69,10 @@ if ($code -le 1) {
     # WSL s'arrête quelques secondes après la dernière commande wsl ouverte, et Docker avec lui : la fenêtre reste
     # ouverte, comme avec demo.ps1, et montre les requêtes en direct.
     Write-Host "`nLaissez cette fenêtre ouverte pendant l'utilisation (journal de l'API ci-dessous). Ctrl+C pour la fermer." -ForegroundColor Cyan
-    & wsl.exe @Wsl --cd $Racine -e docker compose logs -f --tail 0 api
+    # « logs -f » s'arrête avec l'API (restauration, redémarrage) : on s'y rebranche, sinon WSL et la pile s'arrêteraient.
+    while ($true) {
+        & wsl.exe @Wsl --cd $Racine -e docker compose logs -f --tail 0 api
+        Start-Sleep -Seconds 2
+    }
 }
 exit $code

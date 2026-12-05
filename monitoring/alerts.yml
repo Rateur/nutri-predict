@@ -13,8 +13,8 @@ groups:
 
       - alert: TauxErreursServeurEleve
         expr: |
-          sum(rate(http_requests_total{status="5xx"}[5m]))
-            / clamp_min(sum(rate(http_requests_total[5m])), 1e-9) > 0.05
+          sum(rate(http_requests_total{status="5xx", handler!="/ready"}[5m]))
+            / clamp_min(sum(rate(http_requests_total{handler!="/ready"}[5m])), 1e-9) > 0.05
         for: 5m
         labels: {severity: critical}
         annotations:
@@ -23,7 +23,7 @@ groups:
 
       - alert: LatenceP95Elevee
         expr: |
-          histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{handler!~"/api/v1/chat|/metrics"}[5m]))) > 0.5
+          histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{handler!~"/api/v1/chat|/metrics|/ready"}[5m]))) > 0.5
         for: 10m
         labels: {severity: warning}
         annotations:
@@ -43,6 +43,20 @@ groups:
         annotations:
           summary: "Open Food Facts répond en erreur"
           description: "Plus de 10 erreurs en 15 minutes sur la recherche par code-barres ; la recherche par nom reste disponible."
+
+  - name: infrastructure
+    rules:
+      - alert: ApiNonPrete
+        # « or up == 0 » : si la sonde elle-même ne répond plus, l'alerte part aussi au lieu de se taire.
+        # « and on() up == 1 » : API arrêtée, c'est ApiIndisponible qui part, une seule alerte.
+        expr: |
+          (probe_success{job="api-prete"} == 0 or up{job="api-prete"} == 0)
+            and on() up{job="nutripredict-api"} == 1
+        for: 2m
+        labels: {severity: critical}
+        annotations:
+          summary: "L'API répond mais n'est pas prête (base de données injoignable)"
+          description: "La sonde /ready échoue depuis 2 minutes alors que l'API répond à Prometheus : base arrêtée, saturée ou connexion refusée. Si la cible api-prete est DOWN dans Prometheus, c'est la sonde qui ne répond plus."
 
   - name: modele
     rules:

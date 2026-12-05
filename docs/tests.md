@@ -1,6 +1,6 @@
 # Stratégie et plan de tests (C9, C12, C17, C18)
 
-**115 tests automatisés** (pytest), exécutés à chaque push par la CI sur **PostgreSQL 16**, et en local sur SQLite.
+**117 tests automatisés** (pytest), exécutés à chaque push par la CI sur **PostgreSQL 16**, et en local sur SQLite.
 Couverture de lignes : **87 %**, avec un seuil bloquant à **80 %** (`fail_under` dans `pyproject.toml`).
 
 ## Environnement de test
@@ -37,8 +37,9 @@ autrement : le script d'entraînement (exécuté et validé par la chaîne MLOps
 | **API : composants métier** | `test_api.py` (10) | Profil et antécédents chiffrés, pesées, journal, export, effacement, masse grasse, bilan, prévision, fiche du modèle, aliments (aliment de base d'abord, ponctuation et quantités ignorées), code-barres (cache, service en panne) | Scénarios complets ; services externes simulés |
 | **Chatbot** | `test_chatbot.py` (29) | BM25, garde-fous (6 cas + antécédent de trouble alimentaire), mode de secours, boucle d'appels d'outils, aucune identité envoyée, repli sur erreur 402, garde-fou de sortie, validation des entrées, pages inventées retirées, seules les pages citées affichées, outil de masse grasse lu dans le profil, au plus 5 appels d'outils par tour, citations groupées vérifiées, Ollama joint depuis Docker compté comme modèle local | LLM simulé, contenu des requêtes inspecté |
 | **Clients externes** | `test_clients.py` (8) | Validation des codes-barres, normalisation Open Food Facts, erreurs HTTP, profil de démonstration | `httpx.MockTransport` |
-| **Monitoring** | `test_monitoring.py` (8) | Score de dérive bas puis haut, hors domaine, webhook, règles et tableau de bord cohérents avec les métriques, **non-régression des deux incidents du 05/12** | Métriques lues dans le registre Prometheus |
+| **Monitoring** | `test_monitoring.py` (9) | Score de dérive bas puis haut, hors domaine, webhook, règles et tableau de bord cohérents avec les métriques, chaque job cité par une règle existe, **non-régression des deux incidents du 05/12** | Métriques lues dans le registre Prometheus |
 | **Veille** | `test_veille.py` (2) | Lecture RSS et Atom, filtrage par thème et date, flux en panne | Flux fixes |
+| **Scripts de lancement** | `test_scripts.py` (1) | La fenêtre de `start.ps1` se rebranche sur le journal de l'API quand celle-ci redémarre (sinon WSL et la pile s'arrêtent) | Lecture du script |
 
 ## Dans la CI
 
@@ -46,7 +47,8 @@ autrement : le script d'entraînement (exécuté et validé par la chaîne MLOps
 |---|---|---|
 | Qualité du code | ruff (style, imports, bugbear, sécurité bandit) | oui |
 | Tests + couverture ≥ 80 % | pytest, pytest-cov, PostgreSQL 16 | oui |
-| Règles d'alerte et configurations | promtool, amtool, `docker compose config` | oui |
+| Règles d'alerte et configurations | promtool (syntaxe, et 4 cas rejoués par `promtool test rules`), amtool, `docker compose config`, shellcheck | oui |
+| Lancement complet sur une machine neuve | `scripts/start.sh --build --sans-ia`, deux fois (idempotent) | oui |
 | Image Docker construite et démarrée | buildx, `curl /ready` | oui |
 | Données → entraînement → validation | chaîne MLOps (`mlops.yml`) | oui (barrière : battre RFM) |
 

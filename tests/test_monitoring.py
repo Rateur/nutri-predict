@@ -15,6 +15,7 @@ from app.main import app
 from app.monitoring import DriftMonitor
 
 ROOT = Path(__file__).resolve().parents[1]
+
 DASHBOARD = ROOT / "monitoring" / "grafana" / "dashboards" / "nutripredict.json"
 REFERENCE = BodyFatModel.load().card["reference"]
 
@@ -91,6 +92,14 @@ def test_alert_rules_and_dashboard_only_use_existing_metrics():
     used = {_base(m) for m in re.findall(r"nutripredict_\w+", rules + dashboard)}
     assert used <= declared, f"métriques inconnues : {used - declared}"
     assert {"nutripredict_input_drift_score", "nutripredict_llm_errors_total"} <= used
+
+
+def test_alert_jobs_exist_in_prometheus_config():
+    """Une règle qui cite un job absent de prometheus.yml ne partirait jamais."""
+    rules = (ROOT / "monitoring" / "alerts.yml").read_text(encoding="utf-8")
+    jobs = set(re.findall(r"job_name: ([\w-]+)", (ROOT / "monitoring" / "prometheus.yml").read_text(encoding="utf-8")))
+    cited = set(re.findall(r'job="([\w-]+)"', rules))
+    assert {"nutripredict-api", "api-prete"} <= cited <= jobs, f"jobs inconnus : {cited - jobs}"
 
 
 def test_dashboard_panels_are_described():

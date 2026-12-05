@@ -95,6 +95,13 @@ services:
       - "127.0.0.1:9093:9093"
     restart: unless-stopped
 
+  blackbox:
+    # Sonde boîte noire : interroge /ready (API + base) comme un client, sans identifiant ni accès à la base.
+    # Pas de port publié : Prometheus la lit sur le réseau interne (blackbox:9115). Configuration intégrée (http_2xx).
+    image: prom/blackbox-exporter:v0.29.1
+    user: "65534:65534"   # l'image n'a pas d'utilisateur : nobody plutôt que root
+    restart: unless-stopped
+
   grafana:
     image: grafana/grafana:11.4.0
     environment:
