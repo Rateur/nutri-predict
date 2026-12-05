@@ -41,7 +41,7 @@ Trois messages à faire passer, les chiffres à connaître par cœur, la phrase 
 - **Messages** : 1) le modèle bat la science publiée sur des personnes jamais vues ; 2) chaque paramètre est justifié,
   les antécédents adaptent les conseils ; 3) une chaîne MLOps qui refuse de livrer un modèle moins bon.
 - **Chiffres** : MAE 2,68 contre 3,16 pour RFM (−15 %), R² 0,84 ; intervalle à 90 % couvert à 89 % ; + diabète = 0,008
-  point de gain ; dépense démo 2 890 → 2 630 ± 208 kcal ; 114 tests, 89 % de couverture.
+  point de gain ; dépense démo 2 890 → 2 630 ± 208 kcal ; 115 tests, 87 % de couverture.
 - **Transition** : « Ce modèle vit dans une application : de l'analyse du besoin à la livraison. »
 
 ### E4 — Application (C14 → C19)

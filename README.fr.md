@@ -96,6 +96,7 @@ Plus gros n'est pas mieux : Qwen 3.6 sautait les outils et a même inventé un o
 
 ## Versions
 
+- **[2.2](https://github.com/Rateur/nutri-predict/releases/tag/v2.2.0)** : une commande lance tout (`start.ps1`, `start.sh`) ; tout tourne dans Docker sauf le modèle de langage, qui reste sur la machine pour utiliser sa carte graphique.
 - **[2.1](https://github.com/Rateur/nutri-predict/releases/tag/v2.1.0)** : l'identité verte, [le site](https://nutri-predict.rateur.fr), ce README en deux langues, et chaque page d'une citation groupée vérifiée.
 - **[2.0](https://github.com/Rateur/nutri-predict/releases/tag/v2.0.0)** : refait sur des données mesurées : le modèle de masse grasse, le filtre de Kalman, la prévision de Hall, les antécédents médicaux, le coach avec ses outils et ses garde-fous, la supervision et la CI/CD.
 - **[1.0](https://github.com/Rateur/nutri-predict/releases/tag/v1.0.0)** (octobre 2026) : la première version, sur des données simulées. Conservée pour l'historique.
@@ -120,7 +121,7 @@ Le travail est suivi carte par carte sur le [Kanban du projet](https://github.co
 
 Un pipeline transforme des données ouvertes (NHANES, Ciqual, Open Food Facts, Santé publique France) en jeux propres, chaque règle de rejet comptée. Le modèle est entraîné avec scikit-learn et suivi dans MLflow ; il n'est livré que s'il bat la formule publiée. Un seul service FastAPI sert le modèle, les calculs, le chatbot et une interface HTML/CSS/JS de moins de 100 Ko ; tout, sauf le modèle de langage, tourne dans Docker Compose. Prometheus, Alertmanager et Grafana surveillent l'ensemble.
 
-- **114 tests**, 89 % de couverture, exécutés sur PostgreSQL en CI.
+- **115 tests**, 87 % de couverture, exécutés sur PostgreSQL en CI.
 - **CI/CD** : lint, tests, règles d'alerte vérifiées, image construite et démarrée ; une chaîne MLOps qui réentraîne et valide le modèle ; un tag publie l'image et la version.
 - **Sécurité** : jetons de 15 minutes avec rotation, contrôle d'accès par objet, données de santé chiffrées en AES-256-GCM, CSP stricte, image non root, Top 10 OWASP API et LLM.
 - **Supervision** : la chaîne d'alerte est testée de bout en bout dans Docker. Elle a révélé deux vrais incidents, chacun [documenté](docs/incidents) avec son correctif et son test de non-régression.
