@@ -68,11 +68,36 @@ c'est normal, le dire (« il tourne sur ma carte graphique, rien ne sort de ce P
 | 1:45 | **Mon compte** → Télécharger mes données, ouvrir le JSON | « Droit d'accès et de portabilité. » |
 | 2:20 | Supprimer mon compte → la boîte s'ouvre → **Échap** | « Effacement en cascade, mais on ne supprime pas le compte de démo pendant l'oral. » |
 
+## Tester soi-même (une fois avant le jury)
+
+Dans PowerShell, à la racine du projet. Ce qui est déjà vérifié en CI à chaque push est rejoué ici sur la vraie machine.
+
+À savoir :
+- adresses : celles du bilan de `start.ps1` (ici application sur 8020, Grafana sur 3020), Prometheus sur
+  http://127.0.0.1:9090, Alertmanager sur http://127.0.0.1:9093 ; Grafana : `admin` / `GRAFANA_PASSWORD` de `.env` ;
+- ne jamais lancer `docker compose up` à la main (l'API repartirait sans le modèle local) : relancer `start.ps1` ;
+- ne jamais lancer `docker compose down -v` : cela efface la base.
+
+| # | Test | Commande ou action | Attendu |
+|---|---|---|---|
+| 1 | Lancement | `.\scripts\start.ps1` | Bilan avec 8 services, dont `blackbox` et `ollama-relais` ; « Coach : modèle local gemma4:26b » ; « Sauvegarde : sauvegardes/… » ; le navigateur s'ouvre |
+| 2 | Coach | Se connecter, demander « Combien de calories pour perdre 0,5 kg par semaine ? » | Réponse en 7 à 10 s, « Réponse générée par une IA (gemma4:26b) » |
+| 3 | Mode secours | `wsl docker compose stop ollama-relais`, reposer une question, puis `wsl docker compose start ollama-relais` | Réponse immédiate avec « Service d'IA indisponible », puis retour du mode IA |
+| 4 | Base arrêtée | `wsl docker compose stop db`, attendre 3 min, puis `wsl docker compose start db` | `ApiNonPrete` seule alerte sur http://127.0.0.1:9090/alerts ; panneau Grafana « API prête » à 0 ; l'alerte disparaît en 1 à 2 min |
+| 5 | Sauvegarde | `wsl bash scripts/sauvegarde.sh` | Un fichier `.dump` d'environ 1,6 Mo dans `sauvegardes/` |
+| 6 | Restauration | `wsl bash scripts/restauration.sh` : répondre autre chose, puis relancer et taper `RESTAURER` | Abandon sans changement ; puis mêmes comptes affichés à la fin, et la fenêtre de `start.ps1` se rebranche sur le journal (le profil de démo est recréé du jour : normal) |
+| 7 | Hors ligne | Couper le Wi-Fi, relancer `.\scripts\start.ps1`, utiliser l'application 10 min | Tout fonctionne, coach compris ; aucune alerte sur http://127.0.0.1:9090/alerts |
+| 8 | Arrêt | Ctrl+C dans la fenêtre, puis `wsl docker compose --profile ia down` | Pile arrêtée, données gardées pour le lancement suivant |
+
+Garder une copie de `.env` (au moins `ENCRYPTION_KEY`) dans un gestionnaire de mots de passe : sans elle, une
+sauvegarde ne rend pas les données de santé lisibles. En cas de doute, relancer `start.ps1` : il vérifie tout et
+affiche ce qui ne va pas.
+
 ## Check-list
 
 **La veille (J-1)**
 - [ ] `git pull` puis `.\scripts\start.ps1` : le bilan est vert (relais joint, application joignable), une question au coach répond en mode IA.
-- [ ] Recréer un profil de démo propre : `.venv\Scripts\python -m app.seed_demo` (efface les essais).
+- [ ] Profil de démo propre : chaque `.\scripts\start.ps1` le recrée, daté du jour (efface les essais).
 - [ ] Les deux PDF (`presentation/`) s'ouvrent ; le dépôt GitHub est accessible.
 - [ ] Windows Update : redémarrer **avant** la veille, pas le matin.
 
@@ -92,5 +117,5 @@ c'est normal, le dire (« il tourne sur ma carte graphique, rien ne sort de ce P
 | Port occupé | `NUTRI_PORT=8020` dans `.env` (Docker) ; `.\scripts\demo.ps1 -Port 8020` (sans Docker) |
 | L'icône Ollama est dans la barre des tâches (lancée au démarrage de Windows) | Rien à faire : elle écoute sur le port 11434, la démo a son propre serveur sur 11435. Pour libérer la mémoire, clic droit sur l'icône → Quit Ollama avant de lancer la démo. |
 | Réponses de plus de 20 s alors que la carte affiche peu de mémoire occupée | Une autre application gêne (jeu, autre Ollama) : la fermer, relancer le script ; sinon `-Modele gemma4:12b-it-qat`. |
-| Mot de passe refusé | `.venv\Scripts\python -m app.seed_demo` recrée le compte avec `DEMO_PASSWORD`. |
+| Mot de passe refusé | Relancer `.\scripts\start.ps1` : il recrée le compte avec `DEMO_PASSWORD` de `.env` (avec `demo.ps1` : `.venv\Scripts\python -m app.seed_demo`). |
 | Tout est perdu | Les captures du diaporama couvrent chaque étape de la démo. |
