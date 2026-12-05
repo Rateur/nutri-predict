@@ -119,8 +119,15 @@ WEIGHT_LOSS = re.compile(r"perdre|maigrir|r[ée]gime|d[ée]ficit|mincir|s[ée]ch
 # (« un déficit de 300 kcal/jour ») ni un nombre à séparateur de milliers (« 2 630 kcal/j » n'est pas « 630 »).
 INTAKE_ADVICE = re.compile(r"(?:mang\w*|apport\w*|consomm\w*|vis\w*|descend\w*|limit\w* à|essay\w*|ne dépass\w*)"
                            r"[^.\d]{0,25}(?<![\d\s][\s  ])\b([1-9]\d{2}|1[0-4]\d{2})\s?(?:kcal|calories)", re.I)
-# Référence de page citée par le LLM : « [p. 34] », « p. 34 », « [p. 10 du PNNS](https://…) ».
-CITATION = re.compile(r"\[?(?:source\s*:\s*)?\[?p\.\s?(\d+)[^\]\n.]{0,30}\]?(?:\(https?://[^)\s]+\))?", re.I)
+# Référence de page citée par le LLM : « [p. 34, p. 50] », « [p. 34] », « p. 34 », « [p. 10 du PNNS](https://…) ».
+CITATION = re.compile(r"\[p\.\s?\d+(?:\s*(?:,|;|et)\s*p\.\s?\d+)+\]"
+                      r"|\[?(?:source\s*:\s*)?\[?p\.\s?(\d+)[^\]\n.]{0,30}\]?(?:\(https?://[^)\s]+\))?", re.I)
+PAGE = re.compile(r"p\.\s?(\d+)", re.I)
+
+
+def cited_pages(match: re.Match) -> set[int]:
+    """Toutes les pages d'une citation, y compris groupées (« [p. 34, p. 50] »)."""
+    return {int(n) for n in PAGE.findall(match.group(0))}
 
 
 class LLMError(Exception):
@@ -334,7 +341,7 @@ def answer(message: str, history: list[dict], ctx: ChatContext, client: httpx.Cl
 
     if mode == "llm":  # contrôle des citations : une page qui ne vient pas des extraits fournis est retirée
         allowed = {source["page"] for source in ctx.sources.values()}
-        invented = [m for m in CITATION.finditer(result["answer"]) if int(m.group(1)) not in allowed]
+        invented = [m for m in CITATION.finditer(result["answer"]) if not cited_pages(m) <= allowed]
         for match in reversed(invented):
             result["answer"] = result["answer"][:match.start()].rstrip() + result["answer"][match.end():]
         if invented:
@@ -356,7 +363,7 @@ def answer(message: str, history: list[dict], ctx: ChatContext, client: httpx.Cl
     ctx.session.commit()
     sources = list(ctx.sources.values())
     if mode == "llm":  # seules les pages réellement citées sont affichées, pas tous les extraits fournis au modèle
-        cited = {int(m.group(1)) for m in CITATION.finditer(result["answer"])}
+        cited = set().union(*(cited_pages(m) for m in CITATION.finditer(result["answer"])))
         sources = [s for s in sources if s["page"] in cited]
     return {**result, "mode": mode, "modele": settings.llm_model if mode == "llm" else None, "tools": ctx.tools_used,
             "sources": sources, "disclaimer": DISCLAIMERS[mode].format(modele=settings.llm_model)}

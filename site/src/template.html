@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="$lang">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>$title</title>
+  <meta name="description" content="$description">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+  <link rel="canonical" href="$canonical">
+  <link rel="alternate" hreflang="fr" href="https://nutri-predict.rateur.fr/">
+  <link rel="alternate" hreflang="en" href="https://nutri-predict.rateur.fr/en/">
+  <link rel="icon" href="${root}favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="${root}assets/img/icon-180.png">
+  <meta name="theme-color" content="#0F2A15">
+  <meta property="og:title" content="NutriPredict">
+  <meta property="og:description" content="$description">
+  <meta property="og:image" content="https://nutri-predict.rateur.fr/assets/img/og.png">
+  <meta property="og:url" content="$canonical">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preload" href="${root}assets/fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="${root}assets/style.css">
+  <script src="${root}assets/main.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">$skip</a>
+
+  <header class="hero" id="top">
+    <a class="wordmark" href="$home"><img src="${root}assets/img/logo-horizontal.svg" alt="NutriPredict" width="206" height="30"></a>
+    <nav class="nav" aria-label="$nav_label">
+      <a href="#methode">$nav_method</a>
+      <a href="#modele">$nav_model</a>
+      <a href="#coach">$nav_coach</a>
+      <a href="#installer">$nav_install</a>
+      <a class="lang" href="$other_href" hreflang="$other_lang" lang="$other_lang">$other_name</a>
+    </nav>
+    <div class="hero-talk">
+      <p class="hero-lede">$hero_lede</p>
+      <a class="button" href="#installer">$hero_cta</a>
+    </div>
+    <h1 class="hero-title"><span class="line"><span>$h1_a</span></span><span class="line"><span>$h1_b</span></span></h1>
+    <figure class="hero-picture">
+      <div class="figure-block"><strong>2&#8239;630</strong><span>$hero_figure</span></div>
+      <img src="${root}assets/img/chou.webp" alt="$hero_alt" width="1200" height="978">
+    </figure>
+  </header>
+
+  <main id="main">
+    <section class="method" id="methode" aria-labelledby="methode-title">
+      <div class="method-head" data-reveal>
+        <h2 id="methode-title">$method_title</h2>
+        <p>$method_text</p>
+      </div>
+      $diagram
+      <div class="method-steps" data-reveal>$steps</div>
+    </section>
+
+    <section class="calc" aria-labelledby="calc-title">
+      <div class="calc-text" data-reveal>
+        <h2 id="calc-title">$calc_title</h2>
+        <p>$calc_text</p>
+        <p class="note">$calc_private</p>
+      </div>
+      <form class="calc-form" id="calc" data-ui data-reveal>
+        <fieldset class="sex">
+          <legend>$calc_sex</legend>
+          <label><input type="radio" name="sex" value="F" checked> $calc_f</label>
+          <label><input type="radio" name="sex" value="M"> $calc_m</label>
+        </fieldset>
+        <label>$calc_age <input type="number" name="age" value="34" min="18" max="90" inputmode="numeric"></label>
+        <label>$calc_height <input type="number" name="height" value="168" min="130" max="210" inputmode="numeric"></label>
+        <label>$calc_weight <input type="number" name="weight" value="72" min="35" max="250" step="0.1" inputmode="decimal"></label>
+        <label>$calc_activity
+          <select name="activity">
+            <option value="1.4">$calc_a1</option>
+            <option value="1.6" selected>$calc_a2</option>
+            <option value="1.8">$calc_a3</option>
+            <option value="2.0">$calc_a4</option>
+          </select>
+        </label>
+        <output class="calc-result" for="calc" aria-live="polite" data-template-formula="$calc_formula" data-template-range="$calc_range">
+          <span class="calc-figure">2&#8239;290</span>
+          <span class="calc-line">$calc_noscript</span>
+        </output>
+      </form>
+    </section>
+
+    <section class="model" id="modele" aria-labelledby="modele-title">
+      <figure class="model-plate" data-reveal>
+        $scatter
+        <figcaption>$scatter_caption</figcaption>
+      </figure>
+      <div class="model-text" data-reveal>
+        <div class="tabs" role="tablist" aria-label="$tabs_label">$tabs</div>
+        <div>
+          <h2 id="modele-title">$model_title</h2>
+          <p>$model_text</p>
+          <p class="model-mae" aria-live="polite"><strong data-mae>2,68</strong> $model_mae</p>
+        </div>
+        <div class="model-actions">
+          <a class="cell cell-ink" href="$model_report">$model_action_a</a>
+          <a class="cell" href="https://github.com/Rateur/nutri-predict/blob/main/ml/train_bodyfat.py">$model_action_b</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="coach" id="coach" aria-labelledby="coach-title">
+      <h2 id="coach-title" data-reveal>$coach_title</h2>
+      $rows
+    </section>
+
+    <section class="proof" aria-labelledby="proof-title">
+      <h2 id="proof-title" data-reveal><span>$proof_a</span> <span class="indent">$proof_b</span></h2>
+      <div class="table-wrap" data-reveal>$table</div>
+    </section>
+
+    <section class="about" aria-labelledby="about-title">
+      <ul class="about-facts" data-reveal>$facts</ul>
+      <div class="about-text" data-reveal>
+        <h2 id="about-title">$about_title</h2>
+        <p class="statement"><img class="portrait" src="${root}assets/img/portrait.webp" alt="$portrait_alt" width="320" height="320">$about_a</p>
+        <p class="soft">$about_b</p>
+      </div>
+    </section>
+
+    <section class="install" id="installer" aria-labelledby="install-title">
+      <div class="strip" aria-hidden="true">
+        <img src="${root}assets/img/haricot.webp" alt="" width="1200" height="1112" loading="lazy">
+        <img src="${root}assets/img/navets.webp" alt="" width="1200" height="860" loading="lazy">
+        <img src="${root}assets/img/carottes.webp" alt="" width="1200" height="771" loading="lazy">
+      </div>
+      <div class="band">
+        <div class="band-text" data-reveal>
+          <h2 id="install-title">$install_title</h2>
+          <p class="band-statement">$install_statement</p>
+          <p>$install_text</p>
+          <pre><code>$install_code</code></pre>
+        </div>
+        <img class="band-portrait" src="${root}assets/img/portrait.webp" alt="" width="150" height="150" loading="lazy">
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-cols">$footer_cols</div>
+    <div class="footer-mark"><img src="${root}assets/img/logo-horizontal-dark.svg" alt="NutriPredict" width="411" height="60" loading="lazy"></div>
+    <p class="legal">$legal</p>
+  </footer>
+</body>
+</html>
