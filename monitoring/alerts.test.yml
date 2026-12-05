@@ -1,0 +1,69 @@
+# Tests unitaires des règles d'alerte : promtool test rules monitoring/alerts.test.yml (exécuté par la CI).
+rule_files:
+  - alerts.yml
+
+evaluation_interval: 1m
+
+tests:
+  # Base arrêtée : l'API répond, la sonde /ready échoue. Alerte après 2 min, pas avant.
+  - interval: 1m
+    input_series:
+      - series: 'probe_success{job="api-prete", instance="http://api:8000/ready"}'
+        values: '1 0x5'
+      - series: 'up{job="api-prete", instance="http://api:8000/ready"}'
+        values: '1x5'
+      - series: 'up{job="nutripredict-api", instance="api:8000"}'
+        values: '1x5'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: ApiNonPrete
+        exp_alerts: []
+      - eval_time: 4m
+        alertname: ApiNonPrete
+        exp_alerts:
+          - exp_labels: {severity: critical, job: api-prete, instance: "http://api:8000/ready"}
+            exp_annotations:
+              summary: "L'API répond mais n'est pas prête (base de données injoignable)"
+              description: "La sonde /ready échoue depuis 2 minutes alors que l'API répond à Prometheus : base arrêtée, saturée ou connexion refusée. Si la cible api-prete est DOWN dans Prometheus, c'est la sonde qui ne répond plus."
+
+  # API arrêtée : c'est ApiIndisponible qui part, pas une deuxième alerte sur le même incident.
+  - interval: 1m
+    input_series:
+      - series: 'probe_success{job="api-prete", instance="http://api:8000/ready"}'
+        values: '1 0x5'
+      - series: 'up{job="api-prete", instance="http://api:8000/ready"}'
+        values: '1x5'
+      - series: 'up{job="nutripredict-api", instance="api:8000"}'
+        values: '1 0x5'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: ApiNonPrete
+        exp_alerts: []
+
+  # Sonde arrêtée : l'alerte part aussi au lieu de se taire.
+  - interval: 1m
+    input_series:
+      - series: 'probe_success{job="api-prete", instance="http://api:8000/ready"}'
+        values: '1 _x5'
+      - series: 'up{job="api-prete", instance="http://api:8000/ready"}'
+        values: '1 0x5'
+      - series: 'up{job="nutripredict-api", instance="api:8000"}'
+        values: '1x5'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: ApiNonPrete
+        exp_alerts:
+          - exp_labels: {severity: critical, job: api-prete, instance: "http://api:8000/ready"}
+            exp_annotations:
+              summary: "L'API répond mais n'est pas prête (base de données injoignable)"
+              description: "La sonde /ready échoue depuis 2 minutes alors que l'API répond à Prometheus : base arrêtée, saturée ou connexion refusée. Si la cible api-prete est DOWN dans Prometheus, c'est la sonde qui ne répond plus."
+
+  # Seule la sonde reçoit des 5xx : le taux d'erreurs des utilisateurs ne doit pas doubler ApiNonPrete.
+  - interval: 1m
+    input_series:
+      - series: 'http_requests_total{handler="/ready", method="GET", status="5xx"}'
+        values: '0+1x20'
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: TauxErreursServeurEleve
+        exp_alerts: []

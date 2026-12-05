@@ -31,8 +31,9 @@ services:
 
   init:
     <<: *app
-    # Import des aliments (idempotent) puis profil de démonstration recalé sur la date du jour, à chaque lancement.
-    command: ["sh", "-c", "python -m pipeline.import_db && python -m app.seed_demo"]
+    # Import des aliments (idempotent), purge RGPD (durées du registre), puis profil de démonstration recalé sur la date
+    # du jour, à chaque lancement.
+    command: ["sh", "-c", "python -m pipeline.import_db && python -m pipeline.purge && python -m app.seed_demo"]
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-nutripredict}
       ENVIRONMENT: production
@@ -93,6 +94,13 @@ services:
         target: /etc/alertmanager/webhook_token
     ports:
       - "127.0.0.1:9093:9093"
+    restart: unless-stopped
+
+  blackbox:
+    # Sonde boîte noire : interroge /ready (API + base) comme un client, sans identifiant ni accès à la base.
+    # Pas de port publié : Prometheus la lit sur le réseau interne (blackbox:9115). Configuration intégrée (http_2xx).
+    image: prom/blackbox-exporter:v0.29.1
+    user: "65534:65534"   # l'image n'a pas d'utilisateur : nobody plutôt que root
     restart: unless-stopped
 
   grafana:

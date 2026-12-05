@@ -57,7 +57,7 @@ Les questions hors nutrition reçoivent un refus poli. Les troubles alimentaires
 bash scripts/start.sh      # Linux, macOS, WSL
 ```
 
-Le script vérifie Docker et crée `.env` avec des secrets aléatoires au premier lancement. Il démarre ensuite PostgreSQL, importe les 30 222 aliments et le profil de démonstration, puis lance l'application, Prometheus, Alertmanager et Grafana depuis l'[image publiée](https://github.com/Rateur/nutri-predict/releases). Enfin, il vérifie que tout répond et affiche les adresses. Sous Windows, il ouvre aussi le navigateur et garde une fenêtre qui montre les requêtes de l'application en direct. Tout écoute uniquement sur `127.0.0.1`, et la base n'est pas publiée du tout.
+Le script vérifie Docker et crée `.env` avec des secrets aléatoires au premier lancement. Il démarre ensuite PostgreSQL, importe les 30 222 aliments et le profil de démonstration, puis lance l'application, Prometheus, Alertmanager, une sonde blackbox et Grafana depuis l'[image publiée](https://github.com/Rateur/nutri-predict/releases). Enfin, il vérifie que tout répond et affiche les adresses. Sous Windows, il ouvre aussi le navigateur et garde une fenêtre qui montre les requêtes de l'application en direct. Tout écoute uniquement sur `127.0.0.1`, et la base n'est pas publiée du tout.
 
 Le modèle de langage reste hors de Docker, sur la machine elle-même. Le script Windows démarre [Ollama](https://ollama.com) avec Gemma 4 26B sur la carte graphique, et un petit relais permet à l'application de le joindre. Dans un conteneur, Ollama serait limité par la mémoire de la machine virtuelle WSL ; sur la machine, il profite du GPU et de toute la RAM.
 
@@ -68,6 +68,20 @@ Options utiles :
 
 > [!TIP]
 > Si Docker tourne dans WSL avec le pare-feu UFW actif, le script affiche les deux règles étroites à ajouter une fois : l'une laisse le navigateur joindre l'application, l'autre laisse l'application joindre le relais. Ports `8000` ou `3000` déjà pris ? Réglez `NUTRI_PORT` et `GRAFANA_PORT` dans `.env`.
+
+### Sauvegarder et restaurer
+
+À chaque lancement, le script sauvegarde la base dans `sauvegardes/` : au plus une fois par jour, gardée 30 jours, jamais commitée. À la main, depuis le dossier du projet (sous Windows, précédez de `wsl`) :
+
+```bash
+bash scripts/sauvegarde.sh
+bash scripts/restauration.sh      # la plus récente ; demande de taper RESTAURER
+```
+
+La restauration se fait en une seule transaction, après une copie de sécurité. Les comptes effacés depuis la sauvegarde le sont de nouveau.
+
+> [!IMPORTANT]
+> Gardez une copie de `.env` (au moins `ENCRYPTION_KEY`, `POSTGRES_PASSWORD` et `DEMO_PASSWORD`) dans un gestionnaire de mots de passe : sans `ENCRYPTION_KEY`, une sauvegarde rend tailles, poids et antécédents illisibles, et c'est voulu. Une copie hors de la machine se fait sur un support chiffré. Pour transmettre le projet, utilisez `git archive`, jamais un zip du dossier, qui contiendrait `.env` et `sauvegardes/`.
 
 ### Sans Docker
 
@@ -121,7 +135,7 @@ Le travail est suivi carte par carte sur le [Kanban du projet](https://github.co
 
 Un pipeline transforme des données ouvertes (NHANES, Ciqual, Open Food Facts, Santé publique France) en jeux propres, chaque règle de rejet comptée. Le modèle est entraîné avec scikit-learn et suivi dans MLflow ; il n'est livré que s'il bat la formule publiée. Un seul service FastAPI sert le modèle, les calculs, le chatbot et une interface HTML/CSS/JS de moins de 100 Ko ; tout, sauf le modèle de langage, tourne dans Docker Compose. Prometheus, Alertmanager et Grafana surveillent l'ensemble.
 
-- **115 tests**, 87 % de couverture, exécutés sur PostgreSQL en CI.
+- **118 tests**, 87 % de couverture, exécutés sur PostgreSQL en CI.
 - **CI/CD** : lint, tests, règles d'alerte vérifiées, image construite et démarrée ; une chaîne MLOps qui réentraîne et valide le modèle ; un tag publie l'image et la version.
 - **Sécurité** : jetons de 15 minutes avec rotation, contrôle d'accès par objet, données de santé chiffrées en AES-256-GCM, CSP stricte, image non root, Top 10 OWASP API et LLM.
 - **Supervision** : la chaîne d'alerte est testée de bout en bout dans Docker. Elle a révélé deux vrais incidents, chacun [documenté](docs/incidents) avec son correctif et son test de non-régression.

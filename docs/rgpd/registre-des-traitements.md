@@ -24,19 +24,36 @@ Registre tenu au titre de l'article 30 du RGPD. Responsable de traitement : port
 |---|---|
 | Accès et portabilité | `GET /api/v1/me/export` : toutes les données du compte en JSON |
 | Rectification | Modification du profil et des mesures dans l'application |
-| Effacement | `DELETE /api/v1/me` : suppression en cascade (profil, mesures, journal, jetons) ; événements de chat anonymisés |
+| Effacement | `DELETE /api/v1/me` : suppression en cascade (profil, mesures, journal, jetons) ; événements de chat anonymisés ; le compte effacé subsiste au plus 30 jours dans les sauvegardes, qui ne sont jamais consultées, et toute restauration réapplique les effacements (`scripts/restauration.sh`). Limite : un effacement fait entre la dernière sauvegarde et une perte totale de la base ne peut pas être réappliqué ; en production, les effacements seraient journalisés hors de la base |
 | Retrait du consentement | Équivaut à l'effacement des données de santé (traitement 2 impossible sans consentement) |
 
 ## Procédure de tri
 
 | Données | Règle | Traitement | Fréquence |
 |---|---|---|---|
-| Journal des prédictions | plus de 90 jours | **automatisé** : `python -m pipeline.purge` | quotidienne (tâche planifiée) |
-| Événements de chat | plus de 12 mois | **automatisé** : `python -m pipeline.purge` | quotidienne |
-| Jetons de renouvellement | expirés ou révoqués | **automatisé** : `python -m pipeline.purge` | quotidienne |
-| Comptes inactifs | 24 mois sans connexion | **automatisé** après un e-mail de prévenance à 23 mois (**manuel**, hors périmètre de la démo) | quotidienne |
+| Journal des prédictions | plus de 90 jours | **automatisé** : `python -m pipeline.purge` | à chaque démarrage de la pile (service `init`) et après chaque restauration |
+| Événements de chat | plus de 12 mois | **automatisé** : `python -m pipeline.purge` | à chaque démarrage de la pile (service `init`) et après chaque restauration |
+| Jetons de renouvellement | expirés ou révoqués ; tous supprimés après une restauration | **automatisé** : `python -m pipeline.purge` | à chaque démarrage de la pile (service `init`) et après chaque restauration |
+| Comptes inactifs | 24 mois sans connexion | **automatisé** après un e-mail de prévenance à 23 mois (**manuel**, hors périmètre de la démo) | à chaque démarrage de la pile (service `init`) |
 | Exports pseudonymisés `data/raw/app_*.parquet` | plus de 90 jours | **manuel** : suppression par l'équipe data | mensuelle |
 | Demande d'effacement | à réception | **automatisé** par l'utilisateur (`DELETE /api/v1/me`) | immédiate |
+| Sauvegardes `sauvegardes/*.dump` | plus de 30 jours | **automatisé** : `scripts/sauvegarde.sh` (rotation après chaque sauvegarde relue) | à chaque sauvegarde : au plus une par jour au lancement, plus les sauvegardes manuelles |
+
+La pile ne tourne que pendant les séances d'utilisation : purge et rotation s'exécutent au démarrage suivant, si bien
+qu'une donnée échue peut rester sur le disque jusqu'à ce démarrage. En production, le planificateur du serveur (cron)
+lancerait les mêmes commandes chaque jour.
 
 Le mode `--dry-run` de la purge compte les lignes concernées sans rien supprimer ; il est exécuté avant
 chaque mise en production d'une nouvelle règle.
+
+## Sauvegardes (mesure de sécurité, art. 32.1.c)
+
+Une sauvegarde n'est pas un traitement de plus : c'est une mesure de sécurité du traitement 2.
+- **Contenu** : toute la base, au format `pg_dump -Fc`. Mesures, taille, objectif et antécédents restent chiffrés en
+  AES-256-GCM ; l'e-mail et le journal alimentaire sont en clair, comme dans la base.
+- **Clé** : `ENCRYPTION_KEY` n'est jamais rangée dans `sauvegardes/` ; sans elle, une sauvegarde ne rend pas les données
+  de santé lisibles.
+- **Emplacement** : dossier `sauvegardes/` du projet, sur le disque de la machine, ignoré par Git et par Docker ; accès
+  limité au compte de l'utilisateur.
+- **Durée** : 30 jours, rotation automatique (procédure de tri ci-dessus).
+- **Copie hors de la machine** : seulement sur un support chiffré.

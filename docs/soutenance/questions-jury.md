@@ -24,111 +24,118 @@ Réponses courtes (30 secondes), suivies de la preuve à montrer. Règle d'or : 
    consentement explicite horodaté, purge automatique, export et effacement en libre-service.
 9. **Le RGPD s'applique-t-il vraiment ?** Oui : poids et mesures d'une personne = données de santé (art. 9). Base légale :
    consentement explicite. En production réelle, il faudrait un hébergeur certifié HDS.
+10. **Vos sauvegardes ?** `pg_dump` à chaque lancement (au plus une par jour), relue avant d'être gardée, 30 jours de
+    rotation inscrits au registre ; restauration en une seule transaction, testée en CI (perte totale, archive
+    corrompue). Les mesures restent chiffrées dans la sauvegarde, et la clé n'est jamais rangée avec elle.
+11. **Un compte effacé revient-il après une restauration ?** Non : le script compare les comptes présents avant la
+    restauration (empreintes, jamais d'e-mail en clair) et efface de nouveau ceux qui avaient disparu, puis supprime
+    toutes les sessions. Limite écrite au registre : un effacement fait entre la dernière sauvegarde et une perte totale.
 
 ## IA et service (E2, E3)
 
-10. **Pourquoi un gradient boosting ?** Données tabulaires de taille moyenne : il a battu la régression linéaire en
+12. **Pourquoi un gradient boosting ?** Données tabulaires de taille moyenne : il a battu la régression linéaire en
     validation croisée (MAE 2,60 contre 2,72) sans réglage excessif. Un réseau de neurones n'apporte rien ici.
-11. **Comment savez-vous que le modèle est bon ?** Il est comparé à une formule publiée (RFM 2018) sur des personnes de
+13. **Comment savez-vous que le modèle est bon ?** Il est comparé à une formule publiée (RFM 2018) sur des personnes de
     2017-2018 jamais vues : 2,68 points d'erreur contre 3,16, soit 15 % de moins. Et il est meilleur dans chaque sous-groupe.
-12. **Pourquoi un découpage temporel ?** Pour simuler l'arrivée de nouvelles personnes après l'entraînement ; c'est plus
+14. **Pourquoi un découpage temporel ?** Pour simuler l'arrivée de nouvelles personnes après l'entraînement ; c'est plus
     exigeant qu'un découpage aléatoire.
-13. **Que veut dire votre intervalle à 90 % ?** Calculé par conformal split sur les erreurs hors pli : il contient la vraie
+15. **Que veut dire votre intervalle à 90 % ?** Calculé par conformal split sur les erreurs hors pli : il contient la vraie
     valeur dans 89 % des cas du test. On affiche toujours une fourchette, jamais un chiffre seul.
-14. **Le modèle est-il équitable ?** On mesure l'erreur par sexe, âge, IMC et origine. L'origine n'est **pas** une variable
+16. **Le modèle est-il équitable ?** On mesure l'erreur par sexe, âge, IMC et origine. L'origine n'est **pas** une variable
     du modèle, elle ne sert qu'à vérifier l'équité. Le modèle bat RFM partout.
-15. **Quelle variable compte le plus ?** Le sexe puis le tour de taille (importance par permutation), cohérent avec la
+17. **Quelle variable compte le plus ?** Le sexe puis le tour de taille (importance par permutation), cohérent avec la
     physiologie.
-16. **À quoi sert le filtre de Kalman ?** À corriger la formule de dépense avec les pesées réelles. Il gère le bruit (eau,
+18. **À quoi sert le filtre de Kalman ?** À corriger la formule de dépense avec les pesées réelles. Il gère le bruit (eau,
     digestion) et les jours manquants, et donne un intervalle de confiance. Sur le profil de démonstration : 2 890 kcal
     prédits par la formule, 2 630 ± 208 kcal mesurés.
-17. **Vous avez simulé des données pour le Kalman ?** Seulement dans les **tests**, pour vérifier qu'il retrouve une dépense
+19. **Vous avez simulé des données pour le Kalman ?** Seulement dans les **tests**, pour vérifier qu'il retrouve une dépense
     connue d'avance. Aucun modèle n'est entraîné sur des données simulées. Le profil de démonstration est fictif par
     respect du RGPD, et c'est écrit.
-18. **Pourquoi le modèle de Hall plutôt que 7 700 kcal par kg ?** La règle des 7 700 suppose une perte linéaire sans fin ;
+20. **Pourquoi le modèle de Hall plutôt que 7 700 kcal par kg ?** La règle des 7 700 suppose une perte linéaire sans fin ;
     le corps s'adapte. Hall linéarisé : la perte ralentit, ce qui donne des attentes réalistes et moins d'abandon.
-19. **Pourquoi un modèle local pour la démo, et Mistral pour une version hébergée ?** Même code, deux configurations.
+21. **Pourquoi un modèle local pour la démo, et Mistral pour une version hébergée ?** Même code, deux configurations.
     En démo, sur mon PC (RTX 4070) : pas de réseau ni de crédits, et aucune donnée de santé ne quitte la machine. Sur
     un serveur sans GPU, Mistral Small : meilleur en français au benchmark de 5 services, société et hébergement
     européens, impact publié. Gemini gratuit est exclu par ses propres CGU.
-20. **Pourquoi Gemma 4 26B ?** Banc d'essai de 7 modèles dans le vrai chatbot, sur les 8 questions de la démo : 8/8 bons
+22. **Pourquoi Gemma 4 26B ?** Banc d'essai de 7 modèles dans le vrai chatbot, sur les 8 questions de la démo : 8/8 bons
     outils, 8/8 chiffres exacts, aucune page inventée, environ 12 s par réponse. C'est un mélange d'experts : 26 milliards
     de paramètres mais 3,8 actifs par jeton, donc il tient le débordement en mémoire vive. Plus gros n'est pas mieux :
     Qwen 3.6 35B sautait les outils et a inventé un objectif calorique.
-21. **Et si le modèle tombe ou rame pendant la démo ?** Mode de secours automatique : mêmes outils, mêmes chiffres, sans
+23. **Et si le modèle tombe ou rame pendant la démo ?** Mode de secours automatique : mêmes outils, mêmes chiffres, sans
     LLM. L'alerte `ChatbotEnModeSecours` prévient l'équipe. Plan B : `gemma4:12b-it-qat`, même score.
-22. **Votre banc d'essai a-t-il servi à quelque chose ?** Oui, il a trouvé trois défauts de **mon** code, corrigés avec un
+24. **Votre banc d'essai a-t-il servi à quelque chose ?** Oui, il a trouvé trois défauts de **mon** code, corrigés avec un
     test chacun : l'outil de masse grasse redemandait des mesures déjà dans le profil, la recherche ne trouvait pas
     « riz blanc cuit » à cause d'une virgule, et rien ne limitait les appels d'outils par tour (41 recherches en 75 s).
-23. **Comment empêchez-vous le chatbot d'halluciner ?** Il ne produit aucun chiffre lui-même : bilan, aliments, masse grasse
+25. **Comment empêchez-vous le chatbot d'halluciner ?** Il ne produit aucun chiffre lui-même : bilan, aliments, masse grasse
     et prévision viennent d'outils testés. Les extraits officiels sont fournis avant l'appel, et une page citée qui n'y
     figure pas est retirée de la réponse et comptée dans une métrique.
-24. **Injection de prompt ?** Outils en lecture seule, liés au compte côté serveur, résultats présentés comme des données,
+26. **Injection de prompt ?** Outils en lecture seule, liés au compte côté serveur, résultats présentés comme des données,
     4 tours et 5 appels par tour au maximum, garde-fous déterministes avant et après le LLM.
-25. **Que voit le modèle de l'utilisateur ?** La question et des chiffres, jamais le nom ni l'e-mail. En local, rien ne
+27. **Que voit le modèle de l'utilisateur ?** La question et des chiffres, jamais le nom ni l'e-mail. En local, rien ne
     sort du PC ; en version hébergée, Mistral (UE) reçoit ces données pseudonymisées. Le texte n'est pas stocké.
-26. **Pourquoi BM25 et pas des embeddings ?** 102 passages : BM25 répond en moins d'une milliseconde, sans modèle à
+28. **Pourquoi BM25 et pas des embeddings ?** 102 passages : BM25 répond en moins d'une milliseconde, sans modèle à
     héberger, et on sait pourquoi un passage remonte.
 
 ## Application et industrialisation (E3, E4)
 
-27. **Comment fonctionne l'authentification ?** JWT d'accès de 15 minutes et jeton de renouvellement de 7 jours, avec
+29. **Comment fonctionne l'authentification ?** JWT d'accès de 15 minutes et jeton de renouvellement de 7 jours, avec
     rotation à chaque usage ; la réutilisation d'un jeton déjà échangé révoque toute la famille.
-28. **Quelles protections OWASP ?** Contrôle par objet (aucun identifiant d'utilisateur dans les routes), validation stricte
+30. **Quelles protections OWASP ?** Contrôle par objet (aucun identifiant d'utilisateur dans les routes), validation stricte
     (champs inconnus refusés), limitation de débit, réponse identique pour e-mail inconnu ou mauvais mot de passe, CSP
     stricte, en-têtes de sécurité, codes-barres validés avant tout appel externe.
-29. **Comment testez-vous ?** 115 tests, 87 % de couverture, seuil bloquant à 80 %, exécutés sur PostgreSQL en CI.
-30. **Que fait votre CI ?** Lint, tests sur PostgreSQL, couverture, vérification des règles d'alerte, construction et
+31. **Comment testez-vous ?** 118 tests, 87 % de couverture, seuil bloquant à 80 %, exécutés sur PostgreSQL en CI.
+32. **Que fait votre CI ?** Lint, tests sur PostgreSQL, couverture, vérification des règles d'alerte, construction et
     démarrage de l'image.
-31. **Et la chaîne MLOps ?** Tests des données, entraînement suivi par MLflow, validation (le modèle doit battre RFM sinon
+33. **Et la chaîne MLOps ?** Tests des données, entraînement suivi par MLflow, validation (le modèle doit battre RFM sinon
     rien n'est livré), rapport d'évaluation posté sur la pull request.
-32. **Comment livrez-vous ?** Sur un tag de version : la CI est rejouée, l'image est publiée sur GHCR, puis la release est
+34. **Comment livrez-vous ?** Sur un tag de version : la CI est rejouée, l'image est publiée sur GHCR, puis la release est
     créée avec la fiche du modèle.
-33. **Pourquoi pas de React ?** Pas d'étape de build, page légère, CSP stricte sans exception : c'est aussi un choix
+35. **Pourquoi pas de React ?** Pas d'étape de build, page légère, CSP stricte sans exception : c'est aussi un choix
     d'éco-conception.
-34. **Accessibilité ?** Critères RGAA dans chaque user story : libellés, focus visible, navigation clavier, graphiques
+36. **Accessibilité ?** Critères RGAA dans chaque user story : libellés, focus visible, navigation clavier, graphiques
     décrits, contrastes ≥ 6,5:1, mouvement réduit respecté.
-35. **Comment avez-vous travaillé en agile seul ?** Sprints d'une semaine, Kanban (Notion, repris sur GitHub Projects), une branche par carte, revue
+37. **Comment avez-vous travaillé en agile seul ?** Sprints d'une semaine, Kanban (Notion, repris sur GitHub Projects), une branche par carte, revue
     et rétrospective chaque vendredi ; les pistes abandonnées sont tracées avec leur raison.
 
 ## Monitoring et incident (E5)
 
-36. **Quelles métriques suivez-vous ?** Disponibilité, erreurs 5xx, latence p95, échecs de connexion, latence du modèle,
-    dérive des entrées, part hors domaine, repli du chatbot, erreurs et jetons LLM. 11 règles d'alerte, seuils justifiés.
-37. **Comment calculez-vous la dérive ?** Écart entre la moyenne des 200 dernières entrées et la moyenne d'entraînement,
+38. **Quelles métriques suivez-vous ?** Disponibilité, erreurs 5xx, latence p95, échecs de connexion, latence du modèle,
+    dérive des entrées, part hors domaine, repli du chatbot, erreurs et jetons LLM, et la disponibilité réelle par une
+    sonde boîte noire de `/ready` (API + base). 12 règles d'alerte, seuils justifiés et testés par `promtool test rules`.
+39. **Comment calculez-vous la dérive ?** Écart entre la moyenne des 200 dernières entrées et la moyenne d'entraînement,
     en écarts-types. Au-delà de 0,5 (effet « moyen » de Cohen) pendant 30 minutes : alerte.
-38. **Vos alertes fonctionnent-elles vraiment ?** Prometheus → Alertmanager → webhook de l'application protégé par jeton
+40. **Vos alertes fonctionnent-elles vraiment ?** Prometheus → Alertmanager → webhook de l'application protégé par jeton
     → journal JSON, compteur et liste pour l'administrateur. Testé de bout en bout dans Docker : je simule une panne du
     LLM, l'alerte arrive au webhook en 30 s. Et ce test a d'abord **échoué** : c'est mon second incident.
-39. **Pourquoi l'alerte ne partait-elle pas ?** Les 8 erreurs sont arrivées entre deux collectes de Prometheus : la série
+41. **Pourquoi l'alerte ne partait-elle pas ?** Les 8 erreurs sont arrivées entre deux collectes de Prometheus : la série
     du compteur est née directement à 8, et `increase()` ne voyait aucune hausse. Correctif : créer les séries à 0 au
     démarrage, borner les raisons d'erreur (4 valeurs au lieu du nom de l'exception) et alerter sur la somme. Leçon :
     une alerte se teste en la voyant partir.
-40. **Racontez votre incident.** Le monitoring a montré une dérive (scores jusqu'à 1,05) alors qu'un seul utilisateur
+42. **Racontez votre incident.** Le monitoring a montré une dérive (scores jusqu'à 1,05) alors qu'un seul utilisateur
     rechargeait son bilan : chaque affichage comptait comme une prédiction. Reproduit par un test (40 lignes au lieu
     d'une), corrigé (un profil compte une fois par jour), fusionné depuis une branche `fix/`, documenté.
-41. **Quand réentraîner ?** Dérive persistante plus de 24 h, plus de 20 % d'entrées hors domaine, ou nouvelle vague NHANES.
+43. **Quand réentraîner ?** Dérive persistante plus de 24 h, plus de 20 % d'entrées hors domaine, ou nouvelle vague NHANES.
     Export pseudonymisé pour analyser la population, puis chaîne MLOps.
 
 ## Paramètres et antécédents
 
-42. **Votre modèle prend-il assez de paramètres en compte ?** Oui, et chacun est justifié : sexe, âge, poids, taille, tour
+44. **Votre modèle prend-il assez de paramètres en compte ?** Oui, et chacun est justifié : sexe, âge, poids, taille, tour
     de taille pour la masse grasse ; poids quotidien, apports et activité pour la dépense ; objectif, poids visé et
     antécédents pour les recommandations. *Montrer `docs/parametres-pris-en-compte.md`.*
-43. **Et les antécédents médicaux ?** Ils sont dans le profil, facultatifs et chiffrés. Ils **adaptent les
+45. **Et les antécédents médicaux ?** Ils sont dans le profil, facultatifs et chiffrés. Ils **adaptent les
     recommandations** : aucun déficit en cas d'antécédent de trouble alimentaire ou de grossesse, déficit plafonné à
     300 kcal pour le diabète, une maladie rénale ou cardiaque.
-44. **Pourquoi ne pas les mettre dans le modèle ?** Je l'ai testé : ajouter le diabète réduit l'erreur de 0,008 point,
+46. **Pourquoi ne pas les mettre dans le modèle ?** Je l'ai testé : ajouter le diabète réduit l'erreur de 0,008 point,
     rien. Règle fixée avant l'expérience : 0,05 point minimum. On ne collecte pas une donnée de santé sans gain (RGPD,
     minimisation). Et l'effet réel d'une thyroïde ou d'un traitement sur la dépense est **mesuré** par le filtre de Kalman.
 
 ## Questions pièges
 
-45. **Votre projet de la session précédente était-il faux ?** Oui : la cible était calculée par une formule, le modèle la
+47. **Votre projet de la session précédente était-il faux ?** Oui : la cible était calculée par une formule, le modèle la
     réapprenait. Je l'ai reconnu, abandonné, et reconstruit sur des données mesurées avec une référence à battre.
-46. **Est-ce un dispositif médical ?** Non : bien-être, sans diagnostic ni traitement. Le coach oriente vers un
+48. **Est-ce un dispositif médical ?** Non : bien-être, sans diagnostic ni traitement. Le coach oriente vers un
     professionnel dans les situations sensibles. C'est un système à risque limité au sens de l'AI Act (transparence).
-47. **Qu'est-ce qui n'est pas fini ?** Valider le modèle sur une population française, essayer le filtre de Kalman sur de
+49. **Qu'est-ce qui n'est pas fini ?** Valider le modèle sur une population française, essayer le filtre de Kalman sur de
     vrais suivis de 6 à 8 semaines, et déployer en hébergement HDS. C'est écrit dans l'avis de la PoC.
-48. **Combien ça coûte ?** 0 € d'infrastructure en développement, environ 5 € de crédits LLM pour la démonstration,
+50. **Combien ça coûte ?** 0 € d'infrastructure en développement, environ 5 € de crédits LLM pour la démonstration,
     environ 5 € par mois d'hébergement européen.

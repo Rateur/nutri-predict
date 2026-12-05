@@ -57,7 +57,7 @@ Questions outside nutrition get a polite no. Eating disorders, pregnancy, minors
 bash scripts/start.sh      # Linux, macOS, WSL
 ```
 
-The script checks Docker and creates `.env` with random secrets on the first run. It then starts PostgreSQL, imports the 30,222 foods and the demo profile, and runs the app, Prometheus, Alertmanager and Grafana from the [published image](https://github.com/Rateur/nutri-predict/releases). Finally, it checks that everything answers and prints the addresses. On Windows it also opens the browser and keeps a window showing the app's requests live. Everything listens on `127.0.0.1` only, and the database isn't published at all.
+The script checks Docker and creates `.env` with random secrets on the first run. It then starts PostgreSQL, imports the 30,222 foods and the demo profile, and runs the app, Prometheus, Alertmanager, a blackbox probe and Grafana from the [published image](https://github.com/Rateur/nutri-predict/releases). Finally, it checks that everything answers and prints the addresses. On Windows it also opens the browser and keeps a window showing the app's requests live. Everything listens on `127.0.0.1` only, and the database isn't published at all.
 
 The language model stays outside Docker, on the machine itself. The Windows script starts [Ollama](https://ollama.com) with Gemma 4 26B on the graphics card, and a small relay lets the app reach it. In a container, Ollama would be capped by the memory of the WSL virtual machine; on the machine, it uses the GPU and all the RAM.
 
@@ -68,6 +68,20 @@ Useful options:
 
 > [!TIP]
 > If Docker runs inside WSL with the UFW firewall on, the script prints the two narrow rules to add once: one lets the browser reach the app, the other lets the app reach the relay. Ports `8000` and `3000` taken? Set `NUTRI_PORT` and `GRAFANA_PORT` in `.env`.
+
+### Back up and restore
+
+Each launch backs up the database into `sauvegardes/`: at most once a day, kept 30 days, never committed. By hand, from the project folder (on Windows, prefix with `wsl`):
+
+```bash
+bash scripts/sauvegarde.sh
+bash scripts/restauration.sh      # the latest one; asks you to type RESTAURER
+```
+
+A restore runs in a single transaction, after a safety copy. Accounts deleted since the backup are deleted again.
+
+> [!IMPORTANT]
+> Keep a copy of `.env` (at least `ENCRYPTION_KEY`, `POSTGRES_PASSWORD` and `DEMO_PASSWORD`) in a password manager: without `ENCRYPTION_KEY`, a backup leaves heights, weights and medical history unreadable, by design. A copy off the machine goes on an encrypted drive. To hand the project over, use `git archive`, never a zip of the folder, which would include `.env` and `sauvegardes/`.
 
 ### Without Docker
 
@@ -121,7 +135,7 @@ The work is tracked card by card on the [project board](https://github.com/users
 
 A data pipeline turns open data (NHANES, Ciqual, Open Food Facts, Santé publique France) into clean datasets, with every rejection rule counted. The model is trained with scikit-learn and tracked in MLflow; it only ships if it beats the published formula. One FastAPI service runs the model, the calculations, the chatbot and a plain HTML/CSS/JS interface under 100 KB; everything but the language model runs in Docker Compose. Prometheus, Alertmanager and Grafana watch it all.
 
-- **115 tests**, 87% coverage, run on PostgreSQL in CI.
+- **118 tests**, 87% coverage, run on PostgreSQL in CI.
 - **CI/CD**: lint, tests, alert rules checked, image built and started; an MLOps pipeline that retrains and validates the model; a tag publishes the image and the release.
 - **Security**: 15-minute tokens with rotation, per-object access control, health data encrypted with AES-256-GCM, strict CSP, non-root image, OWASP API and LLM Top 10.
 - **Monitoring**: the alert chain is tested end to end in Docker. It found two real incidents, each [documented](docs/incidents) with its fix and regression test.

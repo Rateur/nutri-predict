@@ -39,15 +39,16 @@ def row(pid, title, y):
 PANELS = [
     row(1, "Application", 0),
     panel(2, "Requêtes par seconde", "Trafic HTTP par famille de code de statut.",
-          [('sum by (status) (rate(http_requests_total{handler!="/metrics"}[1m]))', "{{status}}")], 0, 1, unit="reqps"),
+          [('sum by (status) (rate(http_requests_total{handler!~"/metrics|/ready"}[1m]))', "{{status}}")], 0, 1, unit="reqps"),
     panel(3, "Taux d'erreurs serveur", "Part des réponses 5xx sur 5 min. Alerte au-delà de 5 %.",
-          [('sum(rate(http_requests_total{status="5xx"}[5m])) / clamp_min(sum(rate(http_requests_total[5m])), 1e-9)',
+          [('sum(rate(http_requests_total{status="5xx", handler!="/ready"}[5m])) '
+            '/ clamp_min(sum(rate(http_requests_total{handler!="/ready"}[5m])), 1e-9)',
             "erreurs 5xx")], 12, 1, w=6, kind="stat", unit="percentunit", threshold=0.05),
     panel(4, "Échecs de connexion (5 min)", "Alerte au-delà de 30 : force brute possible.",
           [("increase(nutripredict_login_failures_total[5m])", "échecs")], 18, 1, w=6, kind="stat", threshold=30),
     panel(5, "Latence p95 par route", "95e centile du temps de réponse. Alerte au-delà de 500 ms hors chatbot.",
           [("histogram_quantile(0.95, sum by (le, handler) "
-            '(rate(http_request_duration_seconds_bucket{handler!="/metrics"}[5m])))', "{{handler}}")],
+            '(rate(http_request_duration_seconds_bucket{handler!~"/metrics|/ready"}[5m])))', "{{handler}}")],
           0, 9, w=24, unit="s", threshold=0.5),
     row(6, "Modèle de masse grasse", 17),
     panel(7, "Prédictions par minute", "Nombre d'estimations de masse grasse servies.",
@@ -74,6 +75,10 @@ PANELS = [
     panel(16, "Alertes reçues", "Alertes transmises par Alertmanager au webhook de l'application.",
           [("sum by (alertname, status) (increase(nutripredict_alerts_received_total[6h]))", "{{alertname}} ({{status}})")],
           0, 43, w=24, h=6),
+    row(17, "Infrastructure", 49),
+    panel(18, "API prête (sonde /ready)", "Sonde boîte noire toutes les 60 s : 1 si l'API répond et joint sa base, 0 sinon. "
+          "Alerte ApiNonPrete à 0 pendant 2 min, API vivante.",
+          [('probe_success{job="api-prete"}', "prête (1) ou non (0)")], 0, 50, w=24, h=6),
 ]
 
 DASHBOARD = {"uid": "nutripredict", "title": "NutriPredict — supervision", "tags": ["nutripredict"], "timezone": "browser",

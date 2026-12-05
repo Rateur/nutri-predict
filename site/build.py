@@ -100,7 +100,7 @@ FR = {
               ("Données", "Aliments", "Ciqual 2025 (ANSES) et Open Food Facts", "30 222 aliments, par nom ou code-barres"),
               ("Coach", "Modèle de langage", "7 modèles, 8 questions, une RTX 4070",
                "Gemma 4 26B : 8 bons outils sur 8, 8 chiffres exacts sur 8"),
-              ("Qualité", "Tests", "Intégration continue sur PostgreSQL", "115 tests, 87 % du code couvert"),
+              ("Qualité", "Tests", "Intégration continue sur PostgreSQL", "118 tests, 87 % du code couvert"),
               ("Qualité", "Supervision", "Panne simulée dans Docker", "Alerte reçue en 30 secondes ; deux incidents corrigés")],
     "about_title": "Pourquoi ce projet",
     "about_a": "Je suis Valentin Périès. J'ai construit NutriPredict pour mon titre de développeur en intelligence "
@@ -199,7 +199,7 @@ EN = {
               ("Data", "Foods", "Ciqual 2025 (ANSES) and Open Food Facts", "30,222 foods, by name or barcode"),
               ("Coach", "Language model", "7 models, 8 questions, one RTX 4070",
                "Gemma 4 26B: right tool 8 times out of 8, exact numbers 8 out of 8"),
-              ("Quality", "Tests", "Continuous integration on PostgreSQL", "115 tests, 87% of the code covered"),
+              ("Quality", "Tests", "Continuous integration on PostgreSQL", "118 tests, 87% of the code covered"),
               ("Quality", "Monitoring", "A simulated outage in Docker", "Alert received in 30 seconds; two incidents fixed")],
     "about_title": "Why this project",
     "about_a": "I'm Valentin Périès. I built NutriPredict for my AI developer certification, then rebuilt it from "
