@@ -27,7 +27,7 @@ th { text-align: left; background: #1F2A24; color: #F3F5F2; font-weight: 600; pa
 td { padding: 8px 14px; border-top: 1px solid #E3E8E4; vertical-align: top; }
 table.dense { font-size: 16px; }
 table.dense td { padding: 6px 12px; }
-.callout { background: #FBF3D9; border-left: 5px solid #F1D58A; padding: 12px 18px; border-radius: 0 8px 8px 0; font-size: 18px;
+.callout { background: #FBF3D9; border: 1px solid #E7CF86; padding: 12px 18px; border-radius: 8px; font-size: 18px;
            margin: 12px 0 0; }
 .flow { display: flex; align-items: stretch; gap: 10px; margin-bottom: 22px; }
 .step { flex: 1; background: #FFFFFF; border: 1.5px solid #C9D1CB; border-radius: 10px; padding: 12px 14px; display: flex;

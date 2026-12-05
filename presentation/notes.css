@@ -10,4 +10,4 @@ p { margin: 0; }
 .when strong { font-size: 14pt; color: #A3245A; }
 .when span { font-size: 13pt; font-weight: 700; }
 .when small { color: #4A5750; font-size: 8.5pt; }
-.demo-note { background: #FBF3D9; padding: 4pt 6pt; border-left: 3pt solid #F1D58A; }
+.demo-note { background: #FBF3D9; padding: 4pt 6pt; border: 1px solid #E7CF86; border-radius: 4pt; }
