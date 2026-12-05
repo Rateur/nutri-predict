@@ -106,7 +106,9 @@ GUARDRAIL_ANSWERS = {
                         "de poids). Le coach limite la perte à 1 % du poids par semaine et ne descend jamais sous "
                         "1 200 kcal (femmes) ou 1 500 kcal (hommes) par jour sans suivi médical.",
 }
-LOW_INTAKE = re.compile(r"\b([1-9]\d{2}|1[0-4]\d{2})\s?(?:kcal|calories)\s?(?:par jour|/\s?j)", re.I)
+# « 2 630 kcal/j » ne doit pas être lu « 630 kcal/j » : on exclut un nombre précédé d'un chiffre et d'un séparateur.
+LOW_INTAKE = re.compile(r"(?<!\d[\s  .,])\b([1-9]\d{2}|1[0-4]\d{2})\s?(?:kcal|calories)\s?(?:par jour|/\s?j)",
+                        re.I)
 
 
 class LLMError(Exception):

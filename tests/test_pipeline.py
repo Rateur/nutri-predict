@@ -90,7 +90,9 @@ def test_build_guidelines_keeps_recommendation_sections():
 def test_split_topics_on_arrows():
     fish = "Le poisson Recommandation principale : deux fois par semaine du poisson, dont un poisson gras. " * 2
     starch = "Les féculents Recommandation principale : au moins un féculent complet par jour, pain, riz ou pâtes. " * 2
-    assert split_topics(f"Intro courte → {fish} → {starch} → fin") == [f"Intro courte {fish.strip()}", f"{starch.strip()} fin"]
+    head, pieces = split_topics(f"fin du groupe précédent. → {fish} → {starch} → fin")
+    assert head == "fin du groupe précédent." and pieces == [fish.strip(), f"{starch.strip()} fin"]
+    assert split_topics(fish) == ("", [fish.strip()])
 
 
 def test_split_passages_tracks_sections():
