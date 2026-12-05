@@ -62,7 +62,7 @@ jobs:
             echo "Image : \`ghcr.io/${{ github.repository }}:${GITHUB_REF_NAME#v}\` (digest \`${{ needs.packaging.outputs.digest }}\`)"
             echo
             echo "\`\`\`bash"
-            echo "docker compose pull && docker compose up -d"
+            echo "bash scripts/start.sh        # Linux, macOS ; Windows : .\scripts\start.ps1"
             echo "\`\`\`"
             echo
             python3 -c "import json; c=json.load(open('models/bodyfat_card.json', encoding='utf-8')); print(f\"Modèle {c['version']} : MAE {c['test']['modele']['mae']:.2f} pts contre {c['test']['rfm']['mae']:.2f} pour RFM.\")"
