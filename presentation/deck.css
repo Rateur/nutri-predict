@@ -1,58 +1,58 @@
 @page { size: 1280px 720px; margin: 0; }
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
-body { font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: #1F2A24; background: #F3F5F2;
+body { font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: #13221A; background: #F9FAF6;
        font-variant-numeric: tabular-nums; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .slide { width: 1280px; height: 720px; padding: 44px 64px 56px; position: relative; overflow: hidden;
-         page-break-after: always; break-after: page; background: #F3F5F2; display: flex; flex-direction: column; }
+         page-break-after: always; break-after: page; background: #F9FAF6; display: flex; flex-direction: column; }
 header { margin-bottom: 18px; }
-.tag { display: inline-block; font-size: 15px; font-weight: 650; color: #A3245A; margin-bottom: 6px; }
+.tag { display: inline-block; font-size: 15px; font-weight: 650; color: #2B7534; margin-bottom: 6px; }
 h1 { font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; font-size: 38px; line-height: 1.12;
      margin: 0; letter-spacing: -0.01em; font-weight: 700; }
-h2 { font-size: 20px; margin: 0 0 8px; color: #1F2A24; }
+h2 { font-size: 20px; margin: 0 0 8px; color: #13221A; }
 .body { flex: 1; font-size: 21px; line-height: 1.42; min-height: 0; }
 ul { margin: 0 0 12px; padding-left: 24px; }
 li { margin-bottom: 7px; }
-li::marker { color: #A3245A; }
+li::marker { color: #2B7534; }
 strong { font-weight: 700; }
-code { font-family: "Cascadia Mono", Consolas, monospace; font-size: 0.86em; background: #E3E8E4; padding: 1px 6px; border-radius: 4px; }
-pre { font-family: "Cascadia Mono", Consolas, monospace; font-size: 15px; line-height: 1.45; background: #1F2A24; color: #E8EEE9;
+code { font-family: "Cascadia Mono", Consolas, monospace; font-size: 0.86em; background: #E3EFDF; padding: 1px 6px; border-radius: 4px; }
+pre { font-family: "Cascadia Mono", Consolas, monospace; font-size: 15px; line-height: 1.45; background: #0F2A15; color: #E3EFDF;
       padding: 18px 20px; border-radius: 10px; margin: 0; white-space: pre-wrap; }
 .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: start; }
 .cols img { width: 100%; border-radius: 8px; }
-img.shadow { box-shadow: 0 8px 28px rgba(31, 42, 36, 0.18); max-height: 470px; object-fit: cover; object-position: top; }
+img.shadow { box-shadow: 0 8px 28px rgba(15, 42, 21, 0.18); max-height: 470px; object-fit: cover; object-position: top; }
 table { border-collapse: collapse; width: 100%; font-size: 18px; background: #FFFFFF; border-radius: 10px; overflow: hidden;
         margin-bottom: 14px; }
-th { text-align: left; background: #1F2A24; color: #F3F5F2; font-weight: 600; padding: 9px 14px; font-size: 16px; }
+th { text-align: left; background: #17421F; color: #F3F8F1; font-weight: 600; padding: 9px 14px; font-size: 16px; }
 th code { background: rgba(243, 245, 242, 0.16); color: inherit; }
-td { padding: 8px 14px; border-top: 1px solid #E3E8E4; vertical-align: top; }
+td { padding: 8px 14px; border-top: 1px solid #E3EFDF; vertical-align: top; }
 table.dense { font-size: 16px; }
 table.dense td { padding: 6px 12px; }
-.callout { background: #FBF3D9; border: 1px solid #E7CF86; padding: 12px 18px; border-radius: 8px; font-size: 18px;
+.callout { background: #FEF6E4; border: 1px solid #F2D28F; padding: 12px 18px; border-radius: 8px; font-size: 18px;
            margin: 12px 0 0; }
 .flow { display: flex; align-items: stretch; gap: 10px; margin-bottom: 22px; }
-.step { flex: 1; background: #FFFFFF; border: 1.5px solid #C9D1CB; border-radius: 10px; padding: 12px 14px; display: flex;
+.step { flex: 1; background: #FFFFFF; border: 1.5px solid #D9E1D5; border-radius: 10px; padding: 12px 14px; display: flex;
         flex-direction: column; gap: 4px; }
-.step strong { color: #A3245A; font-size: 19px; }
-.step span { font-size: 15px; color: #4A5750; line-height: 1.35; }
-.arrow { align-self: center; color: #A3245A; font-size: 26px; font-weight: 700; }
+.step strong { color: #2B7534; font-size: 19px; }
+.step span { font-size: 15px; color: #55625A; line-height: 1.35; }
+.arrow { align-self: center; color: #2B7534; font-size: 26px; font-weight: 700; }
 .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 24px; margin-bottom: 16px; }
 .stat { display: flex; flex-direction: column; }
-.stat .value { font-family: "Segoe UI Variable Display", "Segoe UI", sans-serif; font-size: 50px; font-weight: 750; color: #A3245A;
+.stat .value { font-family: "Segoe UI Variable Display", "Segoe UI", sans-serif; font-size: 50px; font-weight: 750; color: #2B7534;
                line-height: 1.05; letter-spacing: -0.02em; }
-.stat .label { font-size: 17px; color: #4A5750; }
+.stat .label { font-size: 17px; color: #55625A; }
 ol.demo { padding-left: 26px; margin: 0; }
 ol.demo li { margin-bottom: 12px; }
 footer { position: absolute; left: 64px; right: 64px; bottom: 20px; display: flex; justify-content: space-between;
-         font-size: 13px; color: #7A877F; }
-.slide.title, .slide.section { background: #1F2A24; color: #F3F5F2; }
-.slide.title footer, .slide.section footer { color: #9FB0A5; }
+         font-size: 13px; color: #55625A; }
+.slide.title, .slide.section { background: #0F2A15; color: #F3F8F1; }
+.slide.title footer, .slide.section footer { color: #9CCB93; }
 .title-page { margin: auto 0; }
 .title-page .logo { width: 64px; height: 64px; margin-bottom: 26px; }
-.title-page h1 { font-size: 76px; color: #F3F5F2; }
-.subtitle { font-size: 32px; color: #F1D58A; margin: 18px 0 28px; }
-.meta-line { font-size: 20px; color: #C9D5CC; margin: 6px 0; }
+.title-page h1 { font-size: 76px; color: #F3F8F1; }
+.subtitle { font-size: 32px; color: #F2B33D; margin: 18px 0 28px; }
+.meta-line { font-size: 20px; color: #C6E0BF; margin: 6px 0; }
 .section-page { margin: auto 0; }
-.section-page .ep { font-size: 120px; font-weight: 800; color: #A3245A; margin: 0; line-height: 1; }
-.section-page h1 { font-size: 46px; color: #F3F5F2; max-width: 20ch; margin-top: 10px; }
+.section-page .ep { font-size: 120px; font-weight: 800; color: #F2B33D; margin: 0; line-height: 1; }
+.section-page h1 { font-size: 46px; color: #F3F8F1; max-width: 20ch; margin-top: 10px; }
 .slide.demo { background: #FFFFFF; }

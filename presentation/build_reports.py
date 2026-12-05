@@ -24,6 +24,7 @@ ROOT = HERE.parent
 DOCS = ROOT / "docs"
 OUT = HERE / "rapports"
 MERMAID = HERE / "vendor" / "mermaid.min.js"
+LOGO = DOCS / "brand" / "logo-horizontal.svg"
 AUTHOR = "Valentin Périès"
 REPO = "github.com/Rateur/nutri-predict"
 
@@ -390,7 +391,7 @@ def render(ep: str) -> str:
                f' securityLevel: "strict", fontFamily: "Segoe UI"}});</script>') if MERMAID.exists() else ""
     return f"""<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>NutriPredict — {ep}</title>
 <style>{(HERE / "report.css").read_text(encoding="utf-8")}</style></head><body>
-<div class="cover"><p class="ep">{ep}</p><h1>{html.escape(title)}</h1>
+<div class="cover"><img class="logo" src="{LOGO.as_uri()}" alt="NutriPredict"><p class="ep">{ep}</p><h1>{html.escape(title)}</h1>
 <p class="meta">Titre RNCP 37827 « Développeur en intelligence artificielle » — {bloc}, compétences {comps}</p>
 <p class="meta">Projet NutriPredict, le coach nutrition qui apprend de vos pesées</p>
 <p class="meta">{AUTHOR} — Simplon — session de janvier 2027 — version du {date.today():%d/%m/%Y}</p>

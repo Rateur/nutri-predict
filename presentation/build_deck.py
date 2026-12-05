@@ -859,7 +859,7 @@ def render_deck() -> str:
     for i, s in enumerate(S, start=1):
         tag = f'<span class="tag">{s["ep"]}{" · " + s["comp"] if s["comp"] else ""}</span>'
         if s["kind"] == "title":
-            inner = f'<div class="title-page"><img src="../app/static/favicon.svg" alt="" class="logo"><h1>{s["title"]}</h1>{s["body"]}</div>'
+            inner = f'<div class="title-page"><img src="../docs/brand/logo-mark.svg" alt="" class="logo"><h1>{s["title"]}</h1>{s["body"]}</div>'
         elif s["kind"] == "section":
             inner = f'<div class="section-page"><p class="ep">{s["ep"]}</p><h1>{e(s["title"].split(" — ")[1])}</h1>{s["body"]}</div>'
         else:
