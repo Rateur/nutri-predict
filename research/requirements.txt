@@ -1,7 +1,0 @@
-duckdb
-pandas
-seaborn
-matplotlib
-scikit-learn
-ipykernel
-jupyter
