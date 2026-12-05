@@ -1,0 +1,37 @@
+/* Rapports écrits (A4) : même palette que l'application et le diaporama. */
+@page { size: A4; margin: 22mm 20mm 20mm; @bottom-right { content: counter(page); font: 9pt "Segoe UI", sans-serif; color: #5B6B61; } }
+@page :first { @bottom-right { content: none; } }
+* { box-sizing: border-box; }
+body { font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: #1F2A24; font-size: 10.5pt;
+       line-height: 1.5; margin: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.cover { height: 250mm; display: flex; flex-direction: column; justify-content: center; break-after: page; }
+.cover .ep { font-size: 64pt; font-weight: 700; color: #A3245A; margin: 0; line-height: 1; }
+.cover h1 { font-size: 26pt; line-height: 1.15; margin: 10mm 0 12mm; max-width: 150mm; }
+.cover .meta { margin: 0 0 2mm; color: #3D4B43; }
+.toc { break-after: page; }
+.toc ol { padding-left: 6mm; font-size: 12pt; line-height: 1.9; }
+.context { background: #EEF2EF; border: 1px solid #C9D1CB; border-radius: 6px; padding: 4mm 5mm; margin: 0 0 8mm; }
+section { margin-bottom: 9mm; }
+section.annexe { break-before: page; }
+.toc .annexes { font-weight: 600; margin: 4mm 0 0; }
+.toc ul { font-size: 12pt; line-height: 1.9; padding-left: 6mm; list-style: none; }
+h2 { break-after: avoid; font-size: 17pt; margin: 0 0 5mm; padding-bottom: 2mm; border-bottom: 2px solid #A3245A; }
+h3 { font-size: 13pt; margin: 7mm 0 2mm; }
+h4, h5 { font-size: 11pt; margin: 5mm 0 2mm; }
+h3, h4, h5 { break-after: avoid; }
+p, li { orphans: 3; widows: 3; }
+table { border-collapse: collapse; width: 100%; margin: 3mm 0 5mm; font-size: 9pt; break-inside: auto; }
+tr { break-inside: avoid; }
+th { background: #1F2A24; color: #F3F5F2; text-align: left; font-weight: 600; padding: 1.6mm 2.4mm; }
+td { border-bottom: 1px solid #D9DFDA; padding: 1.4mm 2.4mm; vertical-align: top; }
+code { font-family: "Cascadia Mono", Consolas, monospace; font-size: 0.88em; background: #EEF2EF; padding: 0 1mm; border-radius: 2px; }
+pre { font-family: "Cascadia Mono", Consolas, monospace; font-size: 8.5pt; line-height: 1.4; background: #1F2A24; color: #E8EEE9;
+      padding: 3mm 4mm; border-radius: 4px; white-space: pre-wrap; break-inside: avoid; }
+pre code { background: none; padding: 0; color: inherit; }
+figure { margin: 4mm auto 6mm; break-inside: avoid; }
+figure img { width: 100%; border: 1px solid #C9D1CB; border-radius: 4px; }
+figcaption { font-size: 9pt; color: #5B6B61; margin-top: 1.5mm; }
+.mermaid { margin: 4mm 0 6mm; text-align: center; break-inside: avoid; }
+.mermaid svg { max-width: 100%; height: auto; }
+blockquote { margin: 3mm 0; padding: 2mm 4mm; border: 1px solid #E7CF86; background: #FBF3D9; border-radius: 4px; }
+a { color: #A3245A; }

@@ -31,3 +31,5 @@ tasks/
 .claude/
 .playwright-mcp/
 presentation/*.html
+presentation/vendor/
+presentation/rapports/*.html
