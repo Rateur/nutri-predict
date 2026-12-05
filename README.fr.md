@@ -110,6 +110,7 @@ Plus gros n'est pas mieux : Qwen 3.6 sautait les outils et a même inventé un o
 
 ## Versions
 
+- **[2.3](https://github.com/Rateur/nutri-predict/releases/tag/v2.3.0)** : une sonde alerte quand la base ne répond plus ; la base est sauvegardée à chaque lancement et gardée 30 jours, et une restauration réapplique les effacements ; la purge RGPD tourne à chaque démarrage.
 - **[2.2](https://github.com/Rateur/nutri-predict/releases/tag/v2.2.0)** : une commande lance tout (`start.ps1`, `start.sh`) ; tout tourne dans Docker sauf le modèle de langage, qui reste sur la machine pour utiliser sa carte graphique.
 - **[2.1](https://github.com/Rateur/nutri-predict/releases/tag/v2.1.0)** : l'identité verte, [le site](https://nutri-predict.rateur.fr), ce README en deux langues, et chaque page d'une citation groupée vérifiée.
 - **[2.0](https://github.com/Rateur/nutri-predict/releases/tag/v2.0.0)** : refait sur des données mesurées : le modèle de masse grasse, le filtre de Kalman, la prévision de Hall, les antécédents médicaux, le coach avec ses outils et ses garde-fous, la supervision et la CI/CD.
