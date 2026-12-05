@@ -323,6 +323,9 @@ def report_e5() -> list[tuple[str, str]]:
          + "\nInstallation, test de la chaîne d'alerte en bac à sable et accessibilité du tableau de bord : annexe A.\n"),
         ("C21 — Résolution d'un incident", doc("incidents/2026-12-05-derive-faux-positif.md")),
         ("Autres incidents traités avec la même méthode", """
+- **Alerte « erreurs du LLM » muette**, trouvée en testant toute la pile Docker : 8 erreurs arrivées entre deux
+  collectes faisaient naître la série directement à 8, et `increase()` n'y voyait aucune hausse. Séries créées à 0,
+  raisons bornées, alerte sur la somme ; branche `fix/alerte-llm-muette`. Analyse complète en annexe B.
 - **HTTP 429 Hugging Face** pendant l'extraction big data : la lecture passait par le résolveur (quota de 3 000
   requêtes / 5 min) ; correctif sur la branche `fix/off-hf-rate-limit` (`docs/incidents/2026-12-05-hf-429.md`).
 - **Recette du coach** : garde-fou qui lisait « 2 630 kcal/j » comme « 630 », mauvais aliment remonté, extrait mal
@@ -345,7 +348,9 @@ ANNEXES = {
                     doc("donnees/merise.md", drop=["Choix du SGBD", "Sécurité et RGPD"])),
                    ("B — Registre des activités de traitement", doc("rgpd/registre-des-traitements.md"))],
     "E5": lambda: [("A — Installation et test de la supervision",
-                    doc("monitoring.md", keep=["Installation", "Test en bac à sable", "Accessibilité"]))],
+                    doc("monitoring.md", keep=["Installation", "Test en bac à sable", "Accessibilité"])),
+                   ("B — Incident : l'alerte des erreurs du LLM restait muette",
+                    doc("incidents/2026-12-05-alerte-llm-muette.md"))],
 }
 
 
