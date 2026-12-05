@@ -20,9 +20,12 @@ Kanban avec des **sprints d'une semaine** (inspiré de Scrum, adapté à une éq
 
 ## Outils de pilotage
 
-- **Kanban Notion** « Tâches NutriPredict » : colonnes Backlog → À faire → En cours → En revue → Fait / Abandonné.
-  Chaque carte porte le sprint, les épreuves et compétences visées, la branche Git, les points et les dates.
-  Vues : Kanban, table par sprint, graphique d'avancement. Partagé en lecture avec le formateur.
+- **Kanban** : tenu sur Notion pendant le projet, puis repris tel quel sur [GitHub Projects](https://github.com/users/Rateur/projects/4), à côté du
+  code et public. Colonnes Backlog → À faire → En cours (3 cartes au plus) → En revue → Fait / Abandonné.
+  Chaque carte porte le sprint, les épreuves et compétences visées, la branche Git et les points.
+  Vues : Kanban, Sprints, Compétences, Incidents et bugs, Abandons motivés, Backlog ; graphique des points par sprint.
+  Automatisations : une issue ou une pull request du dépôt entre dans le Backlog, passe En cours quand une pull
+  request la référence et Fait à la fusion.
 - **Backlog** : les cartes « Backlog » et « À faire » du même tableau, priorisées (haute, moyenne, basse).
 - **Git** : `main` toujours stable, `dev` intégration, une branche `feature/*` ou `fix/*` par carte, fusion avec commit
   de merge (`--no-ff`) pour garder la trace de chaque fonctionnalité dans l'historique.
@@ -52,5 +55,5 @@ Kanban avec des **sprints d'une semaine** (inspiré de Scrum, adapté à une éq
 
 ## Suivi de l'avancement
 
-Le graphique d'avancement de Notion (cartes par statut, points par sprint) sert d'indicateur ; l'avancement en points
+Le Kanban (cartes et points par colonne) et le graphique des points par sprint servent d'indicateurs ; l'avancement en points
 restants par sprint est reporté à chaque revue dans le tableau ci-dessus.

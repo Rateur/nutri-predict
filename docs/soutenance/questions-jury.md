@@ -88,7 +88,7 @@ Réponses courtes (30 secondes), suivies de la preuve à montrer. Règle d'or : 
     d'éco-conception.
 34. **Accessibilité ?** Critères RGAA dans chaque user story : libellés, focus visible, navigation clavier, graphiques
     décrits, contrastes ≥ 6,5:1, mouvement réduit respecté.
-35. **Comment avez-vous travaillé en agile seul ?** Sprints d'une semaine, Kanban Notion, une branche par carte, revue
+35. **Comment avez-vous travaillé en agile seul ?** Sprints d'une semaine, Kanban (Notion, repris sur GitHub Projects), une branche par carte, revue
     et rétrospective chaque vendredi ; les pistes abandonnées sont tracées avec leur raison.
 
 ## Monitoring et incident (E5)

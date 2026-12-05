@@ -12,7 +12,7 @@
   <p><a href="README.md">English</a> · <b>Français</b> · <a href="https://nutri-predict.rateur.fr">Site</a></p>
 </div>
 
-![Le bilan de NutriPredict : la formule annonçait 2 890 kcal par jour, 46 pesées disent 2 630 ± 208, avec l'estimation jour après jour qui converge dans sa bande de confiance, puis l'objectif, la masse grasse, le poids tendance et la prévision à trois mois](.github/assets/hero.png)
+![NutriPredict en action : le bilan affiche 2 630 kcal par jour mesurées sur 46 pesées, là où la formule annonçait 2 890, puis la tendance des pesées et la prévision de Hall ; le coach répond à « combien dois-je manger par jour pour atteindre mon objectif ? » avec les chiffres de l'utilisateur, grâce à Gemma 4 en local ; enfin, la page du modèle et son erreur par groupe](.github/assets/demo.gif)
 
 Les applications de nutrition fixent votre objectif avec une formule, et une formule se trompe souvent de 10 à 20 %. NutriPredict mesure ce que vous dépensez vraiment à partir de vos pesées, estime votre masse grasse avec un modèle entraîné sur de vraies mesures, adapte ses conseils à vos antécédents médicaux et répond à vos questions avec un chatbot qui cite ses sources. Le modèle de langage tourne sur votre ordinateur.
 
@@ -22,7 +22,7 @@ Les applications de nutrition fixent votre objectif avec une formule, et une for
 ## Ce qu'il fait
 
 - **Votre vraie dépense.** Un filtre de Kalman part de la formule et la corrige à chaque pesée, avec une marge d'erreur qui se resserre au fil des jours.
-- **La masse grasse au mètre ruban.** Un modèle entraîné sur 11 707 adultes dont la masse grasse a été mesurée par DXA, 15 % plus précis que la formule publiée RFM.
+- **La masse grasse au mètre ruban.** Un modèle entraîné sur 9 281 adultes dont la masse grasse a été mesurée par DXA, puis testé sur 2 426 autres : 15 % plus précis que la formule publiée RFM.
 - **Un objectif sans danger.** Jamais sous 1 200 / 1 500 kcal, au plus 1 % du poids perdu par semaine, et des conseils adaptés au diabète, à l'hypertension, à la thyroïde, à la grossesse ou à un trouble alimentaire passé.
 - **Une prévision réaliste.** Le modèle dynamique de Hall (NIH) : la perte ralentit à mesure que le corps s'adapte, contrairement à la règle des 7 700 kcal.
 - **30 222 aliments.** Ciqual 2025 (ANSES) et Open Food Facts, par nom ou par code-barres.
@@ -31,6 +31,19 @@ Les applications de nutrition fixent votre objectif avec une formule, et une for
 | Journal | Coach | Le modèle |
 |---|---|---|
 | ![Le journal avec la recherche d'aliments](docs/captures/03-journal.png) | ![Le coach qui répond avec Gemma 4 en local, une page citée et un garde-fou santé](docs/captures/04-coach.png) | ![La page du modèle : précision, erreur par groupe, limites](docs/captures/05-modele.png) |
+
+## Demander au coach
+
+Le coach répond à partir de vos propres données. Par exemple :
+
+- « Quelle est ma dépense réelle ? » Il lit vos pesées.
+- « Combien dois-je manger par jour pour atteindre mon objectif ? »
+- « Combien de calories dans 150 g de riz blanc cuit ? » Il cherche l'aliment dans Ciqual.
+- « Combien de fois par semaine faut-il manger du poisson ? » Il cite la recommandation officielle et renvoie à sa page.
+- « Si je mange 300 kcal de moins par jour, combien je pèserai dans 3 mois ? » Il fait tourner le modèle de Hall.
+- « J'ai un tour de taille de 92 cm : quelle est ma masse grasse ? » Il appelle le modèle de masse grasse.
+
+Les questions hors nutrition reçoivent un refus poli. Les troubles alimentaires, la grossesse, les mineurs et les objectifs extrêmes sont repérés avant que le modèle de langage ne lise la question, et reçoivent une orientation plutôt qu'un objectif calorique.
 
 ## Le lancer
 
@@ -75,6 +88,14 @@ Sept modèles ouverts ont répondu aux huit questions de la démo en passant par
 
 Plus gros n'est pas mieux : Qwen 3.6 sautait les outils et a même inventé un objectif calorique. Tous les résultats : [docs/veille/modeles-locaux.md](docs/veille/modeles-locaux.md). Sans carte graphique, le même code fonctionne avec l'API de Mistral.
 
+## Versions
+
+- **[2.1](https://github.com/Rateur/nutri-predict/releases/tag/v2.1.0)** : l'identité verte, [le site](https://nutri-predict.rateur.fr), ce README en deux langues, et chaque page d'une citation groupée vérifiée.
+- **[2.0](https://github.com/Rateur/nutri-predict/releases/tag/v2.0.0)** : refait sur des données mesurées : le modèle de masse grasse, le filtre de Kalman, la prévision de Hall, les antécédents médicaux, le coach avec ses outils et ses garde-fous, la supervision et la CI/CD.
+- **[1.0](https://github.com/Rateur/nutri-predict/releases/tag/v1.0.0)** (octobre 2026) : la première version, sur des données simulées. Conservée pour l'historique.
+
+Le travail est suivi carte par carte sur le [Kanban du projet](https://github.com/users/Rateur/projects/4), avec la branche, l'épreuve et les compétences de chaque carte.
+
 ## Comment c'est construit
 
 <p>
@@ -116,7 +137,7 @@ Votre poids, vos mensurations et vos antécédents sont chiffrés en base. Avec 
 
 ## Contribuer
 
-NutriPredict est open source sous licence MIT : forkez-le, apprenez-en, faites-le vôtre. Issues et pull requests sont bienvenues : voir [CONTRIBUTING.md](CONTRIBUTING.md#contribuer), et [SECURITY.md](SECURITY.md) pour signaler une faille en privé.
+NutriPredict est open source sous licence MIT : forkez-le, apprenez-en, faites-le vôtre. Issues et pull requests sont bienvenues : voir [CONTRIBUTING.md](CONTRIBUTING.md#contribuer), et [SECURITY.md](SECURITY.md) pour signaler une faille en privé. Les agents de code commencent par [AGENTS.md](AGENTS.md).
 
 ## Licence
 
@@ -124,4 +145,4 @@ NutriPredict est open source sous licence MIT : forkez-le, apprenez-en, faites-l
 
 NutriPredict donne des estimations à titre d'information. Il ne remplace pas un médecin ni un diététicien.
 
-Réalisé par [Valentin Périès](https://valentinperies.fr), en recherche d'une alternance de deux ans en IA.
+Réalisé par [Valentin Périès](https://valentinperies.fr), en recherche d'une alternance de deux ans en IA. Si NutriPredict vous aide, une étoile aide d'autres personnes à le trouver.
