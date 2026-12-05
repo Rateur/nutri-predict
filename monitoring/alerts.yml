@@ -1,0 +1,99 @@
+# Règles d'alerte NutriPredict. Chaque seuil est justifié dans docs/monitoring.md.
+# Vérification de syntaxe : promtool check rules monitoring/alerts.yml (exécuté par la CI).
+groups:
+  - name: application
+    rules:
+      - alert: ApiIndisponible
+        expr: up{job="nutripredict-api"} == 0
+        for: 1m
+        labels: {severity: critical}
+        annotations:
+          summary: "L'API ne répond plus à Prometheus"
+          description: "Aucune collecte de métriques depuis 1 minute : conteneur arrêté ou application bloquée."
+
+      - alert: TauxErreursServeurEleve
+        expr: |
+          sum(rate(http_requests_total{status="5xx"}[5m]))
+            / clamp_min(sum(rate(http_requests_total[5m])), 1e-9) > 0.05
+        for: 5m
+        labels: {severity: critical}
+        annotations:
+          summary: "Plus de 5 % de réponses en erreur 5xx"
+          description: "Taux d'erreurs serveur : {{ $value | humanizePercentage }} sur 5 minutes."
+
+      - alert: LatenceP95Elevee
+        expr: |
+          histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{handler!~"/api/v1/chat|/metrics"}[5m]))) > 0.5
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: "Latence p95 des routes hors chatbot au-dessus de 500 ms"
+          description: "p95 = {{ $value | humanizeDuration }} depuis 10 minutes."
+
+      - alert: TentativesConnexionSuspectes
+        expr: increase(nutripredict_login_failures_total[5m]) > 30
+        labels: {severity: warning}
+        annotations:
+          summary: "Plus de 30 échecs de connexion en 5 minutes"
+          description: "Attaque par force brute possible : vérifier les journaux (limitation à 5 essais/min/IP active)."
+
+      - alert: OpenFoodFactsEnErreur
+        expr: increase(nutripredict_external_api_errors_total{service="open_food_facts"}[15m]) > 10
+        labels: {severity: warning}
+        annotations:
+          summary: "Open Food Facts répond en erreur"
+          description: "Plus de 10 erreurs en 15 minutes sur la recherche par code-barres ; la recherche par nom reste disponible."
+
+  - name: modele
+    rules:
+      - alert: LatencePredictionElevee
+        expr: histogram_quantile(0.95, sum by (le) (rate(nutripredict_prediction_latency_seconds_bucket[5m]))) > 0.1
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "Prédiction de masse grasse plus lente que 100 ms (p95)"
+          description: "p95 = {{ $value | humanizeDuration }} ; le modèle répond normalement en moins de 10 ms."
+
+      - alert: DeriveDesEntrees
+        expr: max(nutripredict_input_drift_score) > 0.5
+        for: 30m
+        labels: {severity: warning}
+        annotations:
+          summary: "Les profils reçus s'éloignent des données d'entraînement"
+          description: "Écart de {{ $value }} écart-type sur la variable {{ $labels.feature }} ; analyser l'export et envisager un réentraînement."
+
+      - alert: EntreesHorsDomaine
+        expr: |
+          sum(rate(nutripredict_out_of_domain_total[30m]))
+            / clamp_min(sum(rate(nutripredict_predictions_total[30m])), 1e-9) > 0.2
+        for: 30m
+        labels: {severity: warning}
+        annotations:
+          summary: "Plus de 20 % des prédictions hors du domaine d'entraînement"
+          description: "Âge hors 18-59 ans ou mensurations atypiques : l'intervalle affiché est moins fiable."
+
+  - name: chatbot
+    rules:
+      - alert: ChatbotEnModeSecours
+        expr: |
+          sum(rate(nutripredict_chat_requests_total{fallback="true", provider!="secours"}[15m]))
+            / clamp_min(sum(rate(nutripredict_chat_requests_total{provider!="secours"}[15m])), 1e-9) > 0.3
+        for: 15m
+        labels: {severity: warning}
+        annotations:
+          summary: "Plus de 30 % des réponses du chatbot sans LLM"
+          description: "Le fournisseur LLM échoue (clé, crédits, quota ou panne) ; l'application répond en mode secours."
+
+      - alert: ErreursLLM
+        expr: increase(nutripredict_llm_errors_total[10m]) > 5
+        labels: {severity: warning}
+        annotations:
+          summary: "Plus de 5 erreurs d'appel au LLM en 10 minutes"
+          description: "Type d'erreur : {{ $labels.reason }}."
+
+      - alert: ConsommationJetonsAnormale
+        expr: sum(increase(nutripredict_llm_tokens_total[1h])) > 500000
+        labels: {severity: warning}
+        annotations:
+          summary: "Plus de 500 000 jetons LLM consommés en une heure"
+          description: "Risque de dépassement de budget (environ 0,10 € pour 1 M de jetons d'entrée sur Mistral Small)."

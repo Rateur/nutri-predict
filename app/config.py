@@ -25,6 +25,8 @@ class Settings(BaseSettings):
     llm_timeout_seconds: float = 20
     off_user_agent: str = "educational-data-pipeline/2.0"
     demo_password: str = ""
+    # Jeton partagé avec Alertmanager pour le webhook /api/v1/ops/alerts
+    alert_webhook_token: str = ""
 
     @property
     def data_api_key_set(self) -> set[str]:

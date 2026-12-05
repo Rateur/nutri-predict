@@ -25,7 +25,7 @@ from app.db import SessionLocal, init_db
 from app.deps import limiter
 from app.knowledge import BM25Index
 from app.monitoring import DriftMonitor
-from app.routers import auth, chat, coach, data, foods, me
+from app.routers import auth, chat, coach, data, foods, me, ops
 
 ROOT = Path(__file__).resolve().parents[1]
 STATIC = Path(__file__).resolve().parent / "static"
@@ -94,7 +94,7 @@ def create_app() -> FastAPI:
                 "connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'")
         return response
 
-    for router in (auth.router, me.router, coach.router, chat.router, foods.router, data.router):
+    for router in (auth.router, me.router, coach.router, chat.router, foods.router, data.router, ops.router):
         app.include_router(router)
 
     @app.get("/health", tags=["Supervision"], summary="Le processus répond")

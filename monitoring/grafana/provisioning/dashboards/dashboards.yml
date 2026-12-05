@@ -1,11 +1,11 @@
 apiVersion: 1
 
 providers:
-  - name: 'FastAPI Dashboards'
+  - name: NutriPredict
     orgId: 1
-    folder: ''
+    folder: NutriPredict
     type: file
-    disableDeletion: false
-    editable: true
+    disableDeletion: true
+    editable: false
     options:
-      path: /etc/grafana/provisioning/dashboards
+      path: /var/lib/grafana/dashboards
