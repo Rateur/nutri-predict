@@ -1,0 +1,11 @@
+# Pipeline de données, entraînement, tests et qualité (poste de dev et CI).
+-r requirements.txt
+duckdb==2.0.1
+beautifulsoup4==4.15.0
+openpyxl==3.1.5
+pypdf==7.2.0
+mlflow==3.18.0
+matplotlib==3.11.2
+pytest==9.2.0
+pytest-cov==7.1.0
+ruff==0.17.6

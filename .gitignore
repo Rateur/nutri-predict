@@ -1,30 +1,28 @@
-# SECRETS
+# Secrets
 .env
 
-# PYTHON CACHES
+# Python
 __pycache__/
 .pytest_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
 .venv/
-.venv-reports/
 venv/
 
-# ORCHESTRATION
-tasks/
+# Données : les extractions brutes se régénèrent avec le pipeline, seuls les jeux nettoyés sont versionnés
+data/raw/*
+!data/raw/.gitkeep
 
-# RESEARCH : seuls les jeux de données ci-dessous sont versionnés (la CI valide le modèle dessus)
-research/data/*
-!research/data/processed/
-!research/data/raw/
-research/data/processed/*
-research/data/raw/*
-!research/data/processed/.gitkeep
-!research/data/processed/ml_test_dataset.parquet
-!research/data/processed/ml_training_dataset.parquet
-!research/data/processed/off_biscuits_fr.parquet
-!research/data/raw/.gitkeep
-!research/data/raw/off_biscuits_fr.json
+# Base locale de l'application
+*.db
+!data/processed/*.db
 
-# MLFLOW
+# MLflow (suivi local des expériences)
 mlruns/
-mlruns.db
+mlartifacts/
 
+# Divers
+tasks/
+.DS_Store
