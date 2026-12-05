@@ -86,6 +86,23 @@ Les ports de supervision ne sont publiés que sur `127.0.0.1` ; la base n'est pa
 4. Alertmanager l'envoie au webhook : elle apparaît dans `GET /api/v1/ops/alerts` (administrateur), dans le journal JSON
    (`docker compose logs api | grep alerte`) et dans le panneau *Alertes reçues* de Grafana.
 
+### Test de bout en bout d'une panne du LLM (5 décembre 2026, Docker dans WSL)
+
+Toute la pile est construite et démarrée, puis l'API est configurée avec une adresse de LLM injoignable ; toutes les
+vérifications se font depuis les conteneurs.
+
+| Étape | Résultat |
+|---|---|
+| Construction et démarrage des 5 services | 76 s la première fois ; API `healthy`, utilisateur `nutri` (non root) |
+| Import des données, profil de démonstration | 30 222 aliments, `/ready` : modèle `bodyfat-20261205-534fb15` chargé |
+| 8 questions au coach, LLM injoignable | 8 réponses en mode secours ; `nutripredict_llm_errors_total{reason="connexion"} 8` |
+| Alerte `ErreursLLM` | *firing* dans Prometheus, regroupée par Alertmanager, **reçue par le webhook 30 s après son début** |
+| Grafana | base `ok`, tableau de bord « NutriPredict — supervision » provisionné |
+
+Le premier passage de ce test a révélé que l'alerte ne partait pas : voir
+l'[incident du 05/12](incidents/2026-12-05-alerte-llm-muette.md). Note d'environnement : en réseau WSL « mirrored »,
+les conteneurs de construction n'ont pas de résolution DNS ; l'image est alors construite avec `network: host`.
+
 ## Accessibilité du tableau de bord
 
 Palette lisible par les daltoniens (bleu, orange, magenta, gris), seuils tracés en pointillés sur les graphiques,
