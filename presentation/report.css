@@ -23,6 +23,7 @@ p, li { orphans: 3; widows: 3; }
 table { border-collapse: collapse; width: 100%; margin: 3mm 0 5mm; font-size: 9pt; break-inside: auto; }
 tr { break-inside: avoid; }
 th { background: #1F2A24; color: #F3F5F2; text-align: left; font-weight: 600; padding: 1.6mm 2.4mm; }
+th code { background: rgba(243, 245, 242, 0.16); color: inherit; }
 td { border-bottom: 1px solid #D9DFDA; padding: 1.4mm 2.4mm; vertical-align: top; }
 code { font-family: "Cascadia Mono", Consolas, monospace; font-size: 0.88em; background: #EEF2EF; padding: 0 1mm; border-radius: 2px; }
 pre { font-family: "Cascadia Mono", Consolas, monospace; font-size: 8.5pt; line-height: 1.4; background: #1F2A24; color: #E8EEE9;
