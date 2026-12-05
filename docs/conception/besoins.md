@@ -17,7 +17,7 @@ grasse avec un modèle entraîné sur des **mesures DXA** et répond à ses ques
 | Administrateur | Consulte les alertes et l'API de données |
 | Partenaire (ex. diététicien, chercheur) | Accède au référentiel d'aliments et aux jeux nettoyés via l'API de données (clé) |
 | Fournisseurs de données | CDC (NHANES), ANSES (Ciqual), Open Food Facts, Santé publique France |
-| Fournisseur LLM | Mistral AI (sous-traitant, données pseudonymisées) |
+| Fournisseur LLM | Mistral AI en production hébergée (sous-traitant UE, données pseudonymisées) ; modèle local (Ollama) pour la démonstration, sans transfert |
 
 ## Objectifs
 
@@ -30,8 +30,8 @@ grasse avec un modèle entraîné sur des **mesures DXA** et répond à ses ques
 
 ## Contraintes et budget
 
-- **Budget** : 0 € d'infrastructure en développement (outils libres, données ouvertes) ; environ 5 € de crédits Mistral
-  pour la démonstration ; hébergement envisagé : offre gratuite Koyeb (Francfort) ou VPS à environ 5 € / mois.
+- **Budget** : 0 € d'infrastructure en développement (outils libres, données ouvertes) ; démonstration sur un modèle local
+  (0 €, hors ligne) ; environ 5 € de crédits Mistral pour une version hébergée ; hébergement envisagé : offre gratuite Koyeb (Francfort) ou VPS à environ 5 € / mois.
 - **Temps** : 6 sprints d'une semaine, de décembre 2026 à la soutenance de janvier 2027.
 - **Équipe** : une personne (rôles de product owner et de développeur), formateur et jury comme parties prenantes.
 - **Réglementaire** : RGPD (données de santé, art. 9), AI Act (transparence, art. 50).

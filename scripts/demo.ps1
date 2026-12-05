@@ -4,8 +4,8 @@
 
 .EXAMPLE
   .\scripts\demo.ps1                       # modèle par défaut, préchargé sur la carte graphique
-  .\scripts\demo.ps1 -Modele gpt-oss:20b   # autre modèle local
-  .\scripts\demo.ps1 -SansIA               # plan B : chatbot en mode secours, sans LLM
+  .\scripts\demo.ps1 -Modele gemma4:12b-it-qat   # plan B : plus petit, même score au banc d'essai
+  .\scripts\demo.ps1 -SansIA                     # plan C : chatbot en mode secours, sans LLM
 #>
 param(
     [string]$Modele = "gemma4:26b",
@@ -45,11 +45,14 @@ if (-not $SansIA) {
     }
     $presents = (Invoke-RestMethod "http://$OllamaHote/api/tags").models.name
     if ($presents -notcontains $Modele) { & $Ollama pull $Modele }
-    Write-Host "Préchargement (20 à 40 s la première fois)..."
+    Write-Host "Préchargement (environ 1 min pour gemma4:26b)..."
     $corps = @{ model = $Modele; prompt = "Bonjour"; stream = $false; keep_alive = "3h"; options = @{ num_predict = 1 } } | ConvertTo-Json
     Invoke-RestMethod "http://$OllamaHote/api/generate" -Method Post -Body $corps -ContentType "application/json" -TimeoutSec 300 | Out-Null
-    $charge = (Invoke-RestMethod "http://$OllamaHote/api/ps").models | Where-Object { $_.name -eq $Modele }
-    Write-Host ("Chargé : {0:N1} Go, dont {1:P0} sur la carte graphique" -f ($charge.size / 1e9), ($charge.size_vram / $charge.size))
+    # La part sur GPU annoncée par Ollama est fausse pour les modèles à experts : on mesure la carte directement.
+    if (Get-Command nvidia-smi -ErrorAction SilentlyContinue) {
+        $vram = (nvidia-smi --query-gpu=memory.used,memory.total --format=csv,noheader,nounits) -split ",\s*"
+        Write-Host ("Modèle chargé. Carte graphique : {0:N1} / {1:N1} Go occupés" -f ($vram[0] / 1024), ($vram[1] / 1024))
+    } else { Write-Host "Modèle chargé." }
 
     $env:LLM_API_URL = "http://$OllamaHote/v1/chat/completions"
     $env:LLM_MODEL = $Modele

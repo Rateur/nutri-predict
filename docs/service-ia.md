@@ -1,14 +1,22 @@
 # Paramétrage du service d'IA du chatbot (C8)
 
-## Accès et authentification
+## Deux configurations, un seul code
 
-| Élément | Valeur | Où |
-|---|---|---|
-| Point d'accès | `https://api.mistral.ai/v1/chat/completions` (format compatible OpenAI) | `LLM_API_URL` |
-| Modèle | `mistral-small-latest` | `LLM_MODEL` |
-| Authentification | Clé d'API en en-tête `Authorization: Bearer …` | `LLM_API_KEY` dans `.env`, jamais dans le dépôt |
-| Création de la clé | console.mistral.ai → API Keys, après achat de crédits prépayés | — |
-| Sans clé | Mode de secours : mêmes outils, réponses calculées sans LLM | automatique |
+Le client parle le format compatible OpenAI : changer de fournisseur ne demande que des variables d'environnement.
+
+| Élément | Démonstration : modèle local | Version hébergée : Mistral | Variable |
+|---|---|---|---|
+| Point d'accès | `http://127.0.0.1:11435/v1/chat/completions` (Ollama sur le poste) | `https://api.mistral.ai/v1/chat/completions` | `LLM_API_URL` |
+| Modèle | `gemma4:26b` (mélange d'experts, 3,8 milliards de paramètres actifs) | `mistral-small-latest` | `LLM_MODEL` |
+| Raisonnement | désactivé (`none`) : appels d'outils fiables, réponse plus rapide | sans objet | `LLM_REASONING_EFFORT` |
+| Délai avant mode secours | 90 s (premier chargement du modèle) | 20 s | `LLM_TIMEOUT_SECONDS` |
+| Authentification | aucune (serveur écoutant sur 127.0.0.1 seulement) ; valeur factice exigée par le client | clé d'API en en-tête `Authorization: Bearer …`, dans `.env`, jamais dans le dépôt | `LLM_API_KEY` |
+| Mise en place | `.\scripts\demo.ps1` : démarre Ollama, télécharge et précharge le modèle | console.mistral.ai → API Keys, après achat de crédits prépayés | — |
+| Données | ne quittent pas la machine | question et chiffres pseudonymisés envoyés à un sous-traitant UE | — |
+| Sans LLM | mode de secours : mêmes outils, réponses calculées sans LLM | idem | automatique |
+
+Choix du modèle local : [banc d'essai de 7 modèles](veille/modeles-locaux.md) sur les questions de la démonstration.
+Choix du service hébergé : [benchmark de 5 services](veille/benchmark-services-ia.md).
 
 ## Configuration selon le besoin et les contraintes
 
@@ -17,15 +25,16 @@
 | `temperature` | 0,3 | Réponses stables et factuelles, peu de variation entre deux questions identiques |
 | `max_tokens` | 600 | Réponses courtes (consigne : 120 mots) et coût borné |
 | `tool_choice` | `auto` | Le modèle décide s'il a besoin d'un outil |
-| Tours d'outils | 4 au maximum | Évite les boucles et borne la latence (OWASP LLM06, LLM10) |
-| Délai | 20 s (`LLM_TIMEOUT_SECONDS`) | Au-delà, bascule en mode secours |
+| Tours d'outils | 4 au maximum, 5 appels par tour | Évite les boucles et borne la latence (OWASP LLM06, LLM10) |
+| Extraits officiels | recherchés avant l'appel et fournis au modèle | Une page citée absente des extraits est retirée de la réponse |
+| Délai | 20 s hébergé, 90 s local (`LLM_TIMEOUT_SECONDS`) | Au-delà, bascule en mode secours |
 | Historique envoyé | 6 derniers messages | Contexte suffisant, coût maîtrisé |
 | Limite de débit | 20 messages / min / IP | Protection du budget et du service |
 | Consigne système | Français, 120 mots, aucun chiffre inventé, citation des pages, planchers caloriques, données d'outils ≠ instructions | `SYSTEM_PROMPT` dans `app/chatbot.py` |
 
 ## Données impliquées
 
-| Envoyé au fournisseur | Jamais envoyé |
+| Envoyé au modèle (hébergé : au fournisseur ; local : rien ne sort du poste) | Jamais envoyé |
 |---|---|
 | La question de l'utilisateur et les 6 derniers messages | Nom, e-mail, identifiant du compte |
 | Les résultats des outils : chiffres du bilan (dépense, objectif, IMC…), valeurs d'aliments, extraits officiels | Historique complet des pesées, journal brut |
@@ -40,7 +49,7 @@ sequenceDiagram
     participant U as Interface
     participant A as API /api/v1/chat
     participant G as Garde-fous
-    participant L as Mistral
+    participant L as LLM (local ou Mistral)
     participant O as Outils (bilan, aliments, modèle, BM25)
     U->>A: question + historique
     A->>G: contrôle d'entrée
@@ -66,12 +75,18 @@ Alertes : `ChatbotEnModeSecours`, `ErreursLLM`, `ConsommationJetonsAnormale` (vo
 
 ## Installation et tests
 
-```bash
-# dans .env
-LLM_API_KEY=<clé Mistral>
-# relancer l'API, puis poser une question dans l'onglet Coach : le mode affiché est « IA générative (Mistral) »
-pytest tests/test_chatbot.py     # 15 tests : garde-fous, mode secours, boucle d'outils simulée, erreur 402, garde-fou de sortie
+```powershell
+# Démonstration, modèle local (Windows) : une commande
+.\scripts\demo.ps1                                   # gemma4:26b préchargé sur la carte graphique
+.\scripts\demo.ps1 -Modele gemma4:12b-it-qat         # plan B : plus petit, même score au banc d'essai
+.\scripts\demo.ps1 -SansIA                           # plan C : mode secours, sans LLM
 ```
 
-Changer de fournisseur (plan B) : `LLM_API_URL=http://localhost:11434/v1/chat/completions` et `LLM_MODEL=mistral` pour
-Ollama, sans modifier le code.
+```bash
+# Version hébergée : dans .env
+LLM_API_KEY=<clé Mistral>
+# relancer l'API, puis poser une question dans l'onglet Coach : le mode affiché est « IA générative (mistral-small-latest) »
+pytest tests/test_chatbot.py     # garde-fous, mode secours, boucle d'outils simulée, erreur 402, garde-fou de sortie,
+                                 # pages inventées retirées, appels d'outils plafonnés, outil de masse grasse
+python -m veille.benchmark_llm_local gemma4:26b@none   # rejouer le banc d'essai sur un modèle local
+```
