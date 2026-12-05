@@ -63,22 +63,24 @@ pile d'appels et l'identifiant de requête, renvoyé à l'utilisateur dans la r�
 ## Installation
 
 ```bash
-cp .env.example .env            # renseigner GRAFANA_PASSWORD, ALERT_WEBHOOK_TOKEN, POSTGRES_PASSWORD…
-docker compose up -d --build
+bash scripts/start.sh           # sous Windows : .\scripts\start.ps1 (lance aussi Ollama)
 ```
+
+Le script crée `.env` avec des secrets aléatoires au premier lancement, démarre toute la pile, vérifie que l'API est
+en bonne santé et joignable, puis affiche les adresses. Ports réglables dans `.env` : `NUTRI_PORT`, `GRAFANA_PORT`.
 
 | Service | Adresse |
 |---|---|
-| Application | http://localhost:8000 |
+| Application | http://127.0.0.1:8000 |
 | Prometheus (règles et alertes : onglet *Alerts*) | http://127.0.0.1:9090 |
 | Alertmanager | http://127.0.0.1:9093 |
 | Grafana (dossier *NutriPredict*) | http://127.0.0.1:3000 |
 
-Les ports de supervision ne sont publiés que sur `127.0.0.1` ; la base n'est pas publiée du tout.
+Tous les ports ne sont publiés que sur `127.0.0.1` ; la base n'est pas publiée du tout.
 
 ## Test en bac à sable
 
-1. Démarrer la pile (`docker compose up -d`).
+1. Démarrer la pile (`bash scripts/start.sh --sans-ia`).
 2. `python monitoring/simulate_traffic.py --url http://localhost:8000` : 40 prédictions sur des profils proches de
    l'entraînement (score de dérive bas), puis 40 sur des profils plus âgés et plus lourds (score > 0,5).
 3. Dans Prometheus, l'alerte `DeriveDesEntrees` passe en *pending* puis *firing* après 30 min (pour une démonstration

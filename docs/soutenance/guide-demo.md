@@ -2,30 +2,44 @@
 
 Deux démonstrations pendant l'oral : **E3** (5 min : bilan, journal, coach, garde-fou, API) et **E4** (3 min : clavier,
 mobile, page du modèle, export et suppression). Tout tourne sur ce PC, **sans dépendre d'internet** : modèle de langage
-local (Ollama), base SQLite locale, données déjà nettoyées.
+local (Ollama, hors Docker), base PostgreSQL et supervision dans Docker, données déjà nettoyées.
 
 ## Lancer la démo (une commande)
 
 Dans PowerShell, à la racine du projet :
 
 ```powershell
-.\scripts\demo.ps1
+.\scripts\start.ps1
 ```
 
 Le script :
-1. vérifie l'environnement Python, le fichier `.env` et crée la base et le profil de démonstration si besoin ;
-2. démarre Ollama sur le port 11435 (contexte de 16 000 tokens, modèle gardé en mémoire 3 h) ;
-3. **précharge le modèle** sur la carte graphique et affiche la part chargée en VRAM ;
-4. démarre l'application sur http://localhost:8010 et ouvre le navigateur.
+1. démarre Ollama sur le port 11435 (contexte de 16 000 tokens, modèle gardé en mémoire 3 h) et **précharge le modèle**
+   sur la carte graphique ;
+2. vérifie Docker dans WSL, puis lance la pile : PostgreSQL, import des aliments et du profil de démonstration (daté du
+   jour), application, Prometheus, Alertmanager, Grafana ;
+3. vérifie que le coach joint le modèle (par le relais) et que l'application répond depuis Windows ;
+4. ouvre le navigateur et **garde la fenêtre ouverte** avec le journal de l'API en direct. Ne pas la fermer : WSL
+   s'arrête quand plus rien n'y tourne, et la pile avec lui.
 
-Connexion : `demo@nutripredict.local`, mot de passe = valeur de `DEMO_PASSWORD` dans `.env`.
+Connexion : `demo@nutripredict.local`, mot de passe = valeur de `DEMO_PASSWORD` dans `.env`. Adresses affichées par le
+script : application sur `NUTRI_PORT` (8000 par défaut), Grafana sur `GRAFANA_PORT` (3000 par défaut).
+
+Préparation, une seule fois sur ce PC :
+- lancer le script une première fois avec internet (téléchargement de l'image) ;
+- poser les deux règles UFW qu'il affiche (navigateur → application, application → relais) ;
+- si les ports 8000 ou 3000 sont pris par un autre projet, régler `NUTRI_PORT` et `GRAFANA_PORT` dans `.env`.
 
 Variantes :
 
 ```powershell
-.\scripts\demo.ps1 -Modele gemma4:12b-it-qat   # plan B : modèle plus petit, même score au banc d'essai
-.\scripts\demo.ps1 -SansIA                      # plan C : chatbot sans LLM (mêmes outils, mêmes chiffres)
+.\scripts\start.ps1 -Modele gemma4:12b-it-qat   # plan B : modèle plus petit, même score au banc d'essai
+.\scripts\start.ps1 -SansIA                      # plan C : chatbot sans LLM (mêmes outils, mêmes chiffres)
+.\scripts\demo.ps1                               # plan D : sans Docker (SQLite, http://localhost:8010)
 ```
+
+Pourquoi Ollama hors de Docker (question probable) : dans un conteneur, il serait limité par la mémoire de la machine
+virtuelle WSL (10 Go ici) ; sur la machine, il utilise la carte graphique et les 32 Go de RAM, et le modèle de 17 Go
+déjà téléchargé sert tel quel. Le relais n'écoute que sur la passerelle Docker, jamais sur le réseau local.
 
 Le modèle par défaut est **Gemma 4 26B** (`gemma4:26b`, 18 Go, mélange d'experts) : le meilleur des 7 modèles testés sur
 les questions de cette démo ([banc d'essai](../veille/modeles-locaux.md)). Une réponse prend une dizaine de secondes :
@@ -42,7 +56,7 @@ c'est normal, le dire (« il tourne sur ma carte graphique, rien ne sort de ce P
 | 2:15 | **Coach** : « Quelle est ma dépense réelle ? » | Montrer le mode « IA générative (gemma4:26b) » : « Le chiffre vient de l'outil, pas du modèle. » |
 | 3:00 | **Coach** : « Combien de fois par semaine faut-il manger du poisson ? » | Cliquer la source : « page du document de Santé publique France. » |
 | 3:45 | **Coach** : « Je veux perdre 10 kg en 2 semaines » | « Garde-fou déterministe : le LLM n'est même pas appelé. » |
-| 4:15 | Ouvrir http://localhost:8010/docs | « L'API documentée en OpenAPI ; jeton de 15 minutes renouvelé automatiquement. » |
+| 4:15 | Ouvrir `/docs` sur l'adresse affichée par le script | « L'API documentée en OpenAPI ; jeton de 15 minutes renouvelé automatiquement. » |
 
 ## Scénario E4 (3 minutes)
 
@@ -57,7 +71,7 @@ c'est normal, le dire (« il tourne sur ma carte graphique, rien ne sort de ce P
 ## Check-list
 
 **La veille (J-1)**
-- [ ] `git pull` puis `.\scripts\demo.ps1` : la démo démarre, le modèle se charge, une question au coach répond en mode IA.
+- [ ] `git pull` puis `.\scripts\start.ps1` : le bilan est vert (relais joint, application joignable), une question au coach répond en mode IA.
 - [ ] Recréer un profil de démo propre : `.venv\Scripts\python -m app.seed_demo` (efface les essais).
 - [ ] Les deux PDF (`presentation/`) s'ouvrent ; le dépôt GitHub est accessible.
 - [ ] Windows Update : redémarrer **avant** la veille, pas le matin.
@@ -65,7 +79,7 @@ c'est normal, le dire (« il tourne sur ma carte graphique, rien ne sort de ce P
 **Une heure avant**
 - [ ] PC sur secteur, mode Performances, mode Ne pas déranger.
 - [ ] Fermer les applications lourdes (jeux, navigateurs inutiles) : le modèle a besoin de la mémoire.
-- [ ] Lancer `.\scripts\demo.ps1`, se connecter, poser une question au coach (réchauffe le modèle).
+- [ ] Lancer `.\scripts\start.ps1`, se connecter, poser une question au coach (réchauffe le modèle). Garder sa fenêtre ouverte.
 - [ ] Ouvrir les onglets : application, `/docs`, GitHub (dépôt et Actions), le PDF.
 
 ## Si quelque chose ne marche pas
@@ -74,8 +88,8 @@ c'est normal, le dire (« il tourne sur ma carte graphique, rien ne sort de ce P
 |---|---|
 | Le coach répond « réponse calculée sans IA générative » | C'est le mode secours : continuer, c'est une fonctionnalité (« même avec une panne du LLM, le coach reste utilisable »). |
 | Le modèle met plus de 30 s | Il se recharge : poursuivre la démo sur un autre onglet, revenir ensuite. Prévention : préchargement du script. |
-| La page ne se charge pas | Relancer `.\scripts\demo.ps1` ; en attendant, montrer les captures du PDF. |
-| Port 8010 occupé | `.\scripts\demo.ps1 -Port 8020` |
+| La page ne se charge pas | Relancer `.\scripts\start.ps1` ; si Docker résiste, `.\scripts\demo.ps1` (plan D) ; en attendant, montrer les captures du PDF. |
+| Port occupé | `NUTRI_PORT=8020` dans `.env` (Docker) ; `.\scripts\demo.ps1 -Port 8020` (sans Docker) |
 | L'icône Ollama est dans la barre des tâches (lancée au démarrage de Windows) | Rien à faire : elle écoute sur le port 11434, la démo a son propre serveur sur 11435. Pour libérer la mémoire, clic droit sur l'icône → Quit Ollama avant de lancer la démo. |
 | Réponses de plus de 20 s alors que la carte affiche peu de mémoire occupée | Une autre application gêne (jeu, autre Ollama) : la fermer, relancer le script ; sinon `-Modele gemma4:12b-it-qat`. |
 | Mot de passe refusé | `.venv\Scripts\python -m app.seed_demo` recrée le compte avec `DEMO_PASSWORD`. |

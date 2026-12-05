@@ -112,11 +112,12 @@ FR = {
     "facts": [("Lyon", None), ("Certification Simplon, janvier 2027", None), ("valentinperies.fr", "https://valentinperies.fr")],
     "install_title": "L'installer",
     "install_statement": 'Installez-le, <a href="' + REPO + '">lisez le code</a>, ou faites-en le vôtre.',
-    "install_text": "Sous Windows avec une carte graphique, une commande lance tout, modèle de langage compris. "
-                    "Ailleurs, Docker suffit. Le README détaille la configuration.",
+    "install_text": "Une commande lance tout. Le modèle de langage tourne sur la machine, avec la carte graphique ; "
+                    "la base, l'application et la supervision tournent dans Docker. Le script crée les secrets, "
+                    "vérifie que tout répond et ouvre le navigateur. Le README détaille les options.",
     "install_code": "git clone https://github.com/Rateur/nutri-predict\n"
-                    ".\\scripts\\demo.ps1             # Windows, carte graphique\n"
-                    "docker compose up -d --build    # ailleurs",
+                    ".\\scripts\\start.ps1        # Windows\n"
+                    "bash scripts/start.sh      # Linux, macOS",
     "footer": [("Projet", [("Code source", REPO), ("Dernière version", f"{REPO}/releases/latest"),
                            ("Licence MIT", f"{BLOB}/LICENSE")]),
                ("Documentation", [("README", f"{REPO}#readme"),
@@ -210,11 +211,12 @@ EN = {
     "facts": [("Lyon, France", None), ("Simplon certification, January 2027", None), ("valentinperies.fr", "https://valentinperies.fr")],
     "install_title": "Install it",
     "install_statement": 'Install it, <a href="' + REPO + '">read the code</a>, or make it yours.',
-    "install_text": "On Windows with a graphics card, one command starts everything, language model included. "
-                    "Anywhere else, Docker is enough. The README covers the setup.",
+    "install_text": "One command starts everything. The language model runs on the machine, with the graphics card; "
+                    "the database, the app and the monitoring run in Docker. The script creates the secrets, "
+                    "checks that everything answers and opens the browser. The README covers the options.",
     "install_code": "git clone https://github.com/Rateur/nutri-predict\n"
-                    ".\\scripts\\demo.ps1             # Windows, graphics card\n"
-                    "docker compose up -d --build    # anywhere else",
+                    ".\\scripts\\start.ps1        # Windows\n"
+                    "bash scripts/start.sh      # Linux, macOS",
     "footer": [("Project", [("Source code", REPO), ("Latest release", f"{REPO}/releases/latest"),
                             ("MIT license", f"{BLOB}/LICENSE")]),
                ("Documentation", [("README", f"{REPO}#readme"),
