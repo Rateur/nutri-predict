@@ -1,0 +1,107 @@
+# Questions probables du jury et réponses préparées
+
+Réponses courtes (30 secondes), suivies de la preuve à montrer. Règle d'or : **répondre, puis montrer**.
+
+## Données (E1)
+
+1. **Vos données sont-elles réelles ?** Oui. Le modèle est entraîné sur 11 707 adultes de l'enquête NHANES dont la masse
+   grasse a été **mesurée** par DXA (CDC, domaine public). Aucune cible n'est simulée. *Montrer `quality_report.json`.*
+2. **Pourquoi des données américaines ?** C'est la seule grande base ouverte avec une mesure DXA et des mensurations.
+   C'est une limite assumée, écrite dans la fiche du modèle ; la validation sur une population française est la première
+   condition de la PoC.
+3. **Où est le big data ?** Open Food Facts : 4,8 millions de produits, environ 6 Go en Parquet. DuckDB l'interroge en SQL
+   à distance en ne lisant que les colonnes utiles. *Montrer `off_france_top.sql`.*
+4. **Quelles sont vos 5 sources d'extraction ?** Fichiers (NHANES, Ciqual), API REST (Open Food Facts), scraping
+   (Santé publique France), big data (Parquet OFF via DuckDB), base de données (export SQL de la base de l'application).
+5. **Comment avez-vous nettoyé ?** Avec des règles nommées et comptées : scan DXA incomplet (2 976 lignes), mineurs
+   (6 350), mesures manquantes (1 586), incohérence calorique d'Atwater pour Open Food Facts (343)…
+6. **Qu'avez-vous fait quand une source est tombée ?** Le site Ciqual était en maintenance : bascule vers le dépôt officiel
+   sur Recherche Data Gouv (Ciqual 2025). Mangerbouger.fr était en maintenance et anses.fr protégé contre les robots :
+   scraping de Santé publique France, dont le robots.txt l'autorise.
+7. **Pourquoi PostgreSQL ?** Données relationnelles, intégrité référentielle (suppression en cascade = droit à
+   l'effacement), transactions ACID pour des données de santé. SQLite seulement en développement.
+8. **Comment protégez-vous les données de santé ?** Chiffrement AES-256-GCM colonne par colonne, clé hors du dépôt,
+   consentement explicite horodaté, purge automatique, export et effacement en libre-service.
+9. **Le RGPD s'applique-t-il vraiment ?** Oui : poids et mesures d'une personne = données de santé (art. 9). Base légale :
+   consentement explicite. En production réelle, il faudrait un hébergeur certifié HDS.
+
+## IA et service (E2, E3)
+
+10. **Pourquoi un gradient boosting ?** Données tabulaires de taille moyenne : il a battu la régression linéaire en
+    validation croisée (MAE 2,60 contre 2,72) sans réglage excessif. Un réseau de neurones n'apporte rien ici.
+11. **Comment savez-vous que le modèle est bon ?** Il est comparé à une formule publiée (RFM 2018) sur des personnes de
+    2017-2018 jamais vues : 2,68 points d'erreur contre 3,16, soit 15 % de moins. Et il est meilleur dans chaque sous-groupe.
+12. **Pourquoi un découpage temporel ?** Pour simuler l'arrivée de nouvelles personnes après l'entraînement ; c'est plus
+    exigeant qu'un découpage aléatoire.
+13. **Que veut dire votre intervalle à 90 % ?** Calculé par conformal split sur les erreurs hors pli : il contient la vraie
+    valeur dans 89 % des cas du test. On affiche toujours une fourchette, jamais un chiffre seul.
+14. **Le modèle est-il équitable ?** On mesure l'erreur par sexe, âge, IMC et origine. L'origine n'est **pas** une variable
+    du modèle, elle ne sert qu'à vérifier l'équité. Le modèle bat RFM partout.
+15. **Quelle variable compte le plus ?** Le sexe puis le tour de taille (importance par permutation), cohérent avec la
+    physiologie.
+16. **À quoi sert le filtre de Kalman ?** À corriger la formule de dépense avec les pesées réelles. Il gère le bruit (eau,
+    digestion) et les jours manquants, et donne un intervalle de confiance. Sur le profil de démonstration : 2 890 kcal
+    prédits par la formule, 2 630 ± 208 kcal mesurés.
+17. **Vous avez simulé des données pour le Kalman ?** Seulement dans les **tests**, pour vérifier qu'il retrouve une dépense
+    connue d'avance. Aucun modèle n'est entraîné sur des données simulées. Le profil de démonstration est fictif par
+    respect du RGPD, et c'est écrit.
+18. **Pourquoi le modèle de Hall plutôt que 7 700 kcal par kg ?** La règle des 7 700 suppose une perte linéaire sans fin ;
+    le corps s'adapte. Hall linéarisé : la perte ralentit, ce qui donne des attentes réalistes et moins d'abandon.
+19. **Pourquoi Mistral ?** Benchmark de 5 services : meilleur en français, appels d'outils, société et hébergement
+    européens, impact environnemental publié, coût de quelques euros. Gemini gratuit est exclu par ses propres CGU.
+20. **Et si Mistral tombe ?** Mode de secours automatique : mêmes outils, mêmes chiffres, sans LLM. L'alerte
+    `ChatbotEnModeSecours` prévient l'équipe.
+21. **Comment empêchez-vous le chatbot d'halluciner ?** Il ne produit aucun chiffre lui-même : bilan, aliments, masse grasse
+    et prévision viennent d'outils testés ; les conseils viennent des recommandations officielles, citées avec la page.
+22. **Injection de prompt ?** Outils en lecture seule, liés au compte côté serveur, résultats présentés comme des données,
+    4 tours maximum, garde-fous déterministes avant et après le LLM.
+23. **Que voit Mistral de l'utilisateur ?** La question et des chiffres, jamais le nom ni l'e-mail. Le texte des
+    conversations n'est pas stocké.
+24. **Pourquoi BM25 et pas des embeddings ?** 102 passages : BM25 répond en moins d'une milliseconde, sans modèle à
+    héberger, et on sait pourquoi un passage remonte.
+
+## Application et industrialisation (E3, E4)
+
+25. **Comment fonctionne l'authentification ?** JWT d'accès de 15 minutes et jeton de renouvellement de 7 jours, avec
+    rotation à chaque usage ; la réutilisation d'un jeton déjà échangé révoque toute la famille.
+26. **Quelles protections OWASP ?** Contrôle par objet (aucun identifiant d'utilisateur dans les routes), validation stricte
+    (champs inconnus refusés), limitation de débit, réponse identique pour e-mail inconnu ou mauvais mot de passe, CSP
+    stricte, en-têtes de sécurité, codes-barres validés avant tout appel externe.
+27. **Comment testez-vous ?** 96 tests, 89 % de couverture, seuil bloquant à 80 %, exécutés sur PostgreSQL en CI.
+28. **Que fait votre CI ?** Lint, tests sur PostgreSQL, couverture, vérification des règles d'alerte, construction et
+    démarrage de l'image.
+29. **Et la chaîne MLOps ?** Tests des données, entraînement suivi par MLflow, validation (le modèle doit battre RFM sinon
+    rien n'est livré), rapport d'évaluation posté sur la pull request.
+30. **Comment livrez-vous ?** Sur un tag de version : la CI est rejouée, l'image est publiée sur GHCR, puis la release est
+    créée avec la fiche du modèle.
+31. **Pourquoi pas de React ?** Pas d'étape de build, page légère, CSP stricte sans exception : c'est aussi un choix
+    d'éco-conception.
+32. **Accessibilité ?** Critères RGAA dans chaque user story : libellés, focus visible, navigation clavier, graphiques
+    décrits, contrastes ≥ 6,5:1, mouvement réduit respecté.
+33. **Comment avez-vous travaillé en agile seul ?** Sprints d'une semaine, Kanban Notion, une branche par carte, revue
+    et rétrospective chaque vendredi ; les pistes abandonnées sont tracées avec leur raison.
+
+## Monitoring et incident (E5)
+
+34. **Quelles métriques suivez-vous ?** Disponibilité, erreurs 5xx, latence p95, échecs de connexion, latence du modèle,
+    dérive des entrées, part hors domaine, repli du chatbot, erreurs et jetons LLM. 11 règles d'alerte, seuils justifiés.
+35. **Comment calculez-vous la dérive ?** Écart entre la moyenne des 200 dernières entrées et la moyenne d'entraînement,
+    en écarts-types. Au-delà de 0,5 (effet « moyen » de Cohen) pendant 30 minutes : alerte.
+36. **Vos alertes fonctionnent-elles vraiment ?** Prometheus → Alertmanager → webhook de l'application protégé par jeton
+    → journal JSON, compteur et liste pour l'administrateur. Testé en bac à sable et par un test automatisé.
+37. **Racontez votre incident.** Le monitoring a montré une dérive (scores jusqu'à 1,05) alors qu'un seul utilisateur
+    rechargeait son bilan : chaque affichage comptait comme une prédiction. Reproduit par un test (40 lignes au lieu
+    d'une), corrigé (un profil compte une fois par jour), fusionné depuis une branche `fix/`, documenté.
+38. **Quand réentraîner ?** Dérive persistante plus de 24 h, plus de 20 % d'entrées hors domaine, ou nouvelle vague NHANES.
+    Export pseudonymisé pour analyser la population, puis chaîne MLOps.
+
+## Questions pièges
+
+39. **Votre projet de la session précédente était-il faux ?** Oui : la cible était calculée par une formule, le modèle la
+    réapprenait. Je l'ai reconnu, abandonné, et reconstruit sur des données mesurées avec une référence à battre.
+40. **Est-ce un dispositif médical ?** Non : bien-être, sans diagnostic ni traitement. Le coach oriente vers un
+    professionnel dans les situations sensibles. C'est un système à risque limité au sens de l'AI Act (transparence).
+41. **Qu'est-ce qui n'est pas fini ?** Valider le modèle sur une population française, essayer le filtre de Kalman sur de
+    vrais suivis de 6 à 8 semaines, et déployer en hébergement HDS. C'est écrit dans l'avis de la PoC.
+42. **Combien ça coûte ?** 0 € d'infrastructure en développement, environ 5 € de crédits LLM pour la démonstration,
+    environ 5 € par mois d'hébergement européen.

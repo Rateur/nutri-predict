@@ -1,0 +1,54 @@
+# Stratégie et plan de tests (C9, C12, C17, C18)
+
+**96 tests automatisés** (pytest), exécutés à chaque push par la CI sur **PostgreSQL 16**, et en local sur SQLite.
+Couverture de lignes : **89 %**, avec un seuil bloquant à **80 %** (`fail_under` dans `pyproject.toml`).
+
+## Environnement de test
+
+- Python 3.12, `pip install -r requirements-dev.txt`.
+- `tests/conftest.py` crée une base SQLite temporaire et des secrets éphémères **avant** l'import de l'application :
+  aucun secret réel, aucune donnée réelle de personne.
+- Services externes simulés : LLM (réponses scriptées via `httpx.MockTransport`), Open Food Facts (fonction remplacée),
+  flux RSS (contenu fixe). Les tests ne dépendent pas du réseau.
+
+```bash
+pytest                         # toute la suite
+pytest --cov --cov-report=html # couverture ligne par ligne dans htmlcov/
+pytest tests/test_model.py     # seulement le modèle
+```
+
+La couverture est calculée par `pytest-cov` (coverage.py) sur `app/`, `pipeline/` et `ml/`. Sont exclus, et testés
+autrement : le script d'entraînement (exécuté et validé par la chaîne MLOps) et les deux scripts d'extraction réseau
+(exécutés en conditions réelles, résultats contrôlés par les tests de données).
+
+## Cas de test par partie
+
+| Partie visée | Fichier | Périmètre | Stratégie |
+|---|---|---|---|
+| **Données : nettoyage** | `test_pipeline.py` (15) | Conversion des valeurs Ciqual (« traces », « < 0,5 », virgules), règles de rejet NHANES et aliments, cohérence d'Atwater, découpage des recommandations, en-têtes Excel multilignes | Petits jeux construits à la main avec un cas par règle ; on vérifie la ligne gardée **et** le compteur de rejet |
+| **Données : validation du jeu d'entraînement** | `test_model.py` (2) | Schéma, absence de manques, unicité, bornes (18-59 ans, 3-65 %), 4 cycles, > 10 000 lignes | Assertions sur le fichier versionné, rejouées dans la chaîne MLOps avant l'entraînement |
+| **Modèle : préparation** | `test_model.py` (2) | Variables dérivées (IMC, taille / tour de taille), formules RFM et Deurenberg | Valeurs calculées à la main |
+| **Modèle : qualité** | `test_model.py` (3) | MAE < RFM et < 3 points, R² > 0,75, couverture de l'intervalle à 90 % entre 85 et 95 %, fiche cohérente avec l'artefact | Sur le **test temporel 2017-2018**, jamais vu à l'entraînement |
+| **Modèle : comportement** | `test_model.py` (3) | Plus de tour de taille donne plus de masse grasse ; femme > homme à mesures égales ; sortie bornée avec intervalle | Tests directionnels (invariance et monotonie attendues par la physiologie) |
+| **Science** | `test_science.py` (14) | Équations de métabolisme, objectif avec planchers, Hall contre 7 700, filtre de Kalman (précision, rétrécissement de l'intervalle, jours manquants) | Valeurs publiées ; trajectoires **simulées** par le modèle de Hall uniquement pour vérifier que le filtre retrouve une valeur connue |
+| **Base de données** | `test_database.py` (8) | Chiffrement au repos, hachage scrypt, unicité d'une pesée par jour, contraintes CHECK, import idempotent, purge RGPD, extraction SQL pseudonymisée | Base réelle (SQLite en local, PostgreSQL en CI), vidée avant et après chaque test |
+| **API : authentification** | `test_api.py` (5) | Inscription (consentement, affectation de masse refusée), connexion uniforme et limitée, rotation et réutilisation des jetons, déconnexion, jetons expirés ou forgés | Client HTTP de test sur l'application complète |
+| **API : accès et droits** | `test_api.py` (5) + `test_monitoring.py` (1) | Contrôle par objet (BOLA), clé partenaire, rôle admin, pagination, webhook d'alertes | Un test par règle d'autorisation, cas autorisé **et** refusé |
+| **API : composants métier** | `test_api.py` (7) | Profil, pesées, journal, export, effacement, masse grasse, bilan, prévision, fiche du modèle, aliments, code-barres (cache, service en panne) | Scénarios complets ; services externes simulés |
+| **Chatbot** | `test_chatbot.py` (15) | BM25, garde-fous (6 cas), mode de secours, boucle d'appels d'outils, aucune identité envoyée, repli sur erreur 402, garde-fou de sortie, validation des entrées | LLM simulé, contenu des requêtes inspecté |
+| **Clients externes** | `test_clients.py` (8) | Validation des codes-barres, normalisation Open Food Facts, erreurs HTTP, profil de démonstration | `httpx.MockTransport` |
+| **Monitoring** | `test_monitoring.py` (7) | Score de dérive bas puis haut, hors domaine, webhook, règles et tableau de bord cohérents avec les métriques, **non-régression de l'incident du 05/12** | Métriques lues dans le registre Prometheus |
+| **Veille** | `test_veille.py` (2) | Lecture RSS et Atom, filtrage par thème et date, flux en panne | Flux fixes |
+
+## Dans la CI
+
+| Étape | Outil | Bloquant |
+|---|---|---|
+| Qualité du code | ruff (style, imports, bugbear, sécurité bandit) | oui |
+| Tests + couverture ≥ 80 % | pytest, pytest-cov, PostgreSQL 16 | oui |
+| Règles d'alerte et configurations | promtool, amtool, `docker compose config` | oui |
+| Image Docker construite et démarrée | buildx, `curl /ready` | oui |
+| Données → entraînement → validation | chaîne MLOps (`mlops.yml`) | oui (barrière : battre RFM) |
+
+Rapports produits : JUnit XML et couverture XML (artefacts), tableau récapitulatif dans le résumé d'exécution GitHub,
+rapport d'évaluation du modèle en commentaire de la pull request.
