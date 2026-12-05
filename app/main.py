@@ -23,8 +23,9 @@ from app.bodyfat import BodyFatModel
 from app.config import get_settings
 from app.db import SessionLocal, init_db
 from app.deps import limiter
+from app.knowledge import BM25Index
 from app.monitoring import DriftMonitor
-from app.routers import auth, coach, data, foods, me
+from app.routers import auth, chat, coach, data, foods, me
 
 ROOT = Path(__file__).resolve().parents[1]
 STATIC = Path(__file__).resolve().parent / "static"
@@ -52,6 +53,7 @@ async def lifespan(app: FastAPI):
     app.state.bodyfat = BodyFatModel.load()
     app.state.drift = DriftMonitor(app.state.bodyfat.card["reference"])
     app.state.guidelines = json.loads((ROOT / "data" / "processed" / "guidelines.json").read_text(encoding="utf-8"))
+    app.state.knowledge = BM25Index(app.state.guidelines)
     app.state.bodyfat_dataset = pd.read_parquet(ROOT / "data" / "processed" / "bodyfat.parquet")
     log.info("demarrage", modele=app.state.bodyfat.version, passages=len(app.state.guidelines))
     yield
@@ -92,7 +94,7 @@ def create_app() -> FastAPI:
                 "connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'")
         return response
 
-    for router in (auth.router, me.router, coach.router, foods.router, data.router):
+    for router in (auth.router, me.router, coach.router, chat.router, foods.router, data.router):
         app.include_router(router)
 
     @app.get("/health", tags=["Supervision"], summary="Le processus répond")
