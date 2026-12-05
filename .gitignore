@@ -33,3 +33,5 @@ tasks/
 presentation/*.html
 presentation/vendor/
 presentation/rapports/*.html
+.taste-skill/
+site/dist/
