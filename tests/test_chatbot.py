@@ -177,6 +177,26 @@ def test_invented_page_citations_are_removed(client, headers, monkeypatch):
     assert reply["sources"] and reply["modele"]                      # extraits fournis au modèle, modèle nommé
 
 
+def test_bodyfat_tool_reads_the_profile(client, headers, monkeypatch):
+    # banc d'essai du 05/12 : tous les modèles redemandaient sexe, âge, poids et taille, déjà dans le profil
+    calls = []
+
+    def handler(request: httpx.Request):
+        body = json.loads(request.content)
+        calls.append(body)
+        if len(calls) == 1:
+            return httpx.Response(200, json={"choices": [{"message": {"role": "assistant", "content": "", "tool_calls": [
+                {"id": "c1", "type": "function", "function": {"name": "estimate_bodyfat", "arguments": '{"waist_cm": 92}'}}]}}]})
+        result = json.loads([m for m in body["messages"] if m["role"] == "tool"][-1]["content"])
+        return httpx.Response(200, json={"choices": [{"message": {
+            "role": "assistant", "content": f"Environ {result['body_fat_pct']} % de masse grasse."}}]})
+
+    _mock_llm(monkeypatch, handler)
+    reply = client.post("/api/v1/chat", headers=headers, json={"message": "Tour de taille 92 cm : ma masse grasse ?"}).json()
+    assert reply["mode"] == "llm" and "estimate_bodyfat" in reply["tools"]
+    assert "erreur" not in reply["answer"] and 15 < float(reply["answer"].split()[1]) < 50
+
+
 def test_eating_disorder_history_blocks_weight_loss_advice(client):
     limiter.reset()
     tokens = client.post("/api/v1/auth/register", json={"email": "tca@test.fr", "password": PASSWORD,

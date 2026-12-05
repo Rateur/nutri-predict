@@ -12,6 +12,7 @@ import json
 import re
 import time
 import unicodedata
+from datetime import date
 
 import httpx
 from pydantic import ValidationError
@@ -61,11 +62,13 @@ TOOLS = [
                        "required": ["query"]}}},
     {"type": "function", "function": {
         "name": "estimate_bodyfat",
-        "description": "Estime le % de masse grasse (modèle entraîné sur des mesures DXA) à partir de mensurations.",
+        "description": "Estime le % de masse grasse (modèle entraîné sur des mesures DXA) à partir du tour de taille. "
+                       "Sexe, âge, poids et taille sont lus dans le profil de l'utilisateur : ne les demande pas.",
         "parameters": {"type": "object", "properties": {
-            "sex": {"type": "string", "enum": ["F", "M"]}, "age": {"type": "integer"},
-            "weight_kg": {"type": "number"}, "height_cm": {"type": "number"}, "waist_cm": {"type": "number"}},
-            "required": ["sex", "age", "weight_kg", "height_cm", "waist_cm"]}}},
+            "waist_cm": {"type": "number"},
+            "sex": {"type": "string", "enum": ["F", "M"], "description": "Seulement pour une autre personne"},
+            "age": {"type": "integer"}, "weight_kg": {"type": "number"}, "height_cm": {"type": "number"}},
+            "required": ["waist_cm"]}}},
     {"type": "function", "function": {
         "name": "forecast_weight",
         "description": "Prévoit le poids pour un écart calorique quotidien constant (modèle de Hall et règle des 7 700 kcal).",
@@ -169,7 +172,12 @@ class ChatContext:
                          "proteines_g": f.protein_g, "glucides_g": f.carbs_g, "lipides_g": f.fat_g,
                          "fibres_g": f.fiber_g, "nutriscore": f.nutriscore} for f in foods] or {"resultat": "aucun aliment"}
             if name == "estimate_bodyfat":
-                inputs = BodyFatIn(**args).model_dump()
+                profile, given = self.user.profile, {k: v for k, v in args.items() if v is not None}
+                known = {} if profile is None else {"sex": profile.sex, "height_cm": profile.height_cm,
+                                                    "age": date.today().year - profile.birth_year}
+                if profile is not None and "weight_kg" not in given:
+                    known["weight_kg"] = self.summary()["tendance"]["poids_tendance_kg"]
+                inputs = BodyFatIn(**{**known, **given}).model_dump()
                 return predict_bodyfat(self.session, self.model, self.drift, **inputs)
             if name == "forecast_weight":
                 weight = args.get("weight_kg") or self.summary()["tendance"]["poids_tendance_kg"]
