@@ -18,6 +18,7 @@ Projet du titre RNCP 37827 « Développeur en intelligence artificielle » (Simp
 |---|---|---|
 | **Masse grasse** | 11 707 adultes de l'enquête NHANES (CDC), masse grasse mesurée par DXA | Erreur moyenne **2,68 points** sur des personnes jamais vues, contre 3,16 pour la formule publiée RFM (**−15 %**), meilleur dans chaque sous-groupe ; intervalle à 90 % qui couvre 89 % des cas |
 | **Dépense réelle** | Les pesées et le journal de l'utilisateur | Filtre de Kalman : la formule annonçait 2 890 kcal, les pesées du profil de démonstration disent **2 630 ± 208 kcal** |
+| **Antécédents** | Diabète, hypertension, thyroïde, trouble alimentaire, grossesse… (facultatifs, chiffrés) | Ils **adaptent les recommandations** (déficit supprimé ou plafonné, conseils) ; ajoutés au modèle, ils ne réduisent pas l'erreur ([étude](docs/parametres-pris-en-compte.md)) |
 | **Prévision** | Modèle dynamique de Hall (NIH) | La perte ralentit avec l'adaptation du corps, là où la règle des 7 700 kcal promet une perte linéaire |
 | **Aliments** | Ciqual 2025 (ANSES) + 27 000 produits Open Food Facts | 30 222 aliments nettoyés, recherche par nom ou code-barres |
 | **Conseils** | Recommandations de Santé publique France (PNNS) | Chatbot qui cite la page, garde-fous santé, aucun chiffre inventé |
@@ -96,12 +97,12 @@ flowchart LR
 | `app/` | API FastAPI, science (formules, Kalman, Hall), chatbot, interface web statique |
 | `monitoring/` | Prometheus, règles d'alerte, Alertmanager, tableau de bord Grafana, bac à sable |
 | `veille/` | Agrégateur RSS de veille |
-| `tests/` | 102 tests (89 % de couverture, seuil 80 %) |
+| `tests/` | 105 tests (89 % de couverture, seuil 80 %) |
 | `docs/` | Conception, Merise, RGPD, veille, benchmark, monitoring, incidents, tests, gestion de projet |
 
 ## Qualité et sécurité
 
-- **Tests** : 102 tests, exécutés sur PostgreSQL en CI ; seuil de couverture bloquant à 80 %. Voir [`docs/tests.md`](docs/tests.md).
+- **Tests** : 105 tests, exécutés sur PostgreSQL en CI ; seuil de couverture bloquant à 80 %. Voir [`docs/tests.md`](docs/tests.md).
 - **CI/CD** : lint, tests, vérification des règles d'alerte, image construite et démarrée ; chaîne MLOps avec rapport
   d'évaluation en commentaire de PR ; livraison sur tag vers GHCR puis release.
 - **Sécurité** : JWT court avec rotation, contrôle d'accès par objet, validation stricte, limitation de débit, CSP sans

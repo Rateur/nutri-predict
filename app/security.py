@@ -46,6 +46,18 @@ class EncryptedFloat(TypeDecorator):
         return None if value is None else float(decrypt(value))
 
 
+class EncryptedText(TypeDecorator):
+    """Texte court chiffré (antécédents médicaux) : lisible dans l'application, illisible en base."""
+    impl = String(400)
+    cache_ok = True
+
+    def process_bind_param(self, value, dialect):
+        return None if value is None else encrypt(value)
+
+    def process_result_value(self, value, dialect):
+        return None if value is None else decrypt(value)
+
+
 # --------------------------------------------------------------------------- Mots de passe (scrypt)
 
 _SCRYPT = {"n": 2 ** 14, "r": 8, "p": 1, "dklen": 32}

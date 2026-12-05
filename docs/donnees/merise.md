@@ -31,6 +31,7 @@ erDiagram
         string niveau_activite
         string objectif
         float poids_cible_kg "chiffré"
+        string antecedents "chiffré, facultatif"
     }
     MESURE {
         int id PK
@@ -92,7 +93,7 @@ erDiagram
 ## MLD — modèle logique
 
 - **utilisateur** (<u>id</u>, email, password_hash, role, health_consent_at, created_at, last_seen_at)
-- **profil** (<u>#user_id</u>, sex, birth_year, height_cm, activity, goal, target_weight_kg, updated_at)
+- **profil** (<u>#user_id</u>, sex, birth_year, height_cm, activity, goal, target_weight_kg, antecedents, updated_at)
 - **mesure** (<u>id</u>, #user_id, day, weight_kg, waist_cm) — unique (user_id, day)
 - **aliment** (<u>id</u>, source, source_id, name, name_search, brand, groupe, kcal, protein_g, carbs_g, fat_g, sugars_g, fiber_g, sat_fat_g, salt_g, nutriscore) — unique (source, source_id)
 - **entree_journal** (<u>id</u>, #user_id, #food_id, day, label, quantity_g, kcal, protein_g, carbs_g, fat_g, created_at)
@@ -128,8 +129,8 @@ Une base documentaire (MongoDB) a été écartée : les données sont fortement 
 
 ## Sécurité et RGPD dans le modèle
 
-- **Chiffrement applicatif AES-256-GCM** des données de santé (taille, poids, tour de taille, poids cible) via le type
-  `EncryptedFloat` : un vol de la base ne révèle pas ces valeurs. La clé est fournie par l'environnement, jamais versionnée.
+- **Chiffrement applicatif AES-256-GCM** des données de santé (taille, poids, tour de taille, poids cible, antécédents)
+  via les types `EncryptedFloat` et `EncryptedText` : un vol de la base ne révèle pas ces valeurs. La clé est fournie par l'environnement, jamais versionnée.
 - **Mots de passe** hachés avec scrypt (sel aléatoire, comparaison en temps constant).
 - **Minimisation** : année de naissance plutôt que date ; journal des prédictions sans identifiant et arrondi ;
   événements de chat sans le texte des messages.
@@ -142,3 +143,12 @@ python -m pipeline.import_db   # crée les tables puis importe data/processed/fo
 python -m app.seed_demo        # profil de démonstration FICTIF, 8 semaines de pesées et de repas
 python -m pipeline.purge --dry-run   # simulation de la procédure de tri RGPD
 ```
+
+## Évolution du schéma
+
+| Date | Changement | Script pour une base existante (PostgreSQL) |
+|---|---|---|
+| 05/12/2026 | Antécédents déclarés, chiffrés, dans `profil` | `ALTER TABLE profil ADD COLUMN antecedents VARCHAR(400);` |
+
+`create_all` crée les tables manquantes mais ne modifie pas une table existante : au-delà de ce projet, ces évolutions
+seraient gérées par un outil de migration (Alembic).

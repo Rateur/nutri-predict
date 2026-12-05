@@ -12,6 +12,8 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 Sex = Literal["F", "M"]
 Activity = Literal["sedentaire", "peu_actif", "actif", "tres_actif"]
 Goal = Literal["perte", "maintien", "prise"]
+Condition = Literal["tca", "grossesse_allaitement", "diabete", "renale", "cardiaque", "hypertension", "thyroide",
+                    "medicament_poids"]
 EMAIL = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,189}\.[a-zA-Z]{2,}$")
 
 
@@ -80,6 +82,8 @@ class ProfileIn(Strict):
     activity: Activity
     goal: Goal
     target_weight_kg: float | None = Field(default=None, ge=30, le=300)
+    conditions: list[Condition] = Field(default_factory=list, max_length=8,
+                                        description="Antécédents et situations déclarés (facultatif, donnée de santé chiffrée)")
 
 
 class ProfileOut(ProfileIn):

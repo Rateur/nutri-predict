@@ -210,7 +210,7 @@ function route() {
     if (link.dataset.view === view) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   }
-  ({ bilan: loadSummary, journal: loadJournal, coach: () => $("#chat-input").focus(), modele: loadModel, compte: () => {} })[view]();
+  ({ bilan: loadSummary, journal: loadJournal, coach: () => $("#chat-input").focus(), modele: loadModel, compte: loadAccount })[view]();
   $("#main").focus({ preventScroll: true });
 }
 
@@ -223,6 +223,7 @@ async function loadSummary() {
     if (error.status !== 409) throw error;
     $("#bilan-content").hidden = true;
     $("#bilan-empty").hidden = false;
+    $("#bilan-empty").append($("#profile-form"));
     try {
       await api("/api/v1/me/profile");
       $("#profile-form").hidden = true;
@@ -296,14 +297,31 @@ $("#profile-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const form = event.currentTarget;
   const data = Object.fromEntries(new FormData(form));
+  const conditions = [...form.querySelectorAll("input[name=conditions]:checked")].map((box) => box.value);
   const body = { sex: data.sex, birth_year: Number(data.birth_year), height_cm: Number(data.height_cm), activity: data.activity,
-                 goal: data.goal, target_weight_kg: data.target_weight_kg ? Number(data.target_weight_kg) : null };
+                 goal: data.goal, target_weight_kg: data.target_weight_kg ? Number(data.target_weight_kg) : null, conditions };
   try {
     await api("/api/v1/me/profile", { method: "PUT", body });
+    $(".form-error", form).textContent = "";
+    state.summary = null;
     toast("Profil enregistré");
-    location.hash = "#journal";
+    if (state.view !== "compte") location.hash = "#journal";
   } catch (error) { $(".form-error", form).textContent = error.message; }
 });
+
+async function loadAccount() {
+  // Le même formulaire sert à la création (bilan vide) et à la modification (Mon compte).
+  const form = $("#profile-form");
+  $("#profile-slot").append(form);
+  form.hidden = false;
+  try {
+    const profile = await api("/api/v1/me/profile");
+    form.querySelector(`input[name=sex][value=${profile.sex}]`).checked = true;
+    for (const name of ["birth_year", "height_cm", "activity", "goal"]) form[name].value = profile[name];
+    form.target_weight_kg.value = profile.target_weight_kg ?? "";
+    for (const box of form.querySelectorAll("input[name=conditions]")) box.checked = profile.conditions.includes(box.value);
+  } catch (error) { if (error.status !== 404) throw error; }
+}
 
 // ------------------------------------------------------------------ Journal
 

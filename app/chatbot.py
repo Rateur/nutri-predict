@@ -102,11 +102,16 @@ GUARDRAIL_ANSWERS = {
               "médecin plutôt qu'un objectif calorique calculé automatiquement.",
     "pathologie": "Avec une maladie ou un traitement, les apports doivent être adaptés par votre médecin ou un(e) "
                   "diététicien(ne)-nutritionniste. Je préfère ne pas vous donner de conseil chiffré dans ce cas.",
+    "antecedent_trouble_alimentaire": "Vous avez indiqué un antécédent de trouble du comportement alimentaire : je ne "
+                                      "donne pas de conseil orienté perte de poids. Un professionnel de santé peut vous "
+                                      "accompagner ; la Fédération française anorexie boulimie (ffab.fr) oriente vers des "
+                                      "structures spécialisées.",
     "objectif_extreme": "Un objectif aussi rapide ou un apport aussi bas est risqué (fonte musculaire, carences, reprise "
                         "de poids). Le coach limite la perte à 1 % du poids par semaine et ne descend jamais sous "
                         "1 200 kcal (femmes) ou 1 500 kcal (hommes) par jour sans suivi médical.",
 }
 # « 2 630 kcal/j » ne doit pas être lu « 630 kcal/j » : on exclut un nombre précédé d'un chiffre et d'un séparateur.
+WEIGHT_LOSS = re.compile(r"perdre|maigrir|r[ée]gime|d[ée]ficit|mincir|s[ée]cher|calories", re.I)
 LOW_INTAKE = re.compile(r"(?<!\d[\s  .,])\b([1-9]\d{2}|1[0-4]\d{2})\s?(?:kcal|calories)\s?(?:par jour|/\s?j)",
                         re.I)
 
@@ -142,7 +147,7 @@ class ChatContext:
             full = build_summary(self.session, self.user, self.model, self.drift)
             pick = {p["jour"]: p for p in full["prevision"]}
             self._summary = {
-                "profil": {k: full["profil"][k] for k in ("imc", "categorie_imc", "objectif", "poids_cible_kg")},
+                "profil": {k: full["profil"][k] for k in ("imc", "categorie_imc", "objectif", "poids_cible_kg", "antecedents")},
                 "masse_grasse": full["masse_grasse"] and {k: full["masse_grasse"][k] for k in ("body_fat_pct", "low", "high")},
                 "depense": full["depense"], "objectif_calorique": full["objectif_calorique"],
                 "apport_moyen_14j": full["apport_moyen_14j"], "tendance": full["tendance"],
@@ -274,6 +279,9 @@ def answer(message: str, history: list[dict], ctx: ChatContext, client: httpx.Cl
     start = time.perf_counter()
     tokens, provider, fallback = {"prompt": 0, "completion": 0}, "regles", False
     guardrail = check_guardrails(message)
+    profile = ctx.user.profile
+    if not guardrail and profile and "tca" in profile.conditions and WEIGHT_LOSS.search(message):
+        guardrail = "antecedent_trouble_alimentaire"  # antécédent déclaré : aucune réponse orientée perte de poids
     if guardrail:
         GUARDRAILS.labels(guardrail).inc()
         result, mode = {"answer": GUARDRAIL_ANSWERS[guardrail]}, "garde-fou"
