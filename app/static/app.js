@@ -432,7 +432,7 @@ async function ask(question) {
   $("#chat-form button").disabled = true;
   try {
     const reply = await api("/api/v1/chat", { method: "POST", body: { message: question, history: state.history.slice(-6) } });
-    const modes = { llm: "IA générative (Mistral)", secours: "réponse calculée sans IA générative", "garde-fou": "garde-fou santé" };
+    const modes = { llm: `IA générative (${reply.modele})`, secours: "réponse calculée sans IA générative", "garde-fou": "garde-fou santé" };
     const meta = h("span", { class: "meta" },
       h("span", { class: `mode mode-${reply.mode}` }, modes[reply.mode] || reply.mode),
       reply.sources.length ? [". Sources : ", ...reply.sources.flatMap((src, i) => [i ? ", " : "", h("a", { href: `${src.url}#page=${src.page}`, target: "_blank", rel: "noopener" }, `Santé publique France, p. ${src.page}`)])] : null,

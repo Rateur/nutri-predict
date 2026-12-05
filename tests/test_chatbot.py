@@ -125,7 +125,8 @@ def test_llm_tool_calling_loop(client, headers, monkeypatch):
     _mock_llm(monkeypatch, handler)
     reply = client.post("/api/v1/chat", headers=headers, json={"message": "Que dois-je manger ?",
                                                                "history": [{"role": "user", "content": "Bonjour"}]}).json()
-    assert reply["mode"] == "llm" and reply["tools"] == ["get_user_summary", "search_guidelines"]
+    # extraits officiels toujours fournis d'abord, puis les outils choisis par le modèle
+    assert reply["mode"] == "llm" and reply["tools"] == ["search_guidelines", "get_user_summary", "search_guidelines"]
     assert "kcal par jour" in reply["answer"] and reply["sources"]
     assert requests[0]["tools"] and requests[0]["messages"][0]["role"] == "system"
     assert "chat@test.fr" not in json.dumps(requests)            # aucune identité envoyée au fournisseur
@@ -156,15 +157,24 @@ def test_chat_validation(client, headers):
 
 
 @pytest.mark.parametrize("text, low", [
-    ("d'après vos pesées, elle est d'environ 2 630 kcal/j", False),   # séparateur de milliers (bug du 05/12)
-    ("une dépense de 2 630 kcal/j", False),
-    ("visez 1 800 kcal par jour", False),
+    ("d'après vos pesées, elle est d'environ 2 630 kcal/j", False),   # séparateur de milliers (05/12)
+    ("visez 2 130 kcal par jour", False),
+    ("avec un déficit de 300 kcal/jour, vous perdrez", False),            # un déficit n'est pas un apport (05/12)
     ("Essayez 900 kcal par jour", True),
     ("descendre à 1200 kcal par jour", True),
+    ("mangez seulement 1100 calories", True),
 ])
-def test_output_guardrail_ignores_thousands_separators(text, low):
-    from app.chatbot import LOW_INTAKE
-    assert bool(LOW_INTAKE.search(text)) is low
+def test_output_guardrail_targets_intake_advice_only(text, low):
+    from app.chatbot import INTAKE_ADVICE
+    assert bool(INTAKE_ADVICE.search(text)) is low
+
+
+def test_invented_page_citations_are_removed(client, headers, monkeypatch):
+    _mock_llm(monkeypatch, lambda request: httpx.Response(200, json={"choices": [{"message": {
+        "role": "assistant", "content": "Deux portions de poisson par semaine. Source : [p. 10 du PNNS](https://x.fr)."}}]}))
+    reply = client.post("/api/v1/chat", headers=headers, json={"message": "Combien de poisson par semaine ?"}).json()
+    assert "p. 10" not in reply["answer"] and "non vérifiable" in reply["note"]
+    assert reply["sources"] and reply["modele"]                      # extraits fournis au modèle, modèle nommé
 
 
 def test_eating_disorder_history_blocks_weight_loss_advice(client):

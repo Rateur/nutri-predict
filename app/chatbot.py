@@ -28,8 +28,8 @@ from app.routers.foods import search_foods
 from app.schemas import BodyFatIn
 
 DISCLAIMERS = {
-    "llm": "Réponse générée par une IA (Mistral) à partir de vos données et de sources officielles. Elle ne remplace pas "
-           "l'avis d'un médecin ou d'un(e) diététicien(ne)-nutritionniste.",
+    "llm": "Réponse générée par une IA ({modele}) à partir de vos données et de sources officielles. Elle ne remplace "
+           "pas l'avis d'un médecin ou d'un(e) diététicien(ne)-nutritionniste.",
     "secours": "Réponse calculée automatiquement par le coach à partir de vos données et de sources officielles. Elle ne "
                "remplace pas l'avis d'un médecin ou d'un(e) diététicien(ne)-nutritionniste.",
 }
@@ -110,10 +110,13 @@ GUARDRAIL_ANSWERS = {
                         "de poids). Le coach limite la perte à 1 % du poids par semaine et ne descend jamais sous "
                         "1 200 kcal (femmes) ou 1 500 kcal (hommes) par jour sans suivi médical.",
 }
-# « 2 630 kcal/j » ne doit pas être lu « 630 kcal/j » : on exclut un nombre précédé d'un chiffre et d'un séparateur.
 WEIGHT_LOSS = re.compile(r"perdre|maigrir|r[ée]gime|d[ée]ficit|mincir|s[ée]cher|calories", re.I)
-LOW_INTAKE = re.compile(r"(?<!\d[\s  .,])\b([1-9]\d{2}|1[0-4]\d{2})\s?(?:kcal|calories)\s?(?:par jour|/\s?j)",
-                        re.I)
+# Garde-fou de sortie : un APPORT conseillé sous 1 500 kcal (« mangez 900 kcal par jour »), jamais un déficit
+# (« un déficit de 300 kcal/jour ») ni un nombre à séparateur de milliers (« 2 630 kcal/j » n'est pas « 630 »).
+INTAKE_ADVICE = re.compile(r"(?:mang\w*|apport\w*|consomm\w*|vis\w*|descend\w*|limit\w* à|essay\w*|ne dépass\w*)"
+                           r"[^.\d]{0,25}(?<![\d\s][\s  ])\b([1-9]\d{2}|1[0-4]\d{2})\s?(?:kcal|calories)", re.I)
+# Référence de page citée par le LLM : « [p. 34] », « p. 34 », « [p. 10 du PNNS](https://…) ».
+CITATION = re.compile(r"\[?(?:source\s*:\s*)?\[?p\.\s?(\d+)[^\]\n.]{0,30}\]?(?:\(https?://[^)\s]+\))?", re.I)
 
 
 class LLMError(Exception):
@@ -191,13 +194,21 @@ def call_llm(messages: list[dict], client: httpx.Client) -> dict:
     response = client.post(settings.llm_api_url, timeout=settings.llm_timeout_seconds,
                            headers={"Authorization": f"Bearer {settings.llm_api_key}"},
                            json={"model": settings.llm_model, "messages": messages, "tools": TOOLS,
-                                 "tool_choice": "auto", "temperature": 0.3, "max_tokens": 600})
+                                 "tool_choice": "auto", "temperature": 0.3, "max_tokens": 600}
+                           | ({"reasoning_effort": settings.llm_reasoning_effort} if settings.llm_reasoning_effort else {}))
     response.raise_for_status()
     return response.json()
 
 
 def llm_answer(message: str, history: list[dict], ctx: ChatContext, client: httpx.Client) -> dict:
-    messages = [{"role": "system", "content": SYSTEM_PROMPT}, *history[-6:], {"role": "user", "content": message}]
+    # Les extraits officiels les plus proches de la question sont toujours fournis : un modèle local oublie parfois
+    # d'appeler l'outil de recherche et invente alors une page. Il ne peut ainsi citer que ce qu'il a reçu.
+    passages = ctx.run_tool("search_guidelines", {"question": message})
+    extracts = "\n".join(f"[p. {p['page']}] {p['extrait']}" for p in passages) or "aucun extrait pertinent"
+    context = ("Extraits officiels de Santé publique France les plus proches de la question. Cite la page entre crochets "
+               "seulement si l'extrait répond à la question ; n'invente jamais de page.\n" + extracts)
+    messages = [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "system", "content": context},
+                *history[-6:], {"role": "user", "content": message}]
     tokens = {"prompt": 0, "completion": 0}
     for _ in range(MAX_TOOL_ROUNDS + 1):
         payload = call_llm(messages, client)
@@ -207,7 +218,7 @@ def llm_answer(message: str, history: list[dict], ctx: ChatContext, client: http
         reply = payload["choices"][0]["message"]
         calls = reply.get("tool_calls") or []
         if not calls:
-            content = (reply.get("content") or "").strip()
+            content = re.sub(r"<think>.*?</think>", "", reply.get("content") or "", flags=re.S).strip()
             if not content:
                 raise LLMError("réponse vide")
             return {"answer": content, "tokens": tokens}
@@ -286,7 +297,8 @@ def answer(message: str, history: list[dict], ctx: ChatContext, client: httpx.Cl
         GUARDRAILS.labels(guardrail).inc()
         result, mode = {"answer": GUARDRAIL_ANSWERS[guardrail]}, "garde-fou"
     elif settings.llm_api_key:
-        provider = "mistral" if "mistral" in settings.llm_api_url else "llm"
+        url = settings.llm_api_url
+        provider = "mistral" if "mistral.ai" in url else "local" if ("127.0.0.1" in url or "localhost" in url) else "llm"
         try:
             with (client or httpx.Client()) as http:
                 result = llm_answer(message, history, ctx, http)
@@ -298,7 +310,15 @@ def answer(message: str, history: list[dict], ctx: ChatContext, client: httpx.Cl
     else:
         result, mode, fallback, provider = fallback_answer(message, ctx), "secours", True, "secours"
 
-    if LOW_INTAKE.search(result["answer"]):  # garde-fou de sortie
+    if mode == "llm":  # contrôle des citations : une page qui ne vient pas des extraits fournis est retirée
+        allowed = {source["page"] for source in ctx.sources.values()}
+        invented = [m for m in CITATION.finditer(result["answer"]) if int(m.group(1)) not in allowed]
+        for match in reversed(invented):
+            result["answer"] = result["answer"][:match.start()].rstrip() + result["answer"][match.end():]
+        if invented:
+            GUARDRAILS.labels("citation_non_verifiee").inc()
+            result["note"] = "Une référence de page non vérifiable a été retirée de la réponse."
+    if INTAKE_ADVICE.search(result["answer"]):  # garde-fou de sortie
         GUARDRAILS.labels("sortie_apport_bas").inc()
         guardrail = guardrail or "sortie_apport_bas"
         result["answer"] += (" Rappel : le coach ne conseille jamais moins de 1 200 kcal (femmes) ou 1 500 kcal "
@@ -312,5 +332,5 @@ def answer(message: str, history: list[dict], ctx: ChatContext, client: httpx.Cl
                               prompt_tokens=tokens["prompt"], completion_tokens=tokens["completion"],
                               tools=",".join(ctx.tools_used)[:200], fallback=fallback, guardrail=guardrail))
     ctx.session.commit()
-    return {**result, "mode": mode, "tools": ctx.tools_used, "sources": list(ctx.sources.values()),
-            "disclaimer": DISCLAIMERS[mode]}
+    return {**result, "mode": mode, "modele": settings.llm_model if mode == "llm" else None, "tools": ctx.tools_used,
+            "sources": list(ctx.sources.values()), "disclaimer": DISCLAIMERS[mode].format(modele=settings.llm_model)}

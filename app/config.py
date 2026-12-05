@@ -23,6 +23,8 @@ class Settings(BaseSettings):
     llm_model: str = "mistral-small-latest"
     llm_api_key: str = ""
     llm_timeout_seconds: float = 20
+    # Modèles à raisonnement servis par Ollama (gpt-oss, qwen3) : "low" pour des réponses rapides en démonstration.
+    llm_reasoning_effort: str = ""
     off_user_agent: str = "educational-data-pipeline/2.0"
     demo_password: str = ""
     # Jeton partagé avec Alertmanager pour le webhook /api/v1/ops/alerts
