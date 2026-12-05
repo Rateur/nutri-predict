@@ -26,3 +26,6 @@ mlartifacts/
 # Divers
 tasks/
 .DS_Store
+
+# Outils locaux
+.claude/
