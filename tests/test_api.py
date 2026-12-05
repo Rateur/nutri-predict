@@ -256,7 +256,7 @@ def test_data_api_access_control(client):
 def test_data_api_datasets(client):
     partner = {"X-API-Key": "cle-partenaire-test"}
     guidelines = client.get("/api/v1/data/guidelines", headers=partner).json()
-    assert guidelines["total"] == 93 and guidelines["items"][0]["source"] == "Santé publique France"
+    assert guidelines["total"] > 90 and guidelines["items"][0]["source"] == "Santé publique France"
     bodyfat = client.get("/api/v1/data/bodyfat", headers=partner, params={"cycle": "2017-2018", "page_size": 5}).json()
     assert bodyfat["total"] > 2000 and len(bodyfat["items"]) == 5
     food_id = client.get("/api/v1/data/foods", headers=partner).json()["items"][0]["id"]

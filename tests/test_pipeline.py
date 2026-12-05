@@ -4,7 +4,7 @@ import math
 import pandas as pd
 import pytest
 
-from pipeline.build_datasets import build_bodyfat, build_foods, build_guidelines, parse_ciqual_value
+from pipeline.build_datasets import build_bodyfat, build_foods, build_guidelines, parse_ciqual_value, split_topics
 from pipeline.extract_ciqual import select_columns
 from pipeline.scrape_guidelines import split_passages
 
@@ -85,6 +85,12 @@ def test_build_guidelines_keeps_recommendation_sections():
     report = {}
     kept = build_guidelines(raw, report)
     assert [p["id"] for p in kept] == ["spf-001"] and kept[0]["page"] == 33
+
+
+def test_split_topics_on_arrows():
+    fish = "Le poisson Recommandation principale : deux fois par semaine du poisson, dont un poisson gras. " * 2
+    starch = "Les féculents Recommandation principale : au moins un féculent complet par jour, pain, riz ou pâtes. " * 2
+    assert split_topics(f"Intro courte → {fish} → {starch} → fin") == [f"Intro courte {fish.strip()}", f"{starch.strip()} fin"]
 
 
 def test_split_passages_tracks_sections():

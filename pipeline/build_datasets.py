@@ -139,6 +139,22 @@ def build_foods(ciqual: pd.DataFrame, off: pd.DataFrame, report: dict) -> pd.Dat
 
 # --------------------------------------------------------------------------- Recommandations
 
+def split_topics(text: str, min_chars: int = 120) -> list[str]:
+    """Le document annonce chaque groupe d'aliments par « → » (« → Le poisson Recommandation principale… ») :
+    un passage par groupe donne une recherche bien plus précise qu'un bloc mélangeant poisson et féculents."""
+    pieces, carry = [], ""
+    for piece in (p.strip() for p in text.split("→")):
+        piece = f"{carry} {piece}".strip() if carry else piece
+        if len(piece) < min_chars:
+            carry = piece
+            continue
+        pieces.append(piece)
+        carry = ""
+    if carry:
+        pieces[-1:] = [f"{pieces[-1]} {carry}"] if pieces else [carry]
+    return pieces
+
+
 def build_guidelines(raw: dict, report: dict) -> list[dict]:
     """Garde les sections qui portent les recommandations (3 à 5), pas l'historique ni la méthode."""
     passages = []
@@ -147,9 +163,10 @@ def build_guidelines(raw: dict, report: dict) -> list[dict]:
         text = re.sub(r"(\w)- (\w)", r"\1\2", text)  # césures de fin de ligne du PDF
         if passage["section"][:1] not in {"3", "4", "5"} or len(text) < 200:
             continue
-        passages.append({"id": f"spf-{len(passages) + 1:03d}", "section": passage["section"],
-                         "page": passage["page"], "text": text, "source": passage["source"],
-                         "title": passage["title"], "url": passage["url"]})
+        for piece in split_topics(text):
+            passages.append({"id": f"spf-{len(passages) + 1:03d}", "section": passage["section"],
+                             "page": passage["page"], "text": piece, "source": passage["source"],
+                             "title": passage["title"], "url": passage["url"]})
     report["passages_bruts"] = len(raw["passages"])
     report["passages_gardes"] = len(passages)
     return passages
