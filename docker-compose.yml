@@ -7,9 +7,7 @@
 # Rien n'est publié ailleurs que sur 127.0.0.1, et la base n'est pas publiée du tout.
 
 x-app: &app
-  build:
-    context: .
-    network: host   # les conteneurs de construction n'ont pas de DNS sous WSL en réseau mirrored
+  build: .
   # Par défaut, l'image publiée et testée en CI ; « start.sh --build » construit une image « local ».
   image: ghcr.io/rateur/nutri-predict:${NUTRI_VERSION:-2.1.0}
   env_file: .env

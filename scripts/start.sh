@@ -83,7 +83,10 @@ fi
 if [ "$BUILD" -eq 1 ]; then
     etape "Construction de l'image depuis le code (tag local)"
     export NUTRI_VERSION=local
-    docker compose "${profils[@]}" up -d --build
+    # Réseau de l'hôte pour la construction : sous WSL en réseau mirrored, les conteneurs de construction n'ont pas
+    # de DNS. Construite ici plutôt que par compose, qui exigerait --allow=network.host.
+    docker build --network host -t "ghcr.io/rateur/nutri-predict:local" .
+    docker compose "${profils[@]}" up -d --pull missing --no-build --quiet-pull
 else
     etape "Démarrage avec l'image publiée ghcr.io/rateur/nutri-predict:$(lire_env NUTRI_VERSION 2.1.0)"
     docker compose "${profils[@]}" up -d --pull missing --no-build --quiet-pull
@@ -127,7 +130,7 @@ else
     echec=1
     echo "Non : http://127.0.0.1:$NUTRI_PORT ne répond pas depuis la machine, alors que l'API tourne."
     sous_wsl && echo "Sous WSL (réseau mirrored) avec UFW, autorisez uniquement le loopback de la machine (une seule fois) :
-  sudo ufw allow in on loopback0 from 127.0.0.1 to 127.0.0.1 port $NUTRI_PORT,$GRAFANA_PORT proto tcp comment 'NutriPredict navigateur'"
+  sudo ufw allow in on loopback0 from 127.0.0.1 to 127.0.0.1 port $NUTRI_PORT,$GRAFANA_PORT,9090,9093 proto tcp comment 'NutriPredict navigateur'"
 fi
 
 etape "Bilan"
