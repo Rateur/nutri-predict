@@ -425,6 +425,26 @@ function addMessage(role, text, meta) {
   return item;
 }
 
+// Mise en forme minimale des réponses (gras, paragraphes, listes) avec des nœuds DOM, jamais innerHTML :
+// un modèle local écrit en Markdown, et un texte venu d'un LLM ne doit jamais être interprété comme du HTML.
+function formatAnswer(text) {
+  const inline = (s) => s.split(/\*\*(.+?)\*\*/g).map((part, i) => (i % 2 ? h("strong", {}, part) : part));
+  const blocks = [];
+  let list = null;
+  for (const raw of text.trim().split("\n")) {
+    const line = raw.trim();
+    const bullet = line.match(/^[-*•]\s+(.*)/);
+    if (bullet) {
+      if (!list) blocks.push((list = h("ul", {})));
+      list.append(h("li", {}, inline(bullet[1])));
+    } else {
+      list = null;
+      if (line) blocks.push(h("p", {}, inline(line)));
+    }
+  }
+  return blocks;
+}
+
 async function ask(question) {
   addMessage("user", question);
   const pending = addMessage("coach", "Le coach consulte vos données…");
@@ -438,7 +458,7 @@ async function ask(question) {
       reply.sources.length ? [". Sources : ", ...reply.sources.flatMap((src, i) => [i ? ", " : "", h("a", { href: `${src.url}#page=${src.page}`, target: "_blank", rel: "noopener" }, `Santé publique France, p. ${src.page}`)])] : null,
       reply.note ? h("span", { class: "meta" }, reply.note) : null,
       h("span", { class: "meta" }, reply.disclaimer));
-    pending.replaceChildren(reply.answer, meta);
+    pending.replaceChildren(...formatAnswer(reply.answer), meta);
     pending.classList.remove("pending");
     state.history.push({ role: "user", content: question }, { role: "assistant", content: reply.answer });
   } catch (error) {
