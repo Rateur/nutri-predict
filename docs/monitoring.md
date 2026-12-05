@@ -34,7 +34,7 @@ flowchart LR
 | `nutripredict_input_drift_score{feature}` | Dérive des entrées vs entraînement | > 0,5 écart-type pendant 30 min | 0,5 σ est un effet « moyen » (Cohen) : la population servie ne ressemble plus à NHANES |
 | `nutripredict_out_of_domain_total` / prédictions | Entrées hors domaine (âge > 59 ans, mesures extrêmes) | > 20 % sur 30 min | Au-delà, l'intervalle de confiance affiché n'est plus garanti pour une part notable des utilisateurs |
 | `nutripredict_chat_requests_total{fallback="true"}` | Réponses du chatbot sans LLM | > 30 % pendant 15 min (clé configurée) | Le mode secours est normal sans clé ; avec une clé, 30 % de replis = fournisseur en panne ou crédits épuisés |
-| `nutripredict_llm_errors_total{reason}` | Erreurs d'appel au LLM | > 5 en 10 min | Une erreur isolée (délai) est tolérée ; 5 en 10 min est un incident |
+| `nutripredict_llm_errors_total{reason}` | Erreurs d'appel au LLM, par raison bornée (connexion, délai, http, réponse invalide), séries créées à 0 au démarrage | > 5 en 10 min, toutes raisons confondues | Une erreur isolée (délai) est tolérée ; 5 en 10 min est un incident. Voir l'[incident du 05/12](incidents/2026-12-05-alerte-llm-muette.md) |
 | `nutripredict_llm_tokens_total` | Consommation du LLM | > 500 000 jetons / h | Garde-fou budgétaire : un usage normal est de l'ordre de 2 000 jetons par question |
 | `nutripredict_bodyfat_predicted_pct` | Distribution des sorties du modèle | suivi visuel | Un glissement de la médiane signale un problème d'unité ou de saisie |
 | `nutripredict_guardrail_triggers_total{kind}` | Garde-fous santé déclenchés | suivi visuel | Indicateur d'usage sensible (troubles alimentaires, grossesse…) |

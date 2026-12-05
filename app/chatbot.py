@@ -296,6 +296,17 @@ def fallback_answer(message: str, ctx: ChatContext) -> dict:
     return {"answer": f"D'après Santé publique France [p. {best['page']}] : {best['extrait'][:450].rstrip()}…"}
 
 
+def llm_error_reason(exc: Exception) -> str:
+    """Raison bornée d'une erreur d'appel au LLM, pour la métrique (une des LLM_ERROR_REASONS)."""
+    if isinstance(exc, httpx.TimeoutException):
+        return "delai"
+    if isinstance(exc, httpx.HTTPStatusError):
+        return "http"
+    if isinstance(exc, httpx.HTTPError):
+        return "connexion"
+    return "reponse_invalide"
+
+
 def answer(message: str, history: list[dict], ctx: ChatContext, client: httpx.Client | None = None) -> dict:
     settings = get_settings()
     start = time.perf_counter()
@@ -315,7 +326,7 @@ def answer(message: str, history: list[dict], ctx: ChatContext, client: httpx.Cl
                 result = llm_answer(message, history, ctx, http)
             tokens, mode = result.pop("tokens"), "llm"
         except (httpx.HTTPError, LLMError, KeyError, IndexError, json.JSONDecodeError) as exc:
-            LLM_ERRORS.labels(type(exc).__name__).inc()
+            LLM_ERRORS.labels(llm_error_reason(exc)).inc()
             result, mode, fallback = fallback_answer(message, ctx), "secours", True
             result["note"] = "Service d'IA indisponible : réponse calculée directement par le coach, sans LLM."
     else:
