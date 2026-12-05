@@ -106,6 +106,8 @@ for _ in $(seq 1 60); do
     sleep 2
 done
 [ "$(docker compose ps api --format '{{.Health}}')" = "healthy" ] || { docker compose logs api | tail -n 20; erreur "l'API n'est pas en bonne santé."; }
+# Règles et cibles sont montées depuis le dépôt : « up » ne recrée pas un conteneur inchangé, SIGHUP les relit.
+docker compose kill -s HUP prometheus alertmanager >/dev/null 2>&1 || true
 
 echec=0
 coach="mode secours, sans modèle de langage"
