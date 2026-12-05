@@ -197,6 +197,26 @@ def test_bodyfat_tool_reads_the_profile(client, headers, monkeypatch):
     assert "erreur" not in reply["answer"] and 15 < float(reply["answer"].split()[1]) < 50
 
 
+def test_tool_calls_per_round_are_capped(client, headers, monkeypatch):
+    # banc d'essai du 05/12 : un modèle local a demandé 41 recherches d'aliments en un seul tour (75 s)
+    calls = []
+
+    def handler(request: httpx.Request):
+        body = json.loads(request.content)
+        calls.append(body)
+        if len(calls) == 1:
+            many = [{"id": f"c{i}", "type": "function", "function": {"name": "search_food", "arguments": '{"query": "pomme"}'}}
+                    for i in range(12)]
+            return httpx.Response(200, json={"choices": [{"message": {"role": "assistant", "content": "", "tool_calls": many}}]})
+        return httpx.Response(200, json={"choices": [{"message": {"role": "assistant", "content": "Une pomme : 52 kcal."}}]})
+
+    _mock_llm(monkeypatch, handler)
+    reply = client.post("/api/v1/chat", headers=headers, json={"message": "Idée de dîner ?"}).json()
+    assert reply["mode"] == "llm"
+    assert len([m for m in calls[1]["messages"] if m["role"] == "tool"]) == 5      # 5 recherches au plus sur 12
+    assert len(calls[1]["messages"][-6]["tool_calls"]) == 5
+
+
 def test_eating_disorder_history_blocks_weight_loss_advice(client):
     limiter.reset()
     tokens = client.post("/api/v1/auth/register", json={"email": "tca@test.fr", "password": PASSWORD,

@@ -36,6 +36,7 @@ DISCLAIMERS = {
 }
 DISCLAIMERS["garde-fou"] = DISCLAIMERS["secours"]
 MAX_TOOL_ROUNDS = 4
+MAX_TOOL_CALLS_PER_ROUND = 5
 
 SYSTEM_PROMPT = """Tu es le coach nutrition de l'application NutriPredict. Tu réponds en français, en 120 mots \
 maximum, avec un ton bienveillant, concret et sans jugement.
@@ -230,6 +231,8 @@ def llm_answer(message: str, history: list[dict], ctx: ChatContext, client: http
             if not content:
                 raise LLMError("réponse vide")
             return {"answer": content, "tokens": tokens}
+        # OWASP LLM10 : un modèle local a demandé 41 recherches en un seul tour (banc d'essai du 05/12)
+        calls = calls[:MAX_TOOL_CALLS_PER_ROUND]
         messages.append({"role": "assistant", "content": reply.get("content") or "", "tool_calls": calls})
         for call in calls:
             name = call["function"]["name"]
