@@ -6,7 +6,7 @@
 | Détecté par | Test du monitoring en bac à sable (métrique `nutripredict_input_drift_score`) |
 | Composant | `app/coach_service.py`, `build_summary` |
 | Gravité | Moyenne : aucune donnée fausse montrée à l'utilisateur, mais alerte de dérive erronée, journal des prédictions pollué et compteurs de prédictions surestimés |
-| Suivi | Carte « Incident : fausse dérive des entrées » du Kanban Notion |
+| Suivi | Carte « Incident : fausse dérive des entrées » du [Kanban](https://github.com/users/Rateur/projects/4) |
 | Correctif | Branche `fix/derive-faux-positif`, fusionnée dans `dev` |
 
 ## 1. Détection
