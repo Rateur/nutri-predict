@@ -110,6 +110,7 @@ Bigger isn't better: Qwen 3.6 skipped the tools and once made up a calorie targe
 
 ## Versions
 
+- **[2.3](https://github.com/Rateur/nutri-predict/releases/tag/v2.3.0)**: a blackbox probe raises an alert when the database stops answering; the database is backed up at each launch and kept 30 days, and a restore re-applies deletions; the GDPR purge now runs at every start.
 - **[2.2](https://github.com/Rateur/nutri-predict/releases/tag/v2.2.0)**: one command starts everything (`start.ps1`, `start.sh`); everything runs in Docker except the language model, which stays on the machine to use its graphics card.
 - **[2.1](https://github.com/Rateur/nutri-predict/releases/tag/v2.1.0)**: the green identity, [the website](https://nutri-predict.rateur.fr), this README in two languages, and every page of a grouped citation checked.
 - **[2.0](https://github.com/Rateur/nutri-predict/releases/tag/v2.0.0)**: rebuilt on measured data: the body-fat model, the Kalman filter, Hall's forecast, medical history, the coach with its tools and guardrails, monitoring and CI/CD.
