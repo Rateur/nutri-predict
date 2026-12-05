@@ -81,7 +81,8 @@ def build_summary(session: Session, user: User, model: BodyFatModel, drift: Drif
     days = [start + timedelta(days=i) for i in range((today - start).days + 1)]
     adaptive = estimate_expenditure([DayLog(weights.get(d), intake.get(d)) for d in days], prior_kcal=theoretical)
     retained = adaptive.kcal if adaptive.reliable else round(theoretical)
-    target = science.calorie_target(profile.sex, adaptive.trend_weight_kg, retained, profile.goal)
+    target = science.calorie_target(profile.sex, adaptive.trend_weight_kg, retained, profile.goal,
+                                    tuple(profile.conditions))
     points = dict(zip(days, adaptive.trajectory, strict=True))
     trend = {day: point["poids_tendance"] for day, point in points.items()}
     week_ago = trend.get(today - timedelta(days=7))
@@ -89,7 +90,7 @@ def build_summary(session: Session, user: User, model: BodyFatModel, drift: Drif
     forecast = science.forecast_weight(adaptive.trend_weight_kg, target["ecart_kcal"], 182)
 
     eta = None
-    if profile.target_weight_kg and profile.goal == "perte":
+    if profile.target_weight_kg and target["objectif_applique"] == "perte":
         eta = next((p["jour"] for p in forecast if p["hall"] <= profile.target_weight_kg), None)
 
     warnings = []
@@ -101,11 +102,12 @@ def build_summary(session: Session, user: User, model: BodyFatModel, drift: Drif
         warnings.append("Objectif ramené au plancher calorique de sécurité.")
     if waist is None:
         warnings.append("Ajoutez un tour de taille pour estimer votre masse grasse.")
+    warnings.extend(target["adaptations"])
 
     return {
         "profil": {"age": age, "sexe": profile.sex, "taille_cm": profile.height_cm, "poids_kg": weight,
                    "imc": round(bmi, 1), "categorie_imc": science.bmi_category(bmi), "objectif": profile.goal,
-                   "poids_cible_kg": profile.target_weight_kg},
+                   "poids_cible_kg": profile.target_weight_kg, "antecedents": profile.conditions},
         "masse_grasse": bodyfat,
         "metabolisme_de_base": {k: round(v) for k, v in bmr.items()},
         "depense": {"theorique": round(theoretical), "adaptative": adaptive.kcal, "basse": adaptive.low,

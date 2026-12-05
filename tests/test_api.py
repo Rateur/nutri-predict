@@ -289,3 +289,20 @@ def test_food_search_prefers_the_base_food(client):
     headers = auth(register(client, "banane@test.fr"))
     names = [f["name"] for f in client.get("/api/v1/foods/search", params={"q": "banane"}, headers=headers).json()]
     assert names[0] == "Banane, chair sans peau, crue"
+
+
+def test_profile_conditions_are_encrypted_and_adapt_the_summary(client):
+    headers = auth(register(client, "antecedents@test.fr"))
+    profile = {**PROFILE, "conditions": ["diabete", "hypertension"]}
+    assert client.put("/api/v1/me/profile", headers=headers, json={**profile, "conditions": ["inconnu"]}).status_code == 422
+    saved = client.put("/api/v1/me/profile", headers=headers, json=profile).json()
+    assert saved["conditions"] == ["diabete", "hypertension"]
+    with SessionLocal() as session:
+        raw = session.execute(text("SELECT antecedents FROM profil p JOIN utilisateur u ON u.id = p.user_id "
+                                   "WHERE u.email = 'antecedents@test.fr'")).scalar_one()
+    assert "diabete" not in raw                                    # chiffré en base
+    client.post("/api/v1/me/measurements", headers=headers, json={"day": date.today().isoformat(), "weight_kg": 92})
+    summary = client.get("/api/v1/coach/summary", headers=headers).json()
+    assert summary["objectif_calorique"]["ecart_kcal"] == -300    # déficit plafonné pour le diabète
+    assert any(w.startswith("Diabète") for w in summary["avertissements"])
+    assert summary["profil"]["antecedents"] == ["diabete", "hypertension"]

@@ -11,7 +11,7 @@ from sqlalchemy import Boolean, CheckConstraint, Date, DateTime, Float, ForeignK
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
-from app.security import EncryptedFloat
+from app.security import EncryptedFloat, EncryptedText
 
 
 def search_key(text: str) -> str:
@@ -50,9 +50,19 @@ class Profile(Base):
     activity: Mapped[str] = mapped_column(String(12))
     goal: Mapped[str] = mapped_column(String(10))
     target_weight_kg: Mapped[float | None] = mapped_column(EncryptedFloat, nullable=True)
+    # Antécédents déclarés (codes de app.science.CONDITIONS séparés par des virgules), chiffrés : donnée de santé.
+    conditions_raw: Mapped[str | None] = mapped_column("antecedents", EncryptedText, nullable=True)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
 
     user: Mapped[User] = relationship(back_populates="profile")
+
+    @property
+    def conditions(self) -> list[str]:
+        return [c for c in (self.conditions_raw or "").split(",") if c]
+
+    @conditions.setter
+    def conditions(self, values: list[str]) -> None:
+        self.conditions_raw = ",".join(sorted(set(values))) or None
     __table_args__ = (
         CheckConstraint("sex in ('F', 'M')", name="ck_profil_sexe"),
         CheckConstraint("activity in ('sedentaire', 'peu_actif', 'actif', 'tres_actif')", name="ck_profil_activite"),

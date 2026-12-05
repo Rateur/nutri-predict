@@ -68,7 +68,7 @@ flowchart TD
 | # | En tant que… je veux… afin de… | Critères d'acceptation (dont accessibilité RGAA) |
 |---|---|---|
 | US1 | utilisateur, **créer un compte** en donnant mon consentement, afin de suivre ma nutrition | Case de consentement non pré-cochée et obligatoire ; erreurs annoncées par `role="alert"` (RGAA 11.10) ; champs avec `label` associé (RGAA 11.1) ; `autocomplete` renseigné (RGAA 11.13) |
-| US2 | utilisateur, **renseigner mon profil**, afin d'obtenir une première estimation | Valeurs bornées (âge ≥ 18 ans, taille 120-230 cm) avec message explicite ; groupe de boutons radio dans un `fieldset` + `legend` (RGAA 11.5, 11.6) |
+| US2 | utilisateur, **renseigner mon profil et mes antécédents**, afin d'obtenir des recommandations adaptées | Valeurs bornées (âge ≥ 18 ans, taille 120-230 cm) avec message explicite ; antécédents facultatifs ; groupes de cases dans un `fieldset` + `legend` (RGAA 11.5, 11.6) ; profil modifiable dans « Mon compte » |
 | US3 | utilisateur, **enregistrer ma pesée du jour**, afin que le coach apprenne ma dépense | Une pesée par jour (la suivante remplace) ; date future refusée ; confirmation annoncée par une zone `aria-live` (RGAA 7.5) |
 | US4 | utilisateur, **voir ma dépense réelle et son incertitude**, afin de comprendre mon objectif | Valeur, intervalle et formule de départ affichés ; graphique décrit par une légende textuelle et `aria-labelledby` (RGAA 1.1, 4.1) ; information non portée par la seule couleur (RGAA 3.1) |
 | US5 | utilisateur, **ajouter un aliment** par nom ou code-barres, afin de tenir mon journal | Résultats en < 1 s ; chaque bouton « Ajouter » a un nom accessible propre à l'aliment (RGAA 7.1) ; navigation complète au clavier (RGAA 12.8) |

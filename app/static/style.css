@@ -205,3 +205,10 @@ dialog::backdrop { background: rgba(31, 42, 36, 0.45); }
   .meals th:nth-child(4), .meals td:nth-child(4), .meals th:nth-child(5), .meals td:nth-child(5), .meals th:nth-child(6), .meals td:nth-child(6) { display: none; }
   .chat li { max-width: 100%; }
 }
+
+/* ---------- Antécédents et profil dans « Mon compte » ---------- */
+.grid-form fieldset.conditions { display: grid; grid-template-columns: 1fr 1fr; gap: 0.2rem 1.5rem; margin-top: 1.4rem; }
+.grid-form fieldset.conditions legend, .grid-form fieldset.conditions .hint { grid-column: 1 / -1; }
+.grid-form fieldset.conditions .hint { margin: 0 0 0.4rem; }
+.profile-slot { margin: 1.5rem 0 2rem; max-width: 46rem; }
+@media (max-width: 560px) { .grid-form fieldset.conditions { grid-template-columns: 1fr; } }

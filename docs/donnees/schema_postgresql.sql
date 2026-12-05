@@ -117,6 +117,7 @@ CREATE TABLE profil (
 	activity VARCHAR(12) NOT NULL, 
 	goal VARCHAR(10) NOT NULL, 
 	target_weight_kg VARCHAR(80), 
+	antecedents VARCHAR(400), 
 	updated_at TIMESTAMP WITH TIME ZONE NOT NULL, 
 	PRIMARY KEY (user_id), 
 	CONSTRAINT ck_profil_sexe CHECK (sex in ('F', 'M')), 

@@ -67,7 +67,7 @@ Réponses courtes (30 secondes), suivies de la preuve à montrer. Règle d'or : 
 26. **Quelles protections OWASP ?** Contrôle par objet (aucun identifiant d'utilisateur dans les routes), validation stricte
     (champs inconnus refusés), limitation de débit, réponse identique pour e-mail inconnu ou mauvais mot de passe, CSP
     stricte, en-têtes de sécurité, codes-barres validés avant tout appel externe.
-27. **Comment testez-vous ?** 102 tests, 89 % de couverture, seuil bloquant à 80 %, exécutés sur PostgreSQL en CI.
+27. **Comment testez-vous ?** 105 tests, 89 % de couverture, seuil bloquant à 80 %, exécutés sur PostgreSQL en CI.
 28. **Que fait votre CI ?** Lint, tests sur PostgreSQL, couverture, vérification des règles d'alerte, construction et
     démarrage de l'image.
 29. **Et la chaîne MLOps ?** Tests des données, entraînement suivi par MLflow, validation (le modèle doit battre RFM sinon
@@ -94,6 +94,18 @@ Réponses courtes (30 secondes), suivies de la preuve à montrer. Règle d'or : 
     d'une), corrigé (un profil compte une fois par jour), fusionné depuis une branche `fix/`, documenté.
 38. **Quand réentraîner ?** Dérive persistante plus de 24 h, plus de 20 % d'entrées hors domaine, ou nouvelle vague NHANES.
     Export pseudonymisé pour analyser la population, puis chaîne MLOps.
+
+## Paramètres et antécédents
+
+43. **Votre modèle prend-il assez de paramètres en compte ?** Oui, et chacun est justifié : sexe, âge, poids, taille, tour
+    de taille pour la masse grasse ; poids quotidien, apports et activité pour la dépense ; objectif, poids visé et
+    antécédents pour les recommandations. *Montrer `docs/parametres-pris-en-compte.md`.*
+44. **Et les antécédents médicaux ?** Ils sont dans le profil, facultatifs et chiffrés. Ils **adaptent les
+    recommandations** : aucun déficit en cas d'antécédent de trouble alimentaire ou de grossesse, déficit plafonné à
+    300 kcal pour le diabète, une maladie rénale ou cardiaque.
+45. **Pourquoi ne pas les mettre dans le modèle ?** Je l'ai testé : ajouter le diabète réduit l'erreur de 0,008 point,
+    rien. Règle fixée avant l'expérience : 0,05 point minimum. On ne collecte pas une donnée de santé sans gain (RGPD,
+    minimisation). Et l'effet réel d'une thyroïde ou d'un traitement sur la dépense est **mesuré** par le filtre de Kalman.
 
 ## Questions pièges
 

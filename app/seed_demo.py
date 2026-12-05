@@ -51,6 +51,7 @@ def seed(session: Session, password: str, days: int = 56, today: date | None = N
                 health_consent_at=datetime.now(UTC))
     user.profile = Profile(sex="M", birth_year=1997, height_cm=178.0, activity="peu_actif", goal="perte",
                            target_weight_kg=78.0)
+    user.profile.conditions = ["hypertension"]  # antécédent fictif : montre l'adaptation des conseils
     session.add(user)
     session.flush()
     session.execute(delete(MealEntry).where(MealEntry.user_id == user.id))

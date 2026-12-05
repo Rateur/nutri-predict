@@ -94,3 +94,16 @@ def test_kalman_handles_missing_days():
 def test_kalman_requires_one_weighing():
     with pytest.raises(ValueError):
         estimate_expenditure([DayLog(intake_kcal=2000)], prior_kcal=2000)
+
+
+def test_calorie_target_adapts_to_declared_conditions():
+    base = science.calorie_target("M", 90, 2800, "perte")
+    assert base["ecart_kcal"] == -500 and base["adaptations"] == [] and base["objectif_applique"] == "perte"
+    eating_disorder = science.calorie_target("F", 60, 2100, "perte", ("tca",))
+    assert eating_disorder["ecart_kcal"] == 0 and eating_disorder["objectif_applique"] == "maintien"
+    assert "trouble du comportement alimentaire" in eating_disorder["adaptations"][0]
+    assert science.calorie_target("F", 60, 2100, "perte", ("grossesse_allaitement",))["ecart_kcal"] == 0
+    diabetes = science.calorie_target("M", 90, 2800, "perte", ("diabete", "hypertension"))
+    assert diabetes["ecart_kcal"] == -300 and len(diabetes["adaptations"]) == 2
+    assert science.calorie_target("M", 90, 2800, "prise", ("diabete",))["ecart_kcal"] == 300   # pas de perte : rien à plafonner
+    assert science.calorie_target("M", 90, 2800, "perte", ("thyroide",))["ecart_kcal"] == -500  # information seulement

@@ -62,14 +62,52 @@ def tdee(bmr: float, activity: str) -> float:
     return bmr * ACTIVITY_LEVELS[activity]
 
 
-def calorie_target(sex: Sex, weight: float, expenditure: float, goal: str) -> dict:
-    """Apport conseillé selon l'objectif, avec deux garde-fous :
-    perte limitée à 1 % du poids par semaine, et jamais sous le plancher calorique."""
+# Antécédents et situations déclarés par l'utilisateur : ils ne changent pas les mesures (le filtre de Kalman capte
+# déjà leur effet réel sur la dépense), mais ils adaptent ce que le coach a le droit de recommander.
+CONDITIONS = {
+    "tca": "antécédent de trouble du comportement alimentaire",
+    "grossesse_allaitement": "grossesse ou allaitement",
+    "diabete": "diabète",
+    "renale": "maladie rénale",
+    "cardiaque": "maladie cardiovasculaire",
+    "hypertension": "hypertension artérielle",
+    "thyroide": "trouble de la thyroïde",
+    "medicament_poids": "traitement qui peut influencer le poids",
+}
+NO_DEFICIT = {"tca", "grossesse_allaitement"}       # aucun déficit calorique proposé
+CAPPED_DEFICIT = {"diabete", "renale", "cardiaque"}  # déficit plafonné, avec suivi médical
+CAPPED_DEFICIT_KCAL = 300
+ADVICE = {
+    "tca": "Antécédent de trouble du comportement alimentaire : le coach ne propose pas de déficit calorique ; "
+           "un accompagnement par un professionnel de santé est recommandé.",
+    "grossesse_allaitement": "Grossesse ou allaitement : les besoins augmentent, le coach ne propose pas de déficit ; "
+                             "votre sage-femme ou votre médecin reste la référence.",
+    "diabete": "Diabète : déficit limité à 300 kcal par jour, à valider avec votre médecin (un traitement peut "
+               "exposer à l'hypoglycémie quand on mange moins).",
+    "renale": "Maladie rénale : déficit limité à 300 kcal par jour ; vos apports en protéines et en sel doivent être "
+              "fixés avec votre néphrologue ou votre diététicien(ne).",
+    "cardiaque": "Maladie cardiovasculaire : déficit limité à 300 kcal par jour, à valider avec votre cardiologue.",
+    "hypertension": "Hypertension : réduire le sel est la recommandation principale du PNNS pour les produits salés.",
+    "thyroide": "Trouble de la thyroïde : votre dépense réelle est mesurée par vos pesées, l'objectif s'y adapte "
+                "automatiquement.",
+    "medicament_poids": "Traitement pouvant influencer le poids : la dépense mesurée par vos pesées en tient compte ; "
+                        "n'arrêtez jamais un traitement sans avis médical.",
+}
+
+
+def calorie_target(sex: Sex, weight: float, expenditure: float, goal: str, conditions: tuple[str, ...] = ()) -> dict:
+    """Apport conseillé selon l'objectif, avec des garde-fous :
+    perte limitée à 1 % du poids par semaine, jamais sous le plancher calorique, et adaptée aux antécédents."""
+    adapted_goal = "maintien" if goal == "perte" and NO_DEFICIT & set(conditions) else goal
     max_deficit = 0.01 * weight * RHO_KCAL_PER_KG / 7
-    change = {"perte": -min(500, max_deficit), "maintien": 0, "prise": 300}[goal]
+    if CAPPED_DEFICIT & set(conditions):
+        max_deficit = min(max_deficit, CAPPED_DEFICIT_KCAL)
+    change = {"perte": -min(500, max_deficit), "maintien": 0, "prise": 300}[adapted_goal]
     target = max(expenditure + change, CALORIE_FLOOR[sex])
     return {"kcal": round(target), "ecart_kcal": round(target - expenditure),
-            "plancher_applique": target == CALORIE_FLOOR[sex] and expenditure + change < CALORIE_FLOOR[sex]}
+            "plancher_applique": target == CALORIE_FLOOR[sex] and expenditure + change < CALORIE_FLOOR[sex],
+            "objectif_applique": adapted_goal,
+            "adaptations": [ADVICE[c] for c in CONDITIONS if c in conditions]}
 
 
 def forecast_weight(weight: float, energy_gap: float, days: int) -> list[dict]:

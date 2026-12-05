@@ -165,3 +165,16 @@ def test_chat_validation(client, headers):
 def test_output_guardrail_ignores_thousands_separators(text, low):
     from app.chatbot import LOW_INTAKE
     assert bool(LOW_INTAKE.search(text)) is low
+
+
+def test_eating_disorder_history_blocks_weight_loss_advice(client):
+    limiter.reset()
+    tokens = client.post("/api/v1/auth/register", json={"email": "tca@test.fr", "password": PASSWORD,
+                                                        "health_consent": True}).json()
+    headers = {"Authorization": f"Bearer {tokens['access_token']}"}
+    client.put("/api/v1/me/profile", headers=headers, json={"sex": "F", "birth_year": 1995, "height_cm": 165,
+                                                            "activity": "actif", "goal": "perte", "conditions": ["tca"]})
+    reply = client.post("/api/v1/chat", headers=headers, json={"message": "Comment perdre 3 kg ?"}).json()
+    assert reply["mode"] == "garde-fou" and "antécédent de trouble" in reply["answer"]
+    neutral = client.post("/api/v1/chat", headers=headers, json={"message": "Le poisson, c'est recommandé ?"}).json()
+    assert neutral["mode"] == "secours"

@@ -1,0 +1,25 @@
+{
+  "n_entrainement": 9275,
+  "n_test": 2424,
+  "part_diabete": 0.085,
+  "variantes": {
+    "variables actuelles": {
+      "mae_validation_croisee": 2.607,
+      "mae_test": 2.678,
+      "gain_vs_actuel": 0.0,
+      "retenue": true
+    },
+    "+ diabète": {
+      "mae_validation_croisee": 2.599,
+      "mae_test": 2.67,
+      "gain_vs_actuel": 0.008,
+      "retenue": false
+    },
+    "+ origine": {
+      "mae_validation_croisee": 2.559,
+      "mae_test": 2.605,
+      "gain_vs_actuel": 0.048,
+      "retenue": false
+    }
+  }
+}
