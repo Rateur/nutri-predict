@@ -1,0 +1,121 @@
+"""Tests de la base : chiffrement, contraintes, import idempotent, purge RGPD, extraction SQL."""
+from datetime import UTC, date, datetime, timedelta
+
+import pandas as pd
+import pytest
+from sqlalchemy import select, text
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.db import engine, init_db
+from app.models import ChatEvent, Food, Measurement, PredictionLog, Profile, RefreshToken, User
+from app.security import hash_password, verify_password
+from pipeline import extract_app_db
+from pipeline.import_db import import_foods, search_key
+from pipeline.purge import purge
+
+
+@pytest.fixture()
+def session():
+    init_db()
+    with Session(engine) as s:
+        yield s
+        s.rollback()
+        for table in ("entree_journal", "mesure", "profil", "jeton_renouvellement", "evenement_chat",
+                      "journal_prediction", "utilisateur", "aliment"):
+            s.execute(text(f"DELETE FROM {table}"))  # noqa: S608 (noms de tables fixes)
+        s.commit()
+
+
+def _user(email="a@b.fr", last_seen=None):
+    return User(email=email, password_hash=hash_password("motdepasse-solide"), health_consent_at=datetime.now(UTC),
+                last_seen_at=last_seen or datetime.now(UTC))
+
+
+def test_health_data_is_encrypted_at_rest(session):
+    user = _user()
+    user.profile = Profile(sex="F", birth_year=1990, height_cm=165.0, activity="actif", goal="perte")
+    session.add(user)
+    session.flush()
+    session.add(Measurement(user_id=user.id, day=date(2026, 12, 1), weight_kg=64.2))
+    session.commit()
+    raw = session.execute(text("SELECT weight_kg FROM mesure")).scalar_one()
+    assert "64.2" not in raw and len(raw) > 30                      # illisible en base
+    assert session.scalars(select(Measurement)).one().weight_kg == 64.2  # lisible dans l'application
+
+
+def test_password_hashing():
+    stored = hash_password("motdepasse-solide")
+    assert stored.startswith("scrypt$") and "motdepasse" not in stored
+    assert verify_password("motdepasse-solide", stored)
+    assert not verify_password("mauvais", stored)
+
+
+def test_one_measurement_per_day(session):
+    user = _user()
+    session.add(user)
+    session.flush()
+    session.add_all([Measurement(user_id=user.id, day=date(2026, 12, 1), weight_kg=70),
+                     Measurement(user_id=user.id, day=date(2026, 12, 1), weight_kg=71)])
+    with pytest.raises(IntegrityError):
+        session.commit()
+
+
+def test_check_constraint_on_profile(session):
+    user = _user()
+    user.profile = Profile(sex="X", birth_year=1990, height_cm=165.0, activity="actif", goal="perte")
+    session.add(user)
+    with pytest.raises(IntegrityError):
+        session.commit()
+
+
+def test_import_foods_is_idempotent(session):
+    frame = pd.DataFrame([
+        {"source": "ciqual", "source_id": "13000", "name": "Pomme, crue", "brand": None, "group": "fruits",
+         "kcal": 53.6, "protein_g": 0.25, "carbs_g": 11.6, "fat_g": 0.25, "sugars_g": 9.35, "fiber_g": 2.4,
+         "sat_fat_g": 0.0, "salt_g": None, "nutriscore": None}])
+    assert import_foods(session, frame) == {"ajoutes": 1, "mis_a_jour": 0}
+    frame.loc[0, "kcal"] = 54.0
+    assert import_foods(session, frame) == {"ajoutes": 0, "mis_a_jour": 1}
+    food = session.scalars(select(Food)).one()
+    assert food.kcal == 54.0 and food.name_search.startswith("pomme, crue")
+
+
+def test_search_key_strips_accents():
+    assert search_key("Pâtes COMPLÈTES") == "pates completes"
+
+
+def test_purge_applies_retention(session):
+    now = datetime.now(UTC)
+    old_user, active_user = _user("vieux@b.fr", now - timedelta(days=800)), _user("actif@b.fr")
+    session.add_all([old_user, active_user])
+    session.flush()
+    session.add_all([
+        PredictionLog(created_at=now - timedelta(days=100), model_version="v", sex="F", age=30, weight_kg=60,
+                      height_cm=165, waist_cm=75, body_fat_pct=30, latency_ms=3),
+        PredictionLog(created_at=now - timedelta(days=10), model_version="v", sex="F", age=30, weight_kg=60,
+                      height_cm=165, waist_cm=75, body_fat_pct=30, latency_ms=3),
+        ChatEvent(created_at=now - timedelta(days=400), provider="secours", latency_ms=5),
+        RefreshToken(jti="a" * 32, user_id=active_user.id, expires_at=now - timedelta(days=1)),
+        RefreshToken(jti="b" * 32, user_id=active_user.id, expires_at=now + timedelta(days=1)),
+    ])
+    session.commit()
+    assert purge(session, now, dry_run=True)["predictions"] == 0
+    result = purge(session, now)
+    assert result == {"predictions": 1, "evenements_chat": 1, "jetons": 1, "comptes_inactifs": 1}
+    assert [u.email for u in session.scalars(select(User))] == ["actif@b.fr"]
+
+
+def test_extract_app_db_pseudonymizes(session):
+    user = _user()
+    session.add(user)
+    session.flush()
+    session.execute(text("INSERT INTO entree_journal (user_id, day, label, quantity_g, kcal, protein_g, carbs_g, fat_g,"
+                         " created_at) VALUES (:u, :d, 'Pomme', 150, 80, 0.4, 17, 0.4, :c)"),
+                    {"u": user.id, "d": date.today(), "c": datetime.now(UTC)})
+    session.commit()
+    exports = extract_app_db.extract(date.today() - timedelta(days=1), salt="sel-de-test")
+    intake = exports["apports_quotidiens"]
+    assert len(intake) == 1 and intake.loc[0, "kcal"] == 80
+    assert intake.loc[0, "user_id"] == extract_app_db.pseudonymize(user.id, "sel-de-test")
+    assert str(user.id) != intake.loc[0, "user_id"]
