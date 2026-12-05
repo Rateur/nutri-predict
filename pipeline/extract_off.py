@@ -32,12 +32,28 @@ NUTRIMENTS = {"energy-kcal_100g": "kcal", "proteins_100g": "protein_g", "carbohy
               "saturated-fat_100g": "sat_fat_g", "salt_100g": "salt_g"}
 
 
+def resolve_cdn_url(url: str) -> str:
+    """Résout une fois la redirection Hugging Face vers l'URL signée du CDN.
+
+    Incident du 05/12/2026 (docs/incidents/2026-12-05-hf-429.md) : DuckDB lit le Parquet par
+    milliers de requêtes « Range » ; passées par huggingface.co, elles épuisaient le quota du
+    résolveur (3 000 requêtes / 5 min) et l'IP recevait des 429. Le CDN n'a pas ce plafond.
+    """
+    response = httpx.head(url, headers={"User-Agent": USER_AGENT}, follow_redirects=False, timeout=30)
+    if response.status_code in (301, 302, 307, 308):
+        return response.headers["location"]
+    response.raise_for_status()
+    return url
+
+
 def extract_bigdata(limit: int, source: str = PARQUET_URL) -> int:
     query = (ROOT / "pipeline" / "sql" / "off_france_top.sql").read_text(encoding="utf-8")
     con = duckdb.connect()
     try:
         if source.startswith("http"):
-            con.execute("INSTALL httpfs; LOAD httpfs;")
+            # L'URL signée du CDN contient « filename*= » : DuckDB doit accepter l'astérisque littéral.
+            con.execute("INSTALL httpfs; LOAD httpfs; SET allow_asterisks_in_http_paths = true;")
+            source = resolve_cdn_url(source)
         frame = con.execute(query, {"source": source, "limit": limit}).df()
     finally:
         con.close()
