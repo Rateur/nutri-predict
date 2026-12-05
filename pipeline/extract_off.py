@@ -20,18 +20,12 @@ import time
 import duckdb
 import httpx
 
+from app.off_client import fetch_product
 from pipeline.common import RAW, ROOT, USER_AGENT, get_logger
 
 log = get_logger("extract_off")
 
 PARQUET_URL = "https://huggingface.co/datasets/openfoodfacts/product-database/resolve/main/food.parquet"
-API_URL = "https://world.openfoodfacts.org/api/v2/product/{code}.json"
-API_FIELDS = "code,product_name,product_name_fr,brands,nutriscore_grade,nutriments"
-NUTRIMENTS = {"energy-kcal_100g": "kcal", "proteins_100g": "protein_g", "carbohydrates_100g": "carbs_g",
-              "fat_100g": "fat_g", "sugars_100g": "sugars_g", "fiber_100g": "fiber_g",
-              "saturated-fat_100g": "sat_fat_g", "salt_100g": "salt_g"}
-
-
 def resolve_cdn_url(url: str) -> str:
     """Résout une fois la redirection Hugging Face vers l'URL signée du CDN.
 
@@ -61,28 +55,6 @@ def extract_bigdata(limit: int, source: str = PARQUET_URL) -> int:
     frame.to_parquet(output, index=False)
     log.info("%d produits écrits dans %s", len(frame), output)
     return len(frame)
-
-
-def fetch_product(code: str, client: httpx.Client) -> dict | None:
-    """Retourne la fiche normalisée d'un produit, ou None s'il est inconnu d'Open Food Facts."""
-    if not code.isdigit() or not 8 <= len(code) <= 14:
-        raise ValueError(f"code-barres invalide : {code!r}")
-    response = client.get(API_URL.format(code=code), params={"fields": API_FIELDS})
-    if response.status_code == 404:
-        return None
-    response.raise_for_status()
-    payload = response.json()
-    if payload.get("status") != 1:
-        return None
-    product = payload["product"]
-    nutriments = product.get("nutriments", {})
-    return {
-        "code": code,
-        "name": product.get("product_name_fr") or product.get("product_name"),
-        "brands": product.get("brands"),
-        "nutriscore_grade": product.get("nutriscore_grade"),
-        **{name: nutriments.get(key) for key, name in NUTRIMENTS.items()},
-    }
 
 
 def extract_api(barcodes: list[str], pause: float = 0.7) -> list[dict]:

@@ -14,6 +14,10 @@ select = ["E", "F", "W", "I", "B", "S", "UP"]
 # S101 : assert est normal dans les tests ; S311 : random non cryptographique accepté pour les données de démo.
 ignore = ["S101", "S311"]
 
+[tool.ruff.lint.per-file-ignores]
+# Les tests utilisent des mots de passe factices.
+"tests/*" = ["S105", "S106"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
@@ -21,4 +25,13 @@ addopts = "-q"
 
 [tool.coverage.run]
 source = ["app", "pipeline", "ml"]
-omit = ["ml/train_bodyfat.py"]
+# Scripts d'extraction réseau et d'entraînement : exécutés et vérifiés par la chaîne MLOps, pas en tests unitaires.
+omit = ["ml/train_bodyfat.py", "pipeline/extract_nhanes.py", "pipeline/extract_off.py"]
+
+[tool.coverage.report]
+fail_under = 80
+show_missing = false
+
+[tool.ruff.lint.flake8-bugbear]
+# Idiome FastAPI : Depends / Security / Query / Path en valeur par défaut des paramètres.
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Security", "fastapi.Query", "fastapi.Path"]

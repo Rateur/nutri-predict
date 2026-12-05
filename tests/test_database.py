@@ -14,17 +14,25 @@ from pipeline import extract_app_db
 from pipeline.import_db import import_foods, search_key
 from pipeline.purge import purge
 
+TABLES = ("entree_journal", "mesure", "profil", "jeton_renouvellement", "evenement_chat",
+          "journal_prediction", "utilisateur", "aliment")
+
+
+def _empty(s: Session) -> None:
+    for table in TABLES:
+        s.execute(text(f"DELETE FROM {table}"))  # noqa: S608 (noms de tables fixes)
+    s.commit()
+
 
 @pytest.fixture()
 def session():
+    """Base vide avant et après chaque test : les modules de test partagent le même fichier SQLite."""
     init_db()
     with Session(engine) as s:
+        _empty(s)
         yield s
         s.rollback()
-        for table in ("entree_journal", "mesure", "profil", "jeton_renouvellement", "evenement_chat",
-                      "journal_prediction", "utilisateur", "aliment"):
-            s.execute(text(f"DELETE FROM {table}"))  # noqa: S608 (noms de tables fixes)
-        s.commit()
+        _empty(s)
 
 
 def _user(email="a@b.fr", last_seen=None):
