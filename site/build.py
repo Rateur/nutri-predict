@@ -1,0 +1,330 @@
+"""Construit le site de présentation (nutri-predict.rateur.fr) : un gabarit, deux langues, aucune dépendance.
+
+    python site/build.py      ->  site/dist/index.html (français), site/dist/en/index.html (anglais)
+
+Les images, la police et les données du nuage de points sont préparées une fois par tools/prepare_assets.py.
+"""
+import html
+import json
+import random
+import re
+import shutil
+from pathlib import Path
+from string import Template
+
+SITE = Path(__file__).resolve().parent
+ROOT = SITE.parent
+DIST = SITE / "dist"
+REPO = "https://github.com/Rateur/nutri-predict"
+BLOB = f"{REPO}/blob/main"
+
+INK, G600, G300, G200 = "#0F2A15", "#2B7534", "#9CCB93", "#C6E0BF"
+
+
+def fr_typo(text: str) -> str:
+    """Espaces insécables françaises avant : ; ? ! et dans les guillemets ; nombres jamais coupés."""
+    for mark in (" :", " ;", " ?", " !"):
+        text = text.replace(mark, "\u00a0" + mark[1])
+    text = re.sub(r"(?<=\d) (?=\d{3}\b)", "\u202f", text)   # 2 890 reste sur une ligne
+    return text.replace("« ", "«\u00a0").replace(" »", "\u00a0»")
+
+
+# --------------------------------------------------------------------------- textes
+
+FR = {
+    "lang": "fr", "root": "", "home": "./", "canonical": "https://nutri-predict.rateur.fr/",
+    "other_href": "en/", "other_lang": "en", "other_name": "English",
+    "title": "NutriPredict — le coach nutrition qui apprend de vos pesées",
+    "description": "Un coach nutrition open source qui mesure votre vraie dépense à partir de vos pesées, "
+                   "avec un modèle entraîné sur de vrais scanners et un assistant qui cite ses sources.",
+    "skip": "Aller au contenu", "nav_label": "Navigation",
+    "nav_method": "La méthode", "nav_model": "Le modèle", "nav_coach": "Le coach", "nav_install": "L'installer",
+    "hero_lede": "Un coach nutrition open source qui mesure votre vraie dépense à partir de vos pesées.",
+    "hero_cta": "Installer NutriPredict", "h1_a": "Le vrai chiffre,", "h1_b": "pas la formule.",
+    "hero_figure": "kcal par jour, mesurées en 46 pesées. La formule en annonçait 2 890.",
+    "hero_alt": "Gravure d'un chou à grosses côtes, album Vilmorin-Andrieux",
+    "method_title": "Du bruit au vrai chiffre",
+    "method_text": "Votre poids varie d'un kilo d'un jour à l'autre. NutriPredict garde la tendance, la confronte à ce "
+                   "que vous mangez et en déduit ce que vous dépensez vraiment, avec sa marge d'erreur.",
+    "steps": [("Peser", "Une pesée par matin. Le poids bouge avec l'eau, le sel, la digestion : c'est du bruit."),
+              ("Filtrer", "Un filtre de Kalman sépare la tendance du bruit et la confronte à votre journal."),
+              ("Savoir", "Votre dépense réelle, avec une marge d'erreur qui se resserre à chaque pesée.")],
+    "diagram_label": "Des pesées dispersées, resserrées en une tendance, qui donnent une dépense régulière",
+    "calc_title": "Votre formule, et son écart",
+    "calc_text": "Voici ce que la formule la plus utilisée, Mifflin-St Jeor, prévoit pour vous. Votre vraie dépense "
+                 "s'en écarte souvent de 10 à 20 % : c'est cet écart que vos pesées viennent corriger.",
+    "calc_private": "Le calcul se fait dans votre navigateur. Rien n'est envoyé.",
+    "calc_sex": "Sexe", "calc_f": "Femme", "calc_m": "Homme", "calc_age": "Âge", "calc_height": "Taille (cm)",
+    "calc_weight": "Poids (kg)", "calc_activity": "Activité",
+    "calc_a1": "Sédentaire", "calc_a2": "Peu actif", "calc_a3": "Actif", "calc_a4": "Très actif",
+    "calc_formula": "kcal par jour selon la formule",
+    "calc_range": "Votre vraie dépense : probablement entre {low} et {high} kcal. Quelques semaines de pesées la trouvent.",
+    "calc_noscript": "kcal par jour selon la formule, pour une femme de 34 ans, 168 cm, 72 kg, peu active.",
+    "scatter_caption": "Chaque point est une personne de l'enquête 2017-2018, jamais vue pendant l'entraînement : "
+                       "sa masse grasse mesurée au scanner (horizontal) et estimée (vertical). Sur la diagonale, "
+                       "l'estimation est parfaite.",
+    "scatter_x": "Mesurée par DXA (%)", "scatter_y": "Estimée (%)",
+    "tabs_label": "Méthode d'estimation", "tab_modele": "NutriPredict", "tab_rfm": "Formule RFM",
+    "tab_deurenberg": "Formule Deurenberg",
+    "model_title": "Appris sur de vrais scanners",
+    "model_text": "11 707 adultes de l'enquête américaine NHANES, dont la masse grasse a été mesurée par absorptiométrie "
+                  "(DXA). Le modèle n'est livré que s'il bat la formule publiée sur 2 426 personnes jamais vues.",
+    "model_mae": "points d'écart moyen avec la mesure",
+    "model_report": f"{BLOB}/presentation/rapports/NutriPredict-E3.pdf",
+    "model_action_a": "Lire le rapport du modèle", "model_action_b": "Voir l'entraînement",
+    "coach_title": "Un coach qui ne devine pas",
+    "rows": [("Il calcule, il n'invente pas",
+              "Dépense, objectif, masse grasse, prévision : chaque chiffre vient d'un outil testé de l'application. "
+              "Le modèle de langage ne fait que les mettre en mots.", "coach", 845, 740,
+              "Le coach répond avec la dépense réelle de l'utilisateur, puis cite la page des recommandations"),
+             ("Il tourne sur votre ordinateur",
+              "Gemma 4 26B, choisi parmi sept modèles testés sur les questions du coach. Avec une carte graphique, "
+              "rien ne quitte votre machine.", "laitue", 1200, 976, "Gravure d'une laitue Bossin"),
+             ("Il tient compte de vos antécédents",
+              "Diabète, hypertension, thyroïde, grossesse, trouble alimentaire : facultatifs et chiffrés, ils "
+              "adaptent l'objectif et les conseils.", "antecedents", 760, 250,
+              "Le formulaire des antécédents, avec l'hypertension cochée"),
+             ("Il sait dire non",
+              "Perdre dix kilos en deux semaines, manger 800 kcal par jour : des garde-fous répondent avant même le "
+              "modèle de langage et orientent vers un professionnel.", "artichaut", 655, 1200,
+              "Gravure d'artichauts perpétuels"),
+             ("Il cite ses sources",
+              "Les conseils viennent des recommandations de Santé publique France, page à l'appui. Une page qu'il "
+              "n'a pas lue est retirée de sa réponse.", "poireau", 690, 1200, "Gravure d'une botte de poireaux")],
+    "proof_a": "Mesuré,", "proof_b": "pas simulé",
+    "table_head": ("Domaine", "Ce qui est mesuré", "Sur quoi", "Résultat"),
+    "table": [("Modèle", "Masse grasse", "11 707 adultes passés au scanner DXA (NHANES)",
+               "2,68 points d'écart, 15 % de mieux que la formule RFM"),
+              ("Modèle", "Dépense réelle", "Les pesées et le journal", "2 630 ± 208 kcal, quand la formule annonçait 2 890"),
+              ("Modèle", "Prévision du poids", "Modèle dynamique de Hall (NIH)", "Une perte qui ralentit, comme dans la réalité"),
+              ("Données", "Aliments", "Ciqual 2025 (ANSES) et Open Food Facts", "30 222 aliments, par nom ou code-barres"),
+              ("Coach", "Modèle de langage", "7 modèles, 8 questions, une RTX 4070",
+               "Gemma 4 26B : 8 bons outils sur 8, 8 chiffres exacts sur 8"),
+              ("Qualité", "Tests", "Intégration continue sur PostgreSQL", "114 tests, 89 % du code couvert"),
+              ("Qualité", "Supervision", "Panne simulée dans Docker", "Alerte reçue en 30 secondes ; deux incidents corrigés")],
+    "about_title": "Pourquoi ce projet",
+    "about_a": "Je suis Valentin Périès. J'ai construit NutriPredict pour mon titre de développeur en intelligence "
+               "artificielle, puis je l'ai entièrement repris pour qu'il apprenne de vraies mesures.",
+    "about_b": "Sa première version, en octobre 2026, prédisait le poids à partir de données simulées. Celle-ci est "
+               "open source, sous licence MIT : installez-la et servez-vous-en. Tout tourne chez vous, et vos "
+               "données de santé n'en sortent pas.",
+    "portrait_alt": "Portrait de Valentin Périès, en pixels verts",
+    "facts": [("Lyon", None), ("Certification Simplon, janvier 2027", None), ("valentinperies.fr", "https://valentinperies.fr")],
+    "install_title": "L'installer",
+    "install_statement": 'Installez-le, <a href="' + REPO + '">lisez le code</a>, ou faites-en le vôtre.',
+    "install_text": "Sous Windows avec une carte graphique, une commande lance tout, modèle de langage compris. "
+                    "Ailleurs, Docker suffit. Le README détaille la configuration.",
+    "install_code": "git clone https://github.com/Rateur/nutri-predict\n"
+                    ".\\scripts\\demo.ps1             # Windows, carte graphique\n"
+                    "docker compose up -d --build    # ailleurs",
+    "footer": [("Projet", [("Code source", REPO), ("Dernière version", f"{REPO}/releases/latest"),
+                           ("Licence MIT", f"{BLOB}/LICENSE")]),
+               ("Documentation", [("README", f"{REPO}#readme"),
+                                  ("Rapports de certification", f"{REPO}/tree/main/presentation/rapports"),
+                                  ("Diaporama de soutenance", f"{BLOB}/presentation/NutriPredict-soutenance.pdf")]),
+               ("Données", [("NHANES (CDC)", "https://wwwn.cdc.gov/nchs/nhanes/"), ("Ciqual 2025 (ANSES)", "https://ciqual.anses.fr/"),
+                            ("Open Food Facts", "https://world.openfoodfacts.org/"),
+                            ("Santé publique France", "https://www.santepubliquefrance.fr/")]),
+               ("Auteur", [("Valentin Périès", "https://valentinperies.fr"), ("GitHub", "https://github.com/Rateur"),
+                           ("LinkedIn", "https://www.linkedin.com/in/valentin-peries/")])],
+    "legal": "NutriPredict donne des estimations à titre d'information : il ne remplace pas un médecin ni un "
+             "diététicien. Gravures : album Vilmorin-Andrieux (1883-1904), domaine public, via Wikimedia Commons.",
+}
+
+EN = {
+    "lang": "en", "root": "../", "home": "./", "canonical": "https://nutri-predict.rateur.fr/en/",
+    "other_href": "../", "other_lang": "fr", "other_name": "Français",
+    "title": "NutriPredict — the nutrition coach that learns from your weigh-ins",
+    "description": "An open-source nutrition coach that measures what you really burn from your weigh-ins, with a "
+                   "model trained on real body scans and an assistant that cites its sources.",
+    "skip": "Skip to content", "nav_label": "Navigation",
+    "nav_method": "How it works", "nav_model": "The model", "nav_coach": "The coach", "nav_install": "Install",
+    "hero_lede": "An open-source nutrition coach that measures what you really burn from your weigh-ins.",
+    "hero_cta": "Install NutriPredict", "h1_a": "The real number,", "h1_b": "not the formula.",
+    "hero_figure": "kcal a day, measured over 46 weigh-ins. The formula said 2,890.",
+    "hero_alt": "Engraving of a Portuguese cabbage, Vilmorin-Andrieux album",
+    "method_title": "From noise to the real number",
+    "method_text": "Your weight moves by a kilo from one day to the next. NutriPredict keeps the trend, checks it against "
+                   "what you eat and works out what you really burn, with its margin of error.",
+    "steps": [("Weigh", "One weigh-in each morning. Weight moves with water, salt and digestion: that's noise."),
+              ("Filter", "A Kalman filter separates the trend from the noise and checks it against your food log."),
+              ("Know", "What you really burn, with a margin of error that narrows with every weigh-in.")],
+    "diagram_label": "Scattered weigh-ins, pulled into a trend, that give a steady expenditure",
+    "calc_title": "Your formula, and its error",
+    "calc_text": "This is what the most used formula, Mifflin-St Jeor, predicts for you. What you really burn is often "
+                 "10 to 20% away from it: that's the gap your weigh-ins close.",
+    "calc_private": "The calculation runs in your browser. Nothing is sent.",
+    "calc_sex": "Sex", "calc_f": "Female", "calc_m": "Male", "calc_age": "Age", "calc_height": "Height (cm)",
+    "calc_weight": "Weight (kg)", "calc_activity": "Activity",
+    "calc_a1": "Sedentary", "calc_a2": "Lightly active", "calc_a3": "Active", "calc_a4": "Very active",
+    "calc_formula": "kcal a day according to the formula",
+    "calc_range": "What you really burn: probably between {low} and {high} kcal. A few weeks of weigh-ins find it.",
+    "calc_noscript": "kcal a day according to the formula, for a 34-year-old woman, 168 cm, 72 kg, lightly active.",
+    "scatter_caption": "Each dot is a person from the 2017-2018 survey, never seen during training: their body fat "
+                       "measured by the scanner (across) and estimated (up). On the diagonal, the estimate is perfect.",
+    "scatter_x": "Measured by DXA (%)", "scatter_y": "Estimated (%)",
+    "tabs_label": "Estimation method", "tab_modele": "NutriPredict", "tab_rfm": "RFM formula",
+    "tab_deurenberg": "Deurenberg formula",
+    "model_title": "Trained on real body scans",
+    "model_text": "11,707 adults from the US NHANES survey whose body fat was measured by DXA. The model only ships if "
+                  "it beats the published formula on 2,426 people it has never seen.",
+    "model_mae": "points of average error against the scan",
+    "model_report": f"{BLOB}/presentation/rapports/NutriPredict-E3.pdf",
+    "model_action_a": "Read the model report", "model_action_b": "See the training",
+    "coach_title": "A coach that doesn't guess",
+    "rows": [("It calculates, it doesn't make things up",
+              "Expenditure, target, body fat, forecast: every number comes from one of the app's tested tools. The "
+              "language model only puts them into words.", "coach", 845, 740,
+              "The coach answers with the user's real expenditure, then cites the page of the guidelines"),
+             ("It runs on your computer",
+              "Gemma 4 26B, picked from seven models tested on the coach's questions. With a graphics card, nothing "
+              "leaves your machine.", "laitue", 1200, 976, "Engraving of a Bossin lettuce"),
+             ("It knows your medical history",
+              "Diabetes, hypertension, thyroid, pregnancy, a past eating disorder: optional and encrypted, they adapt "
+              "the target and the advice.", "antecedents", 760, 250,
+              "The medical history form, with hypertension ticked"),
+             ("It knows when to say no",
+              "Losing ten kilos in two weeks, eating 800 kcal a day: guardrails answer before the language model "
+              "does, and point to a professional.", "artichaut", 655, 1200, "Engraving of perennial artichokes"),
+             ("It cites its sources",
+              "Advice comes from the French public health guidelines, with the page. A page it didn't read is "
+              "removed from its answer.", "poireau", 690, 1200, "Engraving of a bunch of leeks")],
+    "proof_a": "Measured,", "proof_b": "not simulated",
+    "table_head": ("Area", "What is measured", "On what", "Result"),
+    "table": [("Model", "Body fat", "11,707 adults scanned by DXA (NHANES)",
+               "2.68 points of error, 15% better than the RFM formula"),
+              ("Model", "Real expenditure", "Weigh-ins and food log", "2,630 ± 208 kcal, where the formula said 2,890"),
+              ("Model", "Weight forecast", "Hall's dynamic model (NIH)", "Weight loss that slows down, as it really does"),
+              ("Data", "Foods", "Ciqual 2025 (ANSES) and Open Food Facts", "30,222 foods, by name or barcode"),
+              ("Coach", "Language model", "7 models, 8 questions, one RTX 4070",
+               "Gemma 4 26B: right tool 8 times out of 8, exact numbers 8 out of 8"),
+              ("Quality", "Tests", "Continuous integration on PostgreSQL", "114 tests, 89% of the code covered"),
+              ("Quality", "Monitoring", "A simulated outage in Docker", "Alert received in 30 seconds; two incidents fixed")],
+    "about_title": "Why this project",
+    "about_a": "I'm Valentin Périès. I built NutriPredict for my AI developer certification, then rebuilt it from "
+               "scratch so that it learns from real measurements.",
+    "about_b": "Its first version, in October 2026, predicted weight from simulated data. This one is open source "
+               "under the MIT license: install it and use it. Everything runs on your machine, and your health data "
+               "never leaves it. The app itself is in French.",
+    "portrait_alt": "Portrait of Valentin Périès in green pixels",
+    "facts": [("Lyon, France", None), ("Simplon certification, January 2027", None), ("valentinperies.fr", "https://valentinperies.fr")],
+    "install_title": "Install it",
+    "install_statement": 'Install it, <a href="' + REPO + '">read the code</a>, or make it yours.',
+    "install_text": "On Windows with a graphics card, one command starts everything, language model included. "
+                    "Anywhere else, Docker is enough. The README covers the setup.",
+    "install_code": "git clone https://github.com/Rateur/nutri-predict\n"
+                    ".\\scripts\\demo.ps1             # Windows, graphics card\n"
+                    "docker compose up -d --build    # anywhere else",
+    "footer": [("Project", [("Source code", REPO), ("Latest release", f"{REPO}/releases/latest"),
+                            ("MIT license", f"{BLOB}/LICENSE")]),
+               ("Documentation", [("README", f"{REPO}#readme"),
+                                  ("Certification reports (FR)", f"{REPO}/tree/main/presentation/rapports"),
+                                  ("Defense slides (FR)", f"{BLOB}/presentation/NutriPredict-soutenance.pdf")]),
+               ("Data", [("NHANES (CDC)", "https://wwwn.cdc.gov/nchs/nhanes/"), ("Ciqual 2025 (ANSES)", "https://ciqual.anses.fr/"),
+                         ("Open Food Facts", "https://world.openfoodfacts.org/"),
+                         ("Santé publique France", "https://www.santepubliquefrance.fr/")]),
+               ("Author", [("Valentin Périès", "https://valentinperies.fr"), ("GitHub", "https://github.com/Rateur"),
+                           ("LinkedIn", "https://www.linkedin.com/in/valentin-peries/")])],
+    "legal": "NutriPredict gives estimates for information. It doesn't replace a doctor or a dietitian. Engravings: "
+             "Vilmorin-Andrieux album (1883-1904), public domain, via Wikimedia Commons.",
+}
+
+
+# --------------------------------------------------------------------------- figures en SVG, rendues ici
+
+def diagram(label: str) -> str:
+    """Pesées dispersées, resserrées en un ruban (le filtre), puis rangées en lignes régulières (la dépense)."""
+    rnd, size, cells = random.Random(42), 11, []
+    for _ in range(48):                                    # bruit : deux tons pâles, dispersés
+        x, y = rnd.uniform(8, 270), rnd.uniform(20, 170)
+        cells.append((x, y, G200 if rnd.random() < 0.5 else G300))
+    for i in range(48):                                    # filtre : un ruban de trois carrés de haut
+        cells.append((318 + (i // 3) * 16.5, 78 + (i % 3) * 14, G300))
+    for i in range(48):                                    # dépense : lignes régulières, au vert principal
+        cells.append((640 + (i % 12) * 20.5, 46 + (i // 12) * 30, G600))
+    rects = "".join(f'<rect x="{x:.1f}" y="{y:.1f}" width="{size}" height="{size}" fill="{c}"/>' for x, y, c in cells)
+    return (f'<svg class="diagram" viewBox="0 0 900 200" role="img" aria-label="{html.escape(label)}" data-reveal>'
+            f'{rects}</svg>')
+
+
+def scatter(data: dict, t: dict) -> str:
+    """Nuage prédit contre mesuré, une série par méthode ; le modèle est visible sans script."""
+    lo, hi, pad, w = 5, 70, 44, 440
+    span = w - pad - 12
+
+    def px(v: float) -> float:
+        return pad + (min(max(v, lo), hi) - lo) / (hi - lo) * span
+
+    def py(v: float) -> float:
+        return 12 + span - (min(max(v, lo), hi) - lo) / (hi - lo) * span
+
+    ticks = "".join(f'<text x="{px(v):.0f}" y="{w - 22}" text-anchor="middle">{v}</text>'
+                    f'<text x="{pad - 8}" y="{py(v) + 4:.0f}" text-anchor="end">{v}</text>' for v in (10, 30, 50, 70))
+    groups = []
+    for key, series in data["series"].items():
+        pairs = zip(data["points"], series["y"], strict=True)
+        dots = "".join(f'<circle cx="{px(x):.1f}" cy="{py(y):.1f}" r="2.3"/>' for x, y in pairs)
+        hidden = "" if key == "modele" else " hidden"
+        groups.append(f'<g class="series" data-series="{key}" data-mae="{series["mae"]}"{hidden}>{dots}</g>')
+    return (f'<svg class="scatter" viewBox="0 0 {w} {w}" role="img" aria-label="{html.escape(t["scatter_caption"])}">'
+            f'<rect x="{pad}" y="12" width="{span}" height="{span}" class="plot"/>'
+            f'<line x1="{px(lo)}" y1="{py(lo)}" x2="{px(hi)}" y2="{py(hi)}" class="diag"/>'
+            f'{"".join(groups)}<g class="ticks">{ticks}</g>'
+            f'<text x="{pad + span / 2}" y="{w - 2}" text-anchor="middle" class="axis">{html.escape(t["scatter_x"])}</text>'
+            f'<text transform="translate(12 {12 + span / 2}) rotate(-90)" text-anchor="middle" class="axis">'
+            f'{html.escape(t["scatter_y"])}</text></svg>')
+
+
+# --------------------------------------------------------------------------- assemblage
+
+def render(t: dict, data: dict) -> str:
+    e = html.escape
+    typo = fr_typo if t["lang"] == "fr" else (lambda s: s)
+    plain = {k: e(typo(v)) for k, v in t.items() if isinstance(v, str) and k not in ("install_statement", "install_code")}
+    steps = "".join(f'<div><h3>{e(a)}</h3><p>{e(typo(b))}</p></div>' for a, b in t["steps"])
+    tabs = "".join(f'<button type="button" role="tab" data-tab="{k}" aria-selected="{str(k == "modele").lower()}">'
+                   f'{e(t["tab_" + k])}</button>' for k in ("modele", "rfm", "deurenberg"))
+    rows = "".join(
+        f'<article class="row row-{i % 3}{" row-wide" if w / h > 2 else ""}" data-reveal>'
+        f'<div><h3>{e(typo(title))}</h3><p>{e(typo(text))}</p></div>'
+        f'<img src="{t["root"]}assets/img/{img}.webp" alt="{e(alt)}" width="{w}" height="{h}" loading="lazy"></article>'
+        for i, (title, text, img, w, h, alt) in enumerate(t["rows"]))
+    head = "".join(f"<th scope=\"col\">{e(h)}</th>" for h in t["table_head"])
+    body, previous = [], None
+    for area, what, on, result in t["table"]:
+        body.append(f'<tr><th scope="row">{e(area) if area != previous else ""}</th><td>{e(what)}</td>'
+                    f'<td>{e(typo(on))}</td><td>{e(typo(result))}</td></tr>')
+        previous = area
+    table = f"<table><thead><tr>{head}</tr></thead><tbody>{''.join(body)}</tbody></table>"
+    facts = "".join(f'<li><a href="{e(url)}">{e(text)}</a></li>' if url else f"<li>{e(text)}</li>" for text, url in t["facts"])
+    cols = "".join(f'<div><h2>{e(title)}</h2><ul>' + "".join(f'<li><a href="{e(u)}">{e(label)}</a></li>' for label, u in links)
+                   + "</ul></div>" for title, links in t["footer"])
+    values = plain | {
+        "diagram": diagram(t["diagram_label"]), "steps": steps, "scatter": scatter(data, t), "tabs": tabs, "rows": rows,
+        "table": table, "facts": facts, "footer_cols": cols, "install_statement": typo(t["install_statement"]),
+        "install_code": e(t["install_code"]), "calc_range": e(typo(t["calc_range"])),
+    }
+    return Template((SITE / "src" / "template.html").read_text(encoding="utf-8")).substitute(values)
+
+
+def main() -> None:
+    if DIST.exists():
+        shutil.rmtree(DIST)
+    (DIST / "en").mkdir(parents=True)
+    shutil.copytree(SITE / "assets", DIST / "assets", ignore=shutil.ignore_patterns("data"))
+    for name in ("style.css", "main.js"):
+        shutil.copy(SITE / "src" / name, DIST / "assets" / name)
+    brand = ROOT / "docs" / "brand"
+    for name in ("logo-horizontal.svg", "logo-horizontal-dark.svg", "icon-180.png"):
+        shutil.copy(brand / name, DIST / "assets" / "img" / name)
+    shutil.copy(brand / "favicon.svg", DIST / "favicon.svg")
+    shutil.copy(SITE / "src" / "og.png", DIST / "assets" / "img" / "og.png")
+    (DIST / "CNAME").write_text("nutri-predict.rateur.fr\n", encoding="utf-8")
+    data = json.loads((SITE / "assets" / "data" / "scatter.json").read_text(encoding="utf-8"))
+    (DIST / "index.html").write_text(render(FR, data), encoding="utf-8")
+    (DIST / "en" / "index.html").write_text(render(EN, data), encoding="utf-8")
+    print(f"site construit dans {DIST.relative_to(ROOT)}")
+
+
+if __name__ == "__main__":
+    main()
