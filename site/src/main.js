@@ -1,4 +1,4 @@
-// NutriPredict — site : apparitions, calculateur de la formule, onglets du nuage de points.
+// NutriPredict — site : apparitions, calculateur de la formule, nuage de points animé.
 // La page est complète sans ce script ; il n'ajoute que le calcul en direct, les onglets et le mouvement.
 document.documentElement.classList.add("js");
 
@@ -42,21 +42,86 @@ if (form) {
   update();
 }
 
-// Onglets : NutriPredict, RFM, Deurenberg sur le même nuage, avec l'écart moyen de chacun.
+// Nuage : un point par personne. Les onglets font glisser chaque point vers l'estimation de la méthode choisie,
+// avec son écart moyen ; au survol, les points proches grossissent et le plus proche affiche ses valeurs.
+const plot = document.querySelector(".scatter");
 const tabs = document.querySelectorAll("[data-tab]");
-const mae = document.querySelector("[data-mae]");
-const select = (button) => {
-  tabs.forEach((tab) => tab.setAttribute("aria-selected", String(tab === button)));
-  document.querySelectorAll(".scatter .series").forEach((g) => { g.hidden = g.dataset.series !== button.dataset.tab; });
-  const series = document.querySelector(`.series[data-series="${button.dataset.tab}"]`);
-  mae.textContent = Number(series.dataset.mae).toLocaleString(lang === "fr" ? "fr-FR" : "en-GB", { minimumFractionDigits: 2 });
-};
-tabs.forEach((tab, i) => {
-  tab.addEventListener("click", () => select(tab));
-  tab.addEventListener("keydown", (event) => {   // flèches gauche et droite entre les onglets
-    if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
-    const next = tabs[(i + (event.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length];
-    next.focus();
-    select(next);
+if (plot && tabs.length) {
+  const [lo, hi, , span] = plot.dataset.scale.split(" ").map(Number);
+  const keys = plot.dataset.keys.split(" ");
+  const maes = plot.dataset.maes.split(" ").map(Number);
+  const output = document.getElementById("mae");
+  const y = (v) => 12 + span - (Math.min(Math.max(v, lo), hi) - lo) / (hi - lo) * span;
+  const dots = [...plot.querySelectorAll(".dots circle")].map((c) => {
+    const v = c.dataset.v.split(" ").map(Number);   // mesurée, puis une estimation par méthode
+    c.style.setProperty("--d", `${(((v[0] - lo) / (hi - lo)) * 0.35).toFixed(3)}s`);
+    return { c, v, x: Number(c.getAttribute("cx")), base: Number(c.getAttribute("cy")), r: 2.3 };
   });
-});
+  let active = 0;
+
+  const select = (button) => {
+    active = Math.max(0, keys.indexOf(button.dataset.tab));
+    tabs.forEach((tab) => tab.setAttribute("aria-selected", String(tab === button)));
+    plot.dataset.active = keys[active];
+    for (const d of dots) d.c.style.transform = `translateY(${(y(d.v[active + 1]) - d.base).toFixed(1)}px)`;
+    output.textContent = maes[active].toLocaleString(lang === "fr" ? "fr-FR" : "en-GB", { minimumFractionDigits: 2 });
+    hide();
+  };
+  tabs.forEach((tab, i) => {
+    tab.addEventListener("click", () => select(tab));
+    tab.addEventListener("keydown", (event) => {   // flèches gauche et droite entre les onglets
+      if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+      const next = tabs[(i + (event.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length];
+      next.focus();
+      select(next);
+    });
+  });
+
+  // Loupe et étiquette : décoratives (aria-hidden), la figure garde sa description pour les lecteurs d'écran.
+  const svg = (name, attrs = {}) => Object.entries(attrs).reduce((el, [k, val]) => (el.setAttribute(k, val), el),
+    document.createElementNS("http://www.w3.org/2000/svg", name));
+  const tip = svg("g", { class: "tip", "aria-hidden": "true", visibility: "hidden" });
+  const box = tip.appendChild(svg("rect", { rx: 3, height: 24 }));
+  const label = tip.appendChild(svg("text"));
+  plot.appendChild(tip);
+  const RADIUS = 20;
+  let focused = null;
+
+  function hide() {
+    for (const d of dots) if (d.r !== 2.3) { d.r = 2.3; d.c.setAttribute("r", "2.3"); d.c.classList.remove("near"); }
+    focused?.c.classList.remove("focus");
+    focused = null;
+    tip.setAttribute("visibility", "hidden");
+  }
+  const point = plot.createSVGPoint();
+  const track = (event) => {
+    point.x = event.clientX; point.y = event.clientY;
+    const p = point.matrixTransform(plot.getScreenCTM().inverse());
+    let best = null, bestDistance = 14;
+    for (const d of dots) {
+      d.distance = Math.hypot(d.x - p.x, y(d.v[active + 1]) - p.y);
+      if (d.distance < bestDistance) { bestDistance = d.distance; best = d; }
+    }
+    for (const d of dots) {   // loupe : les voisins grossissent un peu, le point visé nettement
+      const r = d === best ? 5 : d.distance < RADIUS ? 2.3 + 1.7 * (1 - d.distance / RADIUS) : 2.3;
+      if (Math.abs(r - d.r) > 0.05) { d.r = r; d.c.setAttribute("r", r.toFixed(2)); d.c.classList.toggle("near", r > 2.3); }
+    }
+    if (best !== focused) {
+      focused?.c.classList.remove("focus");
+      focused = best;
+      if (best) { best.c.classList.add("focus"); best.c.parentNode.appendChild(best.c); }   // au premier plan
+    }
+    if (!best) { tip.setAttribute("visibility", "hidden"); return; }
+    label.textContent = plot.dataset.tip.replace("{m}", Math.round(best.v[0])).replace("{e}", Math.round(best.v[active + 1]));
+    const width = label.getComputedTextLength() + 16;
+    const by = y(best.v[active + 1]);
+    const left = Math.min(Math.max(best.x - width / 2, 46), 428 - width);
+    const top = by - 34 < 14 ? by + 12 : by - 34;
+    box.setAttribute("x", left.toFixed(1)); box.setAttribute("y", top.toFixed(1)); box.setAttribute("width", width.toFixed(1));
+    label.setAttribute("x", (left + 8).toFixed(1)); label.setAttribute("y", (top + 16.5).toFixed(1));
+    tip.setAttribute("visibility", "visible");
+  };
+  plot.addEventListener("pointermove", track);
+  plot.addEventListener("pointerdown", track);   // au doigt : un appui montre le point le plus proche
+  plot.addEventListener("pointerleave", hide);
+}

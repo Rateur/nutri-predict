@@ -124,9 +124,13 @@ main > section { padding: var(--section) var(--margin) 0; }
 .scatter { width: 100%; background: var(--surface); }
 .scatter .plot { fill: var(--surface); }
 .scatter .diag { stroke: var(--ink); stroke-width: 1.5; }
-.scatter .series circle { fill: var(--action); fill-opacity: 0.42; }
-.scatter [hidden] { display: none; }
-.scatter .series[data-series="rfm"] circle, .scatter .series[data-series="deurenberg"] circle { fill: #8A6100; fill-opacity: 0.4; }
+.scatter circle { fill: var(--action); fill-opacity: 0.42; transition: fill 0.4s var(--ease); }
+.scatter:is([data-active="rfm"], [data-active="deurenberg"]) circle { fill: #8A6100; fill-opacity: 0.4; }
+.scatter circle.near { fill-opacity: 0.85; }
+.scatter circle.focus { fill-opacity: 1; stroke: var(--ink); stroke-width: 1.5; }
+.scatter .tip { pointer-events: none; }
+.scatter .tip rect { fill: var(--ink); }
+.scatter .tip text { fill: var(--surface); font-size: 13px; font-weight: 600; font-family: inherit; font-variant-numeric: tabular-nums; }
 .scatter .ticks text, .scatter .axis { fill: var(--ink); font-size: 14px; font-family: inherit; }
 .scatter .axis { font-weight: 600; }
 .model-plate figcaption { font-size: var(--step-small); margin-top: 14px; max-width: 58ch; }
@@ -218,6 +222,8 @@ tbody td:last-child { width: 34%; }
   .js .hero-picture img { animation: drift 24s ease-in-out infinite alternate; }
   .js [data-reveal] { opacity: 0; transform: translateY(24px); transition: opacity 0.8s var(--ease), transform 0.8s var(--ease); transition-delay: var(--delay, 0s); }
   .js [data-reveal].in { opacity: 1; transform: none; }
+  /* Changement de méthode : les points glissent vers la nouvelle estimation, de gauche à droite. */
+  .js .scatter circle { transition: transform 0.75s var(--ease) var(--d, 0s), fill 0.4s var(--ease); }
   .js .diagram rect { transition: transform 1.2s var(--ease), opacity 1.2s var(--ease); }
   .js .diagram:not(.in) rect { transform: translateX(-24px); opacity: 0; }
 }

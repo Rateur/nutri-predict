@@ -63,7 +63,7 @@ FR = {
     "scatter_caption": "Chaque point est une personne de l'enquête 2017-2018, jamais vue pendant l'entraînement : "
                        "sa masse grasse mesurée au scanner (horizontal) et estimée (vertical). Sur la diagonale, "
                        "l'estimation est parfaite.",
-    "scatter_x": "Mesurée par DXA (%)", "scatter_y": "Estimée (%)",
+    "scatter_x": "Mesurée par DXA (%)", "scatter_y": "Estimée (%)", "scatter_tip": "Mesurée {m} %, estimée {e} %",
     "tabs_label": "Méthode d'estimation", "tab_modele": "NutriPredict", "tab_rfm": "Formule RFM",
     "tab_deurenberg": "Formule Deurenberg",
     "model_title": "Appris sur de vrais scanners",
@@ -163,7 +163,7 @@ EN = {
     "calc_noscript": "kcal a day according to the formula, for a 34-year-old woman, 168 cm, 72 kg, lightly active.",
     "scatter_caption": "Each dot is a person from the 2017-2018 survey, never seen during training: their body fat "
                        "measured by the scanner (across) and estimated (up). On the diagonal, the estimate is perfect.",
-    "scatter_x": "Measured by DXA (%)", "scatter_y": "Estimated (%)",
+    "scatter_x": "Measured by DXA (%)", "scatter_y": "Estimated (%)", "scatter_tip": "Measured {m}%, estimated {e}%",
     "tabs_label": "Estimation method", "tab_modele": "NutriPredict", "tab_rfm": "RFM formula",
     "tab_deurenberg": "Deurenberg formula",
     "model_title": "Trained on real body scans",
@@ -250,7 +250,11 @@ def diagram(label: str) -> str:
 
 
 def scatter(data: dict, t: dict) -> str:
-    """Nuage prédit contre mesuré, une série par méthode ; le modèle est visible sans script."""
+    """Nuage estimé contre mesuré : un point par personne, placé sur l'estimation du modèle (visible sans script).
+
+    Chaque point porte ses valeurs (mesurée, puis estimée par chaque méthode) : le script les fait glisser d'une
+    méthode à l'autre et affiche la valeur du point survolé.
+    """
     lo, hi, pad, w = 5, 70, 44, 440
     span = w - pad - 12
 
@@ -262,16 +266,18 @@ def scatter(data: dict, t: dict) -> str:
 
     ticks = "".join(f'<text x="{px(v):.0f}" y="{w - 22}" text-anchor="middle">{v}</text>'
                     f'<text x="{pad - 8}" y="{py(v) + 4:.0f}" text-anchor="end">{v}</text>' for v in (10, 30, 50, 70))
-    groups = []
-    for key, series in data["series"].items():
-        pairs = zip(data["points"], series["y"], strict=True)
-        dots = "".join(f'<circle cx="{px(x):.1f}" cy="{py(y):.1f}" r="2.3"/>' for x, y in pairs)
-        hidden = "" if key == "modele" else " hidden"
-        groups.append(f'<g class="series" data-series="{key}" data-mae="{series["mae"]}"{hidden}>{dots}</g>')
-    return (f'<svg class="scatter" viewBox="0 0 {w} {w}" role="img" aria-label="{html.escape(t["scatter_caption"])}">'
+    keys = list(data["series"])
+    columns = [data["series"][k]["y"] for k in keys]
+    dots = "".join(f'<circle cx="{px(x):.1f}" cy="{py(ys[0]):.1f}" r="2.3" data-v="{x:.1f} '
+                   + " ".join(f"{y:.1f}" for y in ys) + '"/>'
+                   for x, *ys in zip(data["points"], *columns, strict=True))
+    maes = " ".join(str(data["series"][k]["mae"]) for k in keys)
+    return (f'<svg class="scatter" viewBox="0 0 {w} {w}" role="img" aria-label="{html.escape(t["scatter_caption"])}" '
+            f'data-scale="{lo} {hi} {pad} {span}" data-keys="{" ".join(keys)}" data-maes="{maes}" '
+            f'data-active="{keys[0]}" data-tip="{html.escape(t["scatter_tip"])}">'
             f'<rect x="{pad}" y="12" width="{span}" height="{span}" class="plot"/>'
             f'<line x1="{px(lo)}" y1="{py(lo)}" x2="{px(hi)}" y2="{py(hi)}" class="diag"/>'
-            f'{"".join(groups)}<g class="ticks">{ticks}</g>'
+            f'<g class="dots">{dots}</g><g class="ticks">{ticks}</g>'
             f'<text x="{pad + span / 2}" y="{w - 2}" text-anchor="middle" class="axis">{html.escape(t["scatter_x"])}</text>'
             f'<text transform="translate(12 {12 + span / 2}) rotate(-90)" text-anchor="middle" class="axis">'
             f'{html.escape(t["scatter_y"])}</text></svg>')
