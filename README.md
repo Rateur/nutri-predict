@@ -136,7 +136,7 @@ The work is tracked card by card on the [project board](https://github.com/users
 
 A data pipeline turns open data (NHANES, Ciqual, Open Food Facts, Santé publique France) into clean datasets, with every rejection rule counted. The model is trained with scikit-learn and tracked in MLflow; it only ships if it beats the published formula. One FastAPI service runs the model, the calculations, the chatbot and a plain HTML/CSS/JS interface under 100 KB; everything but the language model runs in Docker Compose. Prometheus, Alertmanager and Grafana watch it all.
 
-- **124 tests**, 87% coverage, run on PostgreSQL in CI.
+- **125 tests**, 87% coverage, run on PostgreSQL in CI.
 - **CI/CD**: lint, tests, alert rules checked, image built and started; an MLOps pipeline that retrains and validates the model; a tag publishes the image and the release.
 - **Security**: 15-minute tokens with rotation, per-object access control, health data encrypted with AES-256-GCM, strict CSP, non-root image, OWASP API and LLM Top 10.
 - **Monitoring**: the alert chain is tested end to end in Docker. It found two real incidents, each [documented](docs/incidents) with its fix and regression test.

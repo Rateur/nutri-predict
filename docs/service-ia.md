@@ -11,7 +11,7 @@ Le client parle le format compatible OpenAI : changer de fournisseur ne demande 
 | Raisonnement | désactivé (`none`) : appels d'outils fiables, réponse plus rapide | sans objet | `LLM_REASONING_EFFORT` |
 | Délai avant mode secours | 90 s (premier chargement du modèle) | 20 s | `LLM_TIMEOUT_SECONDS` |
 | Authentification | aucune (serveur écoutant sur 127.0.0.1 seulement) ; valeur factice exigée par le client | clé d'API en en-tête `Authorization: Bearer …`, dans `.env`, jamais dans le dépôt | `LLM_API_KEY` |
-| Mise en place | `.\scripts\demo.ps1` : démarre Ollama, télécharge et précharge le modèle | console.mistral.ai → API Keys, après achat de crédits prépayés | — |
+| Mise en place | `.\scripts\start.ps1` : démarre Ollama, télécharge et précharge le modèle, puis lance la pile Docker (`.\scripts\demo.ps1` sans Docker) | console.mistral.ai → API Keys, après achat de crédits prépayés | — |
 | Données | ne quittent pas la machine | question et chiffres pseudonymisés envoyés à un sous-traitant UE | — |
 | Sans LLM | mode de secours : mêmes outils, réponses calculées sans LLM | idem | automatique |
 
@@ -77,9 +77,10 @@ Alertes : `ChatbotEnModeSecours`, `ErreursLLM`, `ConsommationJetonsAnormale` (vo
 
 ```powershell
 # Démonstration, modèle local (Windows) : une commande
-.\scripts\demo.ps1                                   # gemma4:26b préchargé sur la carte graphique
-.\scripts\demo.ps1 -Modele gemma4:12b-it-qat         # plan B : plus petit, même score au banc d'essai
-.\scripts\demo.ps1 -SansIA                           # plan C : mode secours, sans LLM
+.\scripts\start.ps1                                  # gemma4:26b préchargé sur la carte graphique, pile Docker
+.\scripts\start.ps1 -Modele gemma4:12b-it-qat        # plan B : plus petit, même score au banc d'essai
+.\scripts\start.ps1 -SansIA                          # plan C : mode secours, sans LLM
+.\scripts\demo.ps1                                   # plan D : sans Docker (SQLite)
 ```
 
 ```bash
