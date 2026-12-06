@@ -9,7 +9,7 @@
     <img alt="Python 3.12" src="https://img.shields.io/badge/Python-3.12-3776AB?style=flat-square&logo=python&logoColor=white">
     <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/github/license/Rateur/nutri-predict?style=flat-square&color=0F2A15"></a>
   </p>
-  <p><b>English</b> · <a href="README.fr.md">Français</a> · <a href="https://nutri-predict.rateur.fr">Website</a></p>
+  <p>🇬🇧 <b>English</b> · 🇫🇷 <a href="README.fr.md">Français</a> · <a href="https://nutri-predict.rateur.fr">Website</a></p>
 </div>
 
 ![NutriPredict at work: the dashboard shows 2,630 kcal a day measured from 46 weigh-ins where the formula said 2,890, then the weigh-in trend and Hall's forecast; the coach answers "how much should I eat a day to reach my goal?" with the user's own numbers, through Gemma 4 running locally; last, the model's page with its error by group](.github/assets/demo.gif)

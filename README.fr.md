@@ -9,7 +9,7 @@
     <img alt="Python 3.12" src="https://img.shields.io/badge/Python-3.12-3776AB?style=flat-square&logo=python&logoColor=white">
     <a href="LICENSE"><img alt="Licence MIT" src="https://img.shields.io/github/license/Rateur/nutri-predict?style=flat-square&color=0F2A15"></a>
   </p>
-  <p><a href="README.md">English</a> · <b>Français</b> · <a href="https://nutri-predict.rateur.fr">Site</a></p>
+  <p>🇬🇧 <a href="README.md">English</a> · 🇫🇷 <b>Français</b> · <a href="https://nutri-predict.rateur.fr">Site</a></p>
 </div>
 
 ![NutriPredict en action : le bilan affiche 2 630 kcal par jour mesurées sur 46 pesées, là où la formule annonçait 2 890, puis la tendance des pesées et la prévision de Hall ; le coach répond à « combien dois-je manger par jour pour atteindre mon objectif ? » avec les chiffres de l'utilisateur, grâce à Gemma 4 en local ; enfin, la page du modèle et son erreur par groupe](.github/assets/demo.gif)
