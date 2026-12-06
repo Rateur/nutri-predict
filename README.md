@@ -161,6 +161,7 @@ Your weight, measurements and medical history are encrypted in the database. Wit
 
 ## Versions
 
+- **[2.3.1](https://github.com/Rateur/nutri-predict/releases/tag/v2.3.1)**: the interface fixed after a WCAG 2.2 accessibility audit (visible focus, errors shown and tied to their fields, usable at 320 px, charts named by their numbers); in fallback mode, a question about a food is no longer taken for a question about the target.
 - **[2.3](https://github.com/Rateur/nutri-predict/releases/tag/v2.3.0)**: a blackbox probe raises an alert when the database stops answering; the database is backed up at each launch and kept 30 days, and a restore re-applies deletions; the GDPR purge now runs at every start.
 - **[2.2](https://github.com/Rateur/nutri-predict/releases/tag/v2.2.0)**: one command starts everything (`start.ps1`, `start.sh`); everything runs in Docker except the language model, which stays on the machine to use its graphics card.
 - **[2.1](https://github.com/Rateur/nutri-predict/releases/tag/v2.1.0)**: the green identity, [the website](https://nutri-predict.rateur.fr), this README in two languages, and every page of a grouped citation checked.

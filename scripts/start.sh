@@ -89,7 +89,7 @@ if [ "$BUILD" -eq 1 ]; then
     docker build --network host -t "ghcr.io/rateur/nutri-predict:local" .
     docker compose "${profils[@]}" up -d --pull missing --no-build --quiet-pull
 else
-    etape "Démarrage avec l'image publiée ghcr.io/rateur/nutri-predict:$(lire_env NUTRI_VERSION 2.3.0)"
+    etape "Démarrage avec l'image publiée ghcr.io/rateur/nutri-predict:$(lire_env NUTRI_VERSION 2.3.1)"
     docker compose "${profils[@]}" up -d --pull missing --no-build --quiet-pull
 fi
 

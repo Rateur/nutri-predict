@@ -161,6 +161,7 @@ Votre poids, vos mensurations et vos antécédents sont chiffrés en base. Avec 
 
 ## Versions
 
+- **[2.3.1](https://github.com/Rateur/nutri-predict/releases/tag/v2.3.1)** : l'interface corrigée après un audit d'accessibilité WCAG 2.2 (focus visible, erreurs affichées et reliées aux champs, lisible à 320 px, graphiques nommés par leurs chiffres) ; en mode secours, une question sur un aliment n'est plus prise pour une question d'objectif.
 - **[2.3](https://github.com/Rateur/nutri-predict/releases/tag/v2.3.0)** : une sonde alerte quand la base ne répond plus ; la base est sauvegardée à chaque lancement et gardée 30 jours, et une restauration réapplique les effacements ; la purge RGPD tourne à chaque démarrage.
 - **[2.2](https://github.com/Rateur/nutri-predict/releases/tag/v2.2.0)** : une commande lance tout (`start.ps1`, `start.sh`) ; tout tourne dans Docker sauf le modèle de langage, qui reste sur la machine pour utiliser sa carte graphique.
 - **[2.1](https://github.com/Rateur/nutri-predict/releases/tag/v2.1.0)** : l'identité verte, [le site](https://nutri-predict.rateur.fr), ce README en deux langues, et chaque page d'une citation groupée vérifiée.
