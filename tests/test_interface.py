@@ -1,0 +1,79 @@
+"""Interface web (app/static) : non-régression de l'audit d'accessibilité (WCAG 2.2)."""
+import re
+from html.parser import HTMLParser
+from pathlib import Path
+
+STATIC = Path(__file__).resolve().parents[1] / "app" / "static"
+HTML = (STATIC / "index.html").read_text(encoding="utf-8")
+CSS = (STATIC / "style.css").read_text(encoding="utf-8")
+VARS = dict(re.findall(r"--([\w-]+): (#[0-9A-Fa-f]{6});", CSS))
+
+
+class Tags(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.tags = []
+
+    def handle_starttag(self, tag, attrs):
+        self.tags.append((tag, dict(attrs)))
+
+
+parser = Tags()
+parser.feed(HTML)
+TAGS = parser.tags
+IDS = {attrs["id"] for _, attrs in TAGS if "id" in attrs}
+
+
+def contrast(a, b):
+    """Rapport de contraste WCAG entre deux couleurs #RRGGBB."""
+    def luminance(color):
+        r, g, b = (c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+                   for c in (int(color[i:i + 2], 16) / 255 for i in (1, 3, 5)))
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    high, low = sorted((luminance(a), luminance(b)), reverse=True)
+    return (high + 0.05) / (low + 0.05)
+
+
+def css_color(selector, prop):
+    value = re.search(re.escape(selector) + r" \{[^}]*?\b" + prop + r": ([^;]+);", CSS).group(1)
+    return VARS[value[6:-1]] if value.startswith("var(") else value
+
+
+def test_focus_outline_is_never_removed():
+    """input:focus { outline: none } annulait :focus-visible : cases et boutons radio sans focus visible (2.4.7)."""
+    assert "outline: none" not in CSS
+
+
+def test_wide_tables_scroll_instead_of_hiding_columns():
+    """À 320 px, le journal débordait et masquait protéines, glucides et lipides (1.4.10)."""
+    assert not re.search(r"\.meals [^{]*\{[^}]*display: none", CSS)
+    wrapped = re.findall(r'<div class="table-scroll" tabindex="0" role="region" aria-labelledby="([\w-]+)">\s*'
+                         r'<table class="(\w+)">', HTML)
+    assert wrapped == [("meals-title", "meals"), ("fairness-title", "fairness")]
+    assert {"meals-title", "fairness-title"} <= IDS
+
+
+def test_form_errors_are_tied_to_their_fields():
+    """Les messages d'erreur n'étaient reliés à aucun champ ; l'inscription contournait la validation native (3.3.1)."""
+    described = {attrs["aria-describedby"] for _, attrs in TAGS if "aria-describedby" in attrs}
+    errors = [attrs for _, attrs in TAGS if "form-error" in attrs.get("class", "").split()]
+    assert len(errors) == 4 and all(error.get("id") in described for error in errors)
+    assert described <= IDS
+    assert "novalidate" not in next(attrs for _, attrs in TAGS if attrs.get("id") == "register-form")
+
+
+def test_charts_keep_their_numbered_name():
+    """aria-labelledby vers la légende écrasait l'aria-label chiffré posé par le script (1.1.1)."""
+    charts = [attrs for tag, attrs in TAGS if tag == "svg" and attrs.get("role") == "img"]
+    assert len(charts) == 4
+    assert all("aria-labelledby" not in chart and chart["aria-describedby"] in IDS for chart in charts)
+
+
+def test_badges_and_chart_marks_are_contrasted():
+    """Nutri-Score B, C et D sous 4,5:1 (1.4.3) ; points de pesée à 2,4:1 et bande d'intervalle à 1,25:1 (1.4.11)."""
+    badges = dict(re.findall(r"\.ns-([A-E]) \{ background: (#[0-9A-Fa-f]{6}); \}", CSS))
+    assert sorted(badges) == list("ABCDE")
+    assert all(contrast(color, "#FFFFFF") >= 4.5 for color in badges.values())
+    assert "opacity" not in re.search(r"\.series-raw \{([^}]*)\}", CSS).group(1)
+    assert contrast(css_color(".series-raw", "fill"), VARS["fond"]) >= 3
+    assert contrast(css_color(".series-band", "stroke"), VARS["fond"]) >= 3
