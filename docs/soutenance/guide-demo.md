@@ -38,7 +38,7 @@ Variantes :
 ```
 
 Pourquoi Ollama hors de Docker (question probable) : dans un conteneur, il serait limité par la mémoire de la machine
-virtuelle WSL (10 Go ici) ; sur la machine, il utilise la carte graphique et les 32 Go de RAM, et le modèle de 17 Go
+virtuelle WSL (10 Go ici) ; sur la machine, il utilise la carte graphique et les 32 Go de RAM, et le modèle de 18,7 Go
 déjà téléchargé sert tel quel. Le relais n'écoute que sur la passerelle Docker, jamais sur le réseau local.
 
 Le modèle par défaut est **Gemma 4 26B** (`gemma4:26b`, 18 Go, mélange d'experts) : le meilleur des 7 modèles testés sur

@@ -1,6 +1,6 @@
 """Modèle physique de données (MPD), issu du MCD Merise de docs/donnees/merise.md.
 
-Données de santé (poids, tour de taille, taille, objectif) chiffrées en AES-256-GCM (EncryptedFloat).
+Données de santé (poids, tour de taille, taille, poids visé, antécédents) chiffrées en AES-256-GCM (EncryptedFloat).
 Les journaux techniques (prédictions, chatbot) ne contiennent ni contenu de conversation ni lien
 direct vers une personne identifiable au-delà de l'identifiant interne.
 """
