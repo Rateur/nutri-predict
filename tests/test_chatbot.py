@@ -89,7 +89,9 @@ def test_fallback_answers_with_the_coach_numbers(client, headers):
     assert food["answer"].startswith("Pomme") and "kcal pour 100 g" in food["answer"]
     unknown = client.post("/api/v1/chat", headers=headers, json={"message": "Combien de calories dans un zorglub ?"})
     assert "pas trouvé" in unknown.json()["answer"]
-    for question in ("Le poisson, c'est recommandé ?", "Combien de poisson par semaine ?"):
+    # « combien… manger » d'un aliment précis est une question de recommandation, pas d'objectif calorique
+    for question in ("Le poisson, c'est recommandé ?", "Combien de poisson par semaine ?",
+                     "Combien de fois par semaine faut-il manger du poisson ?"):
         guideline = client.post("/api/v1/chat", headers=headers, json={"message": question}).json()
         assert "Santé publique France [p." in guideline["answer"] and guideline["sources"]
         assert "poisson" in guideline["answer"].lower()

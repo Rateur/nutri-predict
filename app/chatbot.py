@@ -255,6 +255,8 @@ def llm_answer(message: str, history: list[dict], ctx: ChatContext, client: http
 
 FOOD_QUESTION = re.compile(r"(?:calories?|kcal|proteines?|glucides|lipides|nutriscore)\s+(?:y a-t-il\s+)?"
                            r"(?:dans|d'un|d'une|de la|du|des|de|pour|en)\s+(?:un |une |le |la |les |l')?(.+?)\s*\??$")
+# « Combien dois-je manger ? » demande l'objectif ; « Combien de fois… manger du poisson ? » une recommandation.
+HOW_MUCH_TO_EAT = re.compile(r"combien (?:de (?:calories|kcal) )?(?:(?:dois|puis)-je |je (?:dois|peux) |faut-il )?manger")
 
 
 def fallback_answer(message: str, ctx: ChatContext) -> dict:
@@ -283,8 +285,8 @@ def fallback_answer(message: str, ctx: ChatContext) -> dict:
                          f"(entre {_n(d['basse'])} et {_n(d['haute'])})"
                          if d["fiable"] else "vos pesées ne suffisent pas encore à la mesurer précisément")
             return {"answer": f"Votre dépense théorique est de {_n(d['theorique'])} kcal/j ; {precision}."}
-        asks_target = any(k in text for k in ("objectif", "apport", "calories par jour", "kcal par jour")) or (
-            "combien" in text and "manger" in text)
+        asks_target = any(k in text for k in ("objectif", "apport", "calories par jour", "kcal par jour")) or bool(
+            HOW_MUCH_TO_EAT.search(text))
         if asks_target and "kg" not in text:
             s = ctx.run_tool("get_user_summary", {})
             o = s["objectif_calorique"]
