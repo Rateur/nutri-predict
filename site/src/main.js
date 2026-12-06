@@ -32,6 +32,16 @@ if (diagram && !calm) {
   });
 }
 
+// Courbe de Hall : sa forme ne dépend pas du poids ; les repères et le chiffre à 12 mois suivent le poids saisi.
+const hallFigure = document.querySelector(".hall");
+function hallFor(weight) {
+  if (!hallFigure) return;
+  hallFigure.querySelectorAll("[data-delta]").forEach((tick) => { tick.textContent = Math.round(weight + Number(tick.dataset.delta)); });
+  const kg = (d) => (weight + Number(d)).toLocaleString(lang === "fr" ? "fr-FR" : "en-GB", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  hallFigure.querySelector(".hall-gap").textContent = hallFigure.dataset.template
+    .replace("{hall}", kg(hallFigure.dataset.dhall)).replace("{rule}", kg(hallFigure.dataset.drule));
+}
+
 // Calculateur : formule de Mifflin-St Jeor et coefficients d'activité de l'application (app/science.py).
 const lang = document.documentElement.lang;
 const number = (n) => Math.round(n).toLocaleString(lang === "fr" ? "fr-FR" : "en-GB");
@@ -46,6 +56,7 @@ if (form) {
     const bmr = 10 * weight + 6.25 * height - 5 * age + (sex === "M" ? 5 : -161);
     const total = bmr * activity;
     count(output.querySelector(".calc-figure"), total);
+    hallFor(weight);
     const line = output.querySelector(".calc-line");
     const text = output.dataset.templateRange.split(/\{low\}|\{high\}/);
     line.replaceChildren(`${output.dataset.templateFormula}. ${text[0]}`, Object.assign(document.createElement("b"),
@@ -180,4 +191,20 @@ if (code && navigator.clipboard) {
     setTimeout(() => { button.textContent = fr ? "Copier" : "Copy"; }, 1800);
   });
   code.append(button);
+}
+
+// Captures : un clic les ouvre en taille réelle dans une fenêtre modale (Échap ou Fermer) ; sans script, le lien
+// ouvre l'image elle-même.
+const lightbox = document.querySelector(".lightbox");
+if (lightbox?.showModal) {
+  const picture = lightbox.querySelector("img");
+  document.querySelectorAll(".zoom").forEach((link) => link.addEventListener("click", (event) => {
+    event.preventDefault();
+    const img = link.querySelector("img");
+    picture.src = link.href;
+    picture.alt = img.alt;
+    lightbox.showModal();
+  }));
+  lightbox.querySelector(".lightbox-close").addEventListener("click", () => lightbox.close());
+  lightbox.addEventListener("click", (event) => { if (event.target === lightbox) lightbox.close(); });   // clic sur le fond
 }

@@ -44,3 +44,14 @@ def test_demo_figures_say_the_profile_is_fictional():
     assert "fictif" in (ROOT / "site" / "src" / "og.html").read_text(encoding="utf-8")
     for t in (site_build.FR, site_build.EN):
         assert "simulé" not in t["proof_b"] and "simulated" not in t["proof_b"]
+
+
+def test_site_figures_come_from_their_source():
+    """Un chiffre affiché dit d'où il vient : la courbe sort d'app/science.py, chaque ligne du tableau a sa source."""
+    from app.science import forecast_weight
+    last = forecast_weight(72, -500, 365)[-1]
+    page = site_build.render(site_build.FR, DATA)
+    assert f"{last['hall']:.1f}".replace(".", ",") in page and f"{last['regle_7700']:.1f}".replace(".", ",") in page
+    for t in (site_build.FR, site_build.EN):
+        assert all(len(row) == 5 for row in t["table"] if row[2] != "Modèle dynamique de Hall (NIH)"
+                   and row[2] != "Hall's dynamic model (NIH)" and row[1] not in ("Aliments", "Foods"))
