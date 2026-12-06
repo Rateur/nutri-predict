@@ -17,7 +17,8 @@
   <meta property="og:image" content="https://nutri-predict.rateur.fr/assets/img/og.png">
   <meta property="og:url" content="$canonical">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="preload" href="${root}assets/fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="${root}assets/fonts/luciole-regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="${root}assets/fonts/sprat-black.otf" as="font" type="font/otf" crossorigin>
   <link rel="stylesheet" href="${root}assets/style.css">
   <script src="${root}assets/main.js" defer></script>
 </head>
@@ -34,13 +35,13 @@
       <a href="$nav_github_href">$nav_github</a>
       <a class="lang" href="$other_href" hreflang="$other_lang" lang="$other_lang">$other_name</a>
     </nav>
+    <h1 class="hero-title"><span class="line"><span>$h1_a</span></span><span class="line"><span>$h1_b</span></span></h1>
     <div class="hero-talk">
       <p class="hero-lede">$hero_lede</p>
       <a class="button" href="#installer">$hero_cta</a>
     </div>
-    <h1 class="hero-title"><span class="line"><span>$h1_a</span></span><span class="line"><span>$h1_b</span></span></h1>
     <figure class="hero-picture">
-      <div class="figure-block"><strong>2&#8239;630</strong><span>$hero_figure</span></div>
+      <div class="figure-block"><strong data-from="2890" data-to="2630">$hero_number</strong><span>$hero_figure</span></div>
       <img src="${root}assets/img/chou.webp" alt="$hero_alt" width="1200" height="978">
     </figure>
   </header>
@@ -54,24 +55,25 @@
         </video>
         <figcaption>$demo_caption</figcaption>
       </figure>
+      <details class="demo-text"><summary>$demo_summary</summary><ol>$demo_steps</ol></details>
     </section>
 
     <section class="method" id="methode" aria-labelledby="methode-title">
-      <div class="method-head">
+      <div class="method-head" data-reveal>
         <h2 id="methode-title">$method_title</h2>
         <p>$method_text</p>
       </div>
       $diagram
-      <div class="method-steps">$steps</div>
+      <div class="method-steps" data-reveal>$steps</div>
     </section>
 
     <section class="calc" aria-labelledby="calc-title">
-      <div class="calc-text">
+      <div class="calc-text" data-reveal>
         <h2 id="calc-title">$calc_title</h2>
         <p>$calc_text</p>
         <p class="note">$calc_private</p>
       </div>
-      <form class="calc-form" id="calc" data-ui>
+      <form class="calc-form" id="calc" data-ui data-reveal>
         <fieldset class="sex">
           <legend>$calc_sex</legend>
           <label><input type="radio" name="sex" value="F" checked> $calc_f</label>
@@ -88,25 +90,26 @@
             <option value="2.0">$calc_a4</option>
           </select>
         </label>
-        <output class="calc-result" for="calc" aria-live="polite" data-template-formula="$calc_formula" data-template-range="$calc_range">
-          <span class="calc-figure">2&#8239;290</span>
+        <output class="calc-result" for="calc" aria-live="off" data-template-formula="$calc_formula" data-template-range="$calc_range">
+          <span class="calc-figure">$calc_default</span>
           <span class="calc-line">$calc_noscript</span>
         </output>
+        <p class="sr" role="status" id="calc-status"></p>
       </form>
       $hall
     </section>
 
     <section class="model" id="modele" aria-labelledby="modele-title">
-      <figure class="model-plate" id="nuage" role="tabpanel" aria-labelledby="tab-modele" data-reveal>
+      <figure class="model-plate" id="nuage" role="tabpanel" tabindex="0" aria-labelledby="tab-modele" data-reveal>
         $scatter
         <figcaption>$scatter_caption</figcaption>
       </figure>
-      <div class="model-text">
+      <div class="model-text" data-reveal>
         <div class="tabs" role="tablist" aria-label="$tabs_label">$tabs</div>
         <div>
           <h2 id="modele-title">$model_title</h2>
           <p>$model_text</p>
-          <p class="model-mae" aria-live="polite"><strong id="mae">2,68</strong> $model_mae</p>
+          <p class="model-mae" aria-live="polite" aria-atomic="true"><strong id="mae">$mae_value</strong> $model_mae</p>
         </div>
         <div class="model-actions">
           <a class="cell cell-ink" href="$model_report">$model_action_a</a>
@@ -116,19 +119,20 @@
     </section>
 
     <section class="coach" id="coach" aria-labelledby="coach-title">
-      <h2 id="coach-title">$coach_title</h2>
+      <h2 id="coach-title" data-reveal>$coach_title</h2>
+      $route
       $rows
     </section>
 
     <section class="proof" aria-labelledby="proof-title">
-      <h2 id="proof-title"><span>$proof_a</span> <span class="indent">$proof_b</span></h2>
+      <h2 id="proof-title" data-reveal><span>$proof_a</span> <span class="indent">$proof_b</span></h2>
       <div class="table-wrap">$table</div>
-      <div class="stack"><h3>$stack_title</h3><dl>$stack</dl></div>
+      <div class="stack" data-reveal><h3>$stack_title</h3>$stack</div>
     </section>
 
     <section class="about" aria-labelledby="about-title">
-      <ul class="about-facts">$facts</ul>
-      <div class="about-text">
+      <ul class="about-facts" data-reveal>$facts</ul>
+      <div class="about-text" data-reveal>
         <h2 id="about-title">$about_title</h2>
         <p class="statement"><img class="portrait" src="${root}assets/img/portrait.webp" alt="$portrait_alt" width="320" height="320">$about_a</p>
         <p class="soft">$about_b</p>
@@ -137,8 +141,13 @@
     </section>
 
     <section class="install" aria-labelledby="install-title">
+      <div class="strip" aria-hidden="true">
+        <div><img src="${root}assets/img/haricot.webp" alt="" width="1200" height="1112" loading="lazy"></div>
+        <div><img src="${root}assets/img/navets.webp" alt="" width="1200" height="860" loading="lazy"></div>
+        <div><img src="${root}assets/img/carottes.webp" alt="" width="1200" height="771" loading="lazy"></div>
+      </div>
       <div class="band" id="installer">
-        <div class="band-text">
+        <div class="band-text" data-reveal>
           <h2 id="install-title">$install_title</h2>
           <p class="band-statement">$install_statement</p>
           <p>$install_text</p>
@@ -151,7 +160,7 @@
 
   <footer class="footer">
     <div class="footer-cols">$footer_cols</div>
-    <div class="footer-mark"><img src="${root}assets/img/logo-horizontal-dark.svg" alt="NutriPredict" width="411" height="60" loading="lazy"></div>
+    <div class="footer-mark"><img src="${root}assets/img/logo-horizontal-dark.svg" alt="" width="411" height="60" loading="lazy"></div>
     <p class="legal">$legal <a href="$legal_href">$legal_link</a></p>
   </footer>
   <dialog class="lightbox" aria-label="$zoom_label">

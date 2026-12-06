@@ -1,6 +1,6 @@
 # Stratégie et plan de tests (C9, C12, C17, C18)
 
-**126 tests automatisés** (pytest), exécutés à chaque push par la CI sur **PostgreSQL 16**, et en local sur SQLite.
+**131 tests automatisés** (pytest), exécutés à chaque push par la CI sur **PostgreSQL 16**, et en local sur SQLite.
 Couverture de lignes : **87 %**, avec un seuil bloquant à **80 %** (`fail_under` dans `pyproject.toml`).
 
 ## Environnement de test
@@ -35,12 +35,13 @@ autrement : le script d'entraînement (exécuté et validé par la chaîne MLOps
 | **API : authentification** | `test_api.py` (5) | Inscription (consentement, affectation de masse refusée), connexion uniforme et limitée, rotation et réutilisation des jetons, déconnexion, jetons expirés ou forgés | Client HTTP de test sur l'application complète |
 | **API : accès et droits** | `test_api.py` (5) + `test_monitoring.py` (1) | Contrôle par objet (BOLA), clé partenaire, rôle admin, pagination, webhook d'alertes | Un test par règle d'autorisation, cas autorisé **et** refusé |
 | **API : composants métier** | `test_api.py` (10) | Profil et antécédents chiffrés, pesées, journal, export, effacement, masse grasse, bilan, prévision, fiche du modèle, aliments (aliment de base d'abord, ponctuation et quantités ignorées), code-barres (cache, service en panne) | Scénarios complets ; services externes simulés |
-| **Chatbot** | `test_chatbot.py` (31) | BM25, garde-fous (6 cas + antécédent de trouble alimentaire), mode de secours, boucle d'appels d'outils, aucune identité envoyée, repli sur erreur 402, garde-fou de sortie, validation des entrées, pages inventées retirées, seules les pages citées affichées, outil de masse grasse lu dans le profil, au plus 5 appels d'outils par tour, citations groupées vérifiées, Ollama joint depuis Docker compté comme modèle local, arguments d'outil illisibles menant au mode secours | LLM simulé, contenu des requêtes inspecté |
+| **Chatbot** | `test_chatbot.py` (31) | BM25, garde-fous (6 cas + antécédent de trouble alimentaire), mode de secours (une question sur un aliment n'y devient pas une question d'objectif), boucle d'appels d'outils, aucune identité envoyée, repli sur erreur 402, garde-fou de sortie, validation des entrées, pages inventées retirées, seules les pages citées affichées, outil de masse grasse lu dans le profil, au plus 5 appels d'outils par tour, citations groupées vérifiées, Ollama joint depuis Docker compté comme modèle local, arguments d'outil illisibles menant au mode secours | LLM simulé, contenu des requêtes inspecté |
 | **Clients externes** | `test_clients.py` (8) | Validation des codes-barres, normalisation Open Food Facts, erreurs HTTP, profil de démonstration | `httpx.MockTransport` |
 | **Monitoring** | `test_monitoring.py` (9) | Score de dérive bas puis haut, hors domaine, webhook, règles et tableau de bord cohérents avec les métriques, chaque job cité par une règle existe, pile d'appels gardée dans les journaux JSON, **non-régression des deux incidents du 05/12** | Métriques lues dans le registre Prometheus |
 | **Veille** | `test_veille.py` (2) | Lecture RSS et Atom, filtrage par thème et date, flux en panne | Flux fixes |
 | **Scripts de lancement** | `test_scripts.py` (1) | La fenêtre de `start.ps1` se rebranche sur le journal de l'API quand celle-ci redémarre (sinon WSL et la pile s'arrêtent) | Lecture du script |
-| **Site de présentation** | `test_site.py` (5) | Nuage de points : chaque point porte toutes les méthodes, l'écart moyen a sa propre cible, aucun `.hidden` sur du SVG ; mentions légales (hébergeur cité, page liée) ; le profil de démonstration est dit fictif ; chiffres du site sourcés (courbe de Hall calculée par `app/science.py`) | Rendu du site par `site/build.py` |
+| **Accessibilité de l'interface** | `test_interface.py` (5) | Non-régression de l'audit WCAG 2.2 ([accessibilite.md](accessibilite.md)) : focus jamais supprimé, tableaux larges défilants sans colonne masquée, erreurs reliées à leurs champs et validation native à l'inscription, graphiques nommés par leurs chiffres, contrastes du Nutri-Score et des graphiques calculés depuis le CSS | Lecture de `app/static` |
+| **Site de présentation** | `test_site.py` (5) | Nuage de points : chaque point porte toutes les méthodes, l'écart moyen a sa propre cible, aucun `.hidden` sur du SVG ; mentions légales (hébergeur cité, page liée) ; le profil de démonstration est dit fictif ; chiffres du site sourcés (courbe de Hall calculée par `app/science.py`) ; trajet d'une question fidèle aux règles du coach, réponse du garde-fou mot pour mot | Rendu du site par `site/build.py` |
 
 ## Dans la CI
 

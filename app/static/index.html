@@ -18,7 +18,7 @@
   <main id="auth-view" class="auth" hidden>
     <section class="auth-intro" aria-labelledby="auth-title">
       <p class="brand"><img src="/static/logo-horizontal-dark.svg" alt="NutriPredict" width="206" height="30"></p>
-      <h1 id="auth-title">Le coach nutrition qui apprend de vos pesées.</h1>
+      <h1 id="auth-title" tabindex="-1">Le coach nutrition qui apprend de vos pesées.</h1>
       <p>Les formules donnent une estimation de votre dépense. Vos pesées quotidiennes disent la vraie.
          NutriPredict corrige l'une par l'autre, vous propose un objectif sûr et répond à vos questions
          en citant les recommandations officielles.</p>
@@ -29,26 +29,26 @@
       <form id="login-form" aria-labelledby="login-title" novalidate>
         <h2 id="login-title">Se connecter</h2>
         <label for="login-email">Adresse e-mail</label>
-        <input id="login-email" name="email" type="email" autocomplete="username" required>
+        <input id="login-email" name="email" type="email" autocomplete="username" aria-describedby="login-error" required>
         <label for="login-password">Mot de passe</label>
-        <input id="login-password" name="password" type="password" autocomplete="current-password" required>
-        <p class="form-error" role="alert" aria-live="assertive"></p>
+        <input id="login-password" name="password" type="password" autocomplete="current-password" aria-describedby="login-error" required>
+        <p class="form-error" id="login-error" role="alert"></p>
         <button type="submit" class="primary">Se connecter</button>
         <p class="hint">Démonstration : compte fictif <code>demo@nutripredict.local</code></p>
       </form>
 
-      <form id="register-form" aria-labelledby="register-title" novalidate hidden>
+      <form id="register-form" aria-labelledby="register-title" hidden>
         <h2 id="register-title">Créer un compte</h2>
         <label for="register-email">Adresse e-mail</label>
-        <input id="register-email" name="email" type="email" autocomplete="email" required>
+        <input id="register-email" name="email" type="email" autocomplete="email" aria-describedby="register-error" required>
         <label for="register-password">Mot de passe <span class="hint">(10 caractères minimum)</span></label>
-        <input id="register-password" name="password" type="password" autocomplete="new-password" minlength="10" required>
+        <input id="register-password" name="password" type="password" autocomplete="new-password" minlength="10" aria-describedby="register-error" required>
         <div class="consent">
-          <input id="register-consent" name="health_consent" type="checkbox" required>
+          <input id="register-consent" name="health_consent" type="checkbox" aria-describedby="register-error" required>
           <label for="register-consent">J'accepte que mon poids, mes mesures et mon journal alimentaire soient
             traités pour calculer mes recommandations. Je peux exporter ou supprimer ces données à tout moment.</label>
         </div>
-        <p class="form-error" role="alert" aria-live="assertive"></p>
+        <p class="form-error" id="register-error" role="alert"></p>
         <button type="submit" class="primary">Créer mon compte</button>
       </form>
 
@@ -71,10 +71,10 @@
       </nav>
     </header>
 
-    <main id="main" tabindex="-1">
+    <main id="main">
       <!-- Bilan -->
       <section id="view-bilan" class="view" aria-labelledby="bilan-title">
-        <h1 id="bilan-title" class="visually-hidden">Mon bilan</h1>
+        <h1 id="bilan-title" class="visually-hidden" tabindex="-1">Mon bilan</h1>
         <div id="bilan-empty" class="empty" hidden>
           <h2>Commençons par votre profil</h2>
           <p>Le bilan a besoin de votre profil et d'au moins une pesée.</p>
@@ -84,8 +84,8 @@
               <label><input type="radio" name="sex" value="F" required> Femme</label>
               <label><input type="radio" name="sex" value="M"> Homme</label>
             </fieldset>
-            <label>Année de naissance <input name="birth_year" type="number" min="1925" max="2008" required></label>
-            <label>Taille (cm) <input name="height_cm" type="number" min="120" max="230" step="0.5" required></label>
+            <label>Année de naissance <input name="birth_year" type="number" min="1925" max="2008" autocomplete="bday-year" aria-describedby="profile-error" required></label>
+            <label>Taille (cm) <input name="height_cm" type="number" min="120" max="230" step="0.5" aria-describedby="profile-error" required></label>
             <label>Activité
               <select name="activity" required>
                 <option value="sedentaire">Sédentaire (bureau, peu de marche)</option>
@@ -101,7 +101,7 @@
                 <option value="prise">Prendre du poids</option>
               </select>
             </label>
-            <label>Poids visé (kg, facultatif) <input name="target_weight_kg" type="number" min="30" max="300" step="0.1"></label>
+            <label>Poids visé (kg, facultatif) <input name="target_weight_kg" type="number" min="30" max="300" step="0.1" aria-describedby="profile-error"></label>
             <fieldset class="conditions">
               <legend>Antécédents et situations (facultatif)</legend>
               <p class="hint">Ils adaptent les recommandations du coach. Ces informations sont chiffrées et ne sont jamais
@@ -115,7 +115,7 @@
               <label><input type="checkbox" name="conditions" value="tca"> Antécédent de trouble du comportement alimentaire</label>
               <label><input type="checkbox" name="conditions" value="grossesse_allaitement"> Grossesse ou allaitement</label>
             </fieldset>
-            <p class="form-error" role="alert"></p>
+            <p class="form-error" id="profile-error" role="alert"></p>
             <button class="primary" type="submit">Enregistrer mon profil</button>
           </form>
         </div>
@@ -128,7 +128,7 @@
               <p id="expenditure-detail" class="lede"></p>
             </div>
             <figure class="chart hero-chart">
-              <svg id="chart-expenditure" role="img" aria-labelledby="chart-expenditure-caption"></svg>
+              <svg id="chart-expenditure" role="img" aria-describedby="chart-expenditure-caption"></svg>
               <figcaption id="chart-expenditure-caption">Estimation de la dépense jour après jour : elle part de la formule
                 (pointillés) et se corrige avec vos pesées. La bande jaune est l'intervalle de confiance à 95 %.</figcaption>
             </figure>
@@ -146,13 +146,27 @@
           <div class="two-charts">
             <figure class="chart">
               <h2>Vos pesées et la tendance</h2>
-              <svg id="chart-weight" role="img" aria-labelledby="chart-weight-caption"></svg>
+              <svg id="chart-weight" role="img" aria-describedby="chart-weight-caption"></svg>
+              <details>
+                <summary>Les 14 dernières pesées en tableau</summary>
+                <table>
+                  <thead><tr><th scope="col">Jour</th><th scope="col">Pesée</th><th scope="col">Tendance</th></tr></thead>
+                  <tbody id="weight-body"></tbody>
+                </table>
+              </details>
               <figcaption id="chart-weight-caption">Points : pesées du jour, qui varient avec l'eau et la digestion.
                 Ligne : poids tendance calculé par le filtre.</figcaption>
             </figure>
             <figure class="chart">
               <h2>Si vous gardez cet objectif</h2>
-              <svg id="chart-forecast" role="img" aria-labelledby="chart-forecast-caption"></svg>
+              <svg id="chart-forecast" role="img" aria-describedby="chart-forecast-caption"></svg>
+              <details>
+                <summary>La prévision en tableau</summary>
+                <table>
+                  <thead><tr><th scope="col">Échéance</th><th scope="col">Modèle de Hall</th><th scope="col">Règle des 7 700 kcal</th></tr></thead>
+                  <tbody id="forecast-body"></tbody>
+                </table>
+              </details>
               <figcaption id="chart-forecast-caption">Ligne pleine : modèle de Hall, qui tient compte de l'adaptation du corps.
                 Pointillés : règle des 7 700 kcal, qui surestime la perte à long terme.</figcaption>
             </figure>
@@ -163,20 +177,20 @@
       <!-- Journal -->
       <section id="view-journal" class="view" aria-labelledby="journal-title" hidden>
         <div class="view-head">
-          <h1 id="journal-title">Journal</h1>
+          <h1 id="journal-title" tabindex="-1">Journal</h1>
           <label class="inline">Jour <input type="date" id="journal-day"></label>
         </div>
         <div class="journal">
           <form id="weight-form" class="panel" aria-labelledby="weight-title">
             <h2 id="weight-title">Pesée</h2>
-            <label>Poids (kg) <input name="weight_kg" type="number" min="30" max="300" step="0.1" required></label>
-            <label>Tour de taille (cm, facultatif) <input name="waist_cm" type="number" min="40" max="200" step="0.5"></label>
+            <label>Poids (kg) <input name="weight_kg" type="number" min="30" max="300" step="0.1" aria-describedby="weight-error" required></label>
+            <label>Tour de taille (cm, facultatif) <input name="waist_cm" type="number" min="40" max="200" step="0.5" aria-describedby="weight-error"></label>
             <p class="hint">Pesez-vous le matin, au réveil, dans les mêmes conditions.</p>
-            <p class="form-error" role="alert"></p>
+            <p class="form-error" id="weight-error" role="alert"></p>
             <button type="submit" class="primary">Enregistrer la pesée</button>
           </form>
 
-          <div class="panel" aria-labelledby="food-title">
+          <section class="panel" aria-labelledby="food-title">
             <h2 id="food-title">Ajouter un aliment</h2>
             <form id="food-search-form" role="search">
               <label for="food-query">Rechercher dans Ciqual et Open Food Facts</label>
@@ -185,16 +199,19 @@
                 <button type="submit">Rechercher</button>
               </div>
             </form>
-            <form id="barcode-form" class="search-row">
-              <label for="barcode" class="visually-hidden">Code-barres</label>
-              <input id="barcode" inputmode="numeric" pattern="[0-9]{8,14}" placeholder="ou un code-barres (13 chiffres)">
-              <button type="submit">Chercher le produit</button>
+            <form id="barcode-form">
+              <label for="barcode">Ou par code-barres <span class="hint">(8 à 14 chiffres)</span></label>
+              <div class="search-row">
+                <input id="barcode" inputmode="numeric" pattern="[0-9]{8,14}" autocomplete="off" required>
+                <button type="submit">Chercher le produit</button>
+              </div>
             </form>
             <ul id="food-results" class="results" aria-live="polite"></ul>
-          </div>
+          </section>
         </div>
 
-        <h2 class="section-title">Repas du jour</h2>
+        <h2 class="section-title" id="meals-title">Repas du jour</h2>
+        <div class="table-scroll" tabindex="0" role="region" aria-labelledby="meals-title">
         <table class="meals">
           <caption class="visually-hidden">Aliments consignés pour le jour choisi</caption>
           <thead><tr><th scope="col">Aliment</th><th scope="col">Quantité</th><th scope="col">Énergie</th>
@@ -202,13 +219,14 @@
           <tbody id="meals-body"></tbody>
           <tfoot><tr><th scope="row">Total</th><td></td><td id="total-kcal"></td><td id="total-p"></td><td id="total-c"></td><td id="total-f"></td><td></td></tr></tfoot>
         </table>
+        </div>
         <p id="meals-target" class="hint"></p>
       </section>
 
       <!-- Coach -->
       <section id="view-coach" class="view" aria-labelledby="coach-title" hidden>
         <div class="view-head">
-          <h1 id="coach-title">Coach</h1>
+          <h1 id="coach-title" tabindex="-1">Coach</h1>
           <p class="hint">Les chiffres viennent de votre bilan et des tables Ciqual ; les conseils, de Santé publique France.</p>
         </div>
         <ol id="chat-log" class="chat" aria-live="polite" aria-label="Conversation avec le coach"></ol>
@@ -218,17 +236,19 @@
           <button type="button">Combien de calories dans un yaourt nature ?</button>
           <button type="button">Combien de poisson par semaine ?</button>
         </div>
-        <form id="chat-form" class="chat-form">
-          <label for="chat-input" class="visually-hidden">Votre question</label>
-          <textarea id="chat-input" rows="2" maxlength="1000" placeholder="Posez votre question sur la nutrition, votre objectif ou un aliment" required></textarea>
-          <button type="submit" class="primary">Envoyer</button>
+        <form id="chat-form">
+          <label for="chat-input">Votre question</label>
+          <div class="chat-form">
+            <textarea id="chat-input" rows="2" maxlength="1000" placeholder="Sur la nutrition, votre objectif ou un aliment" required></textarea>
+            <button type="submit" class="primary">Envoyer</button>
+          </div>
         </form>
       </section>
 
       <!-- Modèle -->
       <section id="view-modele" class="view" aria-labelledby="modele-title" hidden>
         <div class="view-head">
-          <h1 id="modele-title">Le modèle de masse grasse</h1>
+          <h1 id="modele-title" tabindex="-1">Le modèle de masse grasse</h1>
           <p class="hint" id="model-version"></p>
         </div>
         <div class="model">
@@ -236,18 +256,20 @@
             <p class="lede" id="model-summary"></p>
             <figure class="chart">
               <h2>Erreur moyenne sur des personnes jamais vues</h2>
-              <svg id="chart-mae" role="img" aria-labelledby="chart-mae-caption"></svg>
+              <svg id="chart-mae" role="img" aria-describedby="chart-mae-caption"></svg>
               <figcaption id="chart-mae-caption">Écart moyen, en points de pourcentage, entre l'estimation et la mesure DXA
                 sur l'enquête NHANES 2017-2018. Plus c'est court, mieux c'est.</figcaption>
             </figure>
           </div>
           <div>
-            <h2>Erreur par groupe de personnes</h2>
+            <h2 id="fairness-title">Erreur par groupe de personnes</h2>
+            <div class="table-scroll" tabindex="0" role="region" aria-labelledby="fairness-title">
             <table class="fairness">
               <caption class="visually-hidden">Erreur moyenne du modèle et de la formule RFM par sous-groupe</caption>
               <thead><tr><th scope="col">Groupe</th><th scope="col">Effectif</th><th scope="col">Modèle</th><th scope="col">Formule RFM</th></tr></thead>
               <tbody id="fairness-body"></tbody>
             </table>
+            </div>
             <h2>Limites</h2>
             <ul id="model-limits"></ul>
             <p><a href="/docs">Documentation de l'API</a></p>
@@ -257,7 +279,7 @@
 
       <!-- Compte -->
       <section id="view-compte" class="view" aria-labelledby="compte-title" hidden>
-        <h1 id="compte-title">Mon compte</h1>
+        <h1 id="compte-title" tabindex="-1">Mon compte</h1>
         <p id="account-email" class="lede"></p>
         <div id="profile-slot" class="profile-slot"><h2>Mon profil</h2></div>
         <div class="account-actions">
@@ -285,10 +307,10 @@
     </footer>
   </div>
 
-  <dialog id="confirm-dialog" aria-labelledby="confirm-title">
+  <dialog id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-desc">
     <form method="dialog">
       <h2 id="confirm-title">Supprimer définitivement votre compte ?</h2>
-      <p>Cette action efface vos données de santé et ne peut pas être annulée.</p>
+      <p id="confirm-desc">Cette action efface vos données de santé et ne peut pas être annulée.</p>
       <div class="dialog-actions">
         <button value="cancel" autofocus>Annuler</button>
         <button value="confirm" class="danger">Supprimer mon compte</button>

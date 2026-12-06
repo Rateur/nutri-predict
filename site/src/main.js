@@ -2,22 +2,41 @@
 // La page est complète sans ce script ; il n'ajoute que le calcul en direct, les onglets et le mouvement.
 document.documentElement.classList.add("js");
 
-// Apparitions : chaque bloc monte une fois en entrant dans l'écran, avec un léger décalage entre voisins.
+// Apparitions : chaque bloc monte une fois en entrant dans l'écran ; ceux qui entrent ensemble se suivent de près.
 const seen = new IntersectionObserver((entries) => {
+  let n = 0;
   for (const entry of entries) {
     if (!entry.isIntersecting) continue;
+    entry.target.style.setProperty("--delay", `${n++ * 0.08}s`);
     entry.target.classList.add("in");
     seen.unobserve(entry.target);
   }
-}, { rootMargin: "0px 0px -10% 0px" });
-document.querySelectorAll("section").forEach((section) => {
-  section.querySelectorAll("[data-reveal]").forEach((el, i) => {
-    el.style.setProperty("--delay", `${i * 0.075}s`);
-    seen.observe(el);
-  });
-});
+}, { rootMargin: "0px 0px -8% 0px" });
+document.querySelectorAll("[data-reveal]").forEach((el) => seen.observe(el));
 
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// Ouverture : le chiffre part de la formule (2 890) et descend jusqu'à la vraie dépense (2 630), le propos du site.
+// Les lecteurs d'écran lisent directement la valeur finale.
+const heroFigure = document.querySelector(".figure-block strong");
+if (heroFigure && !calm) {
+  const [to, from] = [Number(heroFigure.dataset.to), Number(heroFigure.dataset.from)];
+  const shown = Object.assign(document.createElement("span"), { textContent: heroFigure.textContent });
+  shown.setAttribute("aria-hidden", "true");
+  const real = Object.assign(document.createElement("span"), { className: "sr", textContent: heroFigure.textContent });
+  heroFigure.replaceChildren(shown, real);
+  const format = (n) => Math.round(n).toLocaleString(document.documentElement.lang === "fr" ? "fr-FR" : "en-GB");
+  shown.textContent = format(from);
+  setTimeout(() => {
+    const t0 = performance.now();
+    const step = (now) => {
+      const k = Math.min(1, (now - t0) / 1400);
+      shown.textContent = format(from + (to - from) * (1 - (1 - k) ** 4));
+      if (k < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }, 1100);
+}
 
 // Méthode : les carrés du filtre et de la dépense partent des pesées dispersées, puis se rangent (ruban, puis lignes).
 const diagram = document.querySelector(".diagram");
@@ -48,10 +67,21 @@ const number = (n) => Math.round(n).toLocaleString(lang === "fr" ? "fr-FR" : "en
 const form = document.getElementById("calc");
 if (form) {
   const output = form.querySelector(".calc-result");
+  const status = document.getElementById("calc-status");
+  let pending = 0, ready = false;   // pas d'annonce au chargement de la page
   const update = () => {
     const v = (name) => Number(form.elements[name].value);
     const age = v("age"), height = v("height"), weight = v("weight"), activity = v("activity");
-    if (!(age >= 18 && age <= 90 && height >= 130 && height <= 210 && weight >= 35 && weight <= 250)) return;
+    // Saisie hors bornes : on le dit (champ marqué invalide, bornes lues dans min et max) au lieu de garder l'ancien chiffre.
+    const wrong = ["age", "height", "weight"].find((name) => !form.elements[name].checkValidity() || form.elements[name].value === "");
+    ["age", "height", "weight"].forEach((name) => form.elements[name].toggleAttribute("aria-invalid", name === wrong));
+    if (wrong) {
+      const field = form.elements[wrong];
+      const text = `${field.labels[0].firstChild.textContent.trim()}${lang === "fr" ? " :" : ":"} ${field.min}–${field.max}`;
+      output.querySelector(".calc-line").textContent = text;
+      status.textContent = text;
+      return;
+    }
     const sex = form.elements.sex.value;
     const bmr = 10 * weight + 6.25 * height - 5 * age + (sex === "M" ? 5 : -161);
     const total = bmr * activity;
@@ -62,6 +92,9 @@ if (form) {
     line.replaceChildren(`${output.dataset.templateFormula}. ${text[0]}`, Object.assign(document.createElement("b"),
       { textContent: number(total * 0.85) }), text[1], Object.assign(document.createElement("b"),
       { textContent: number(total * 1.15) }), text[2]);
+    // Lecteurs d'écran : une seule annonce, une fois la saisie posée, plutôt que chaque image du compteur.
+    clearTimeout(pending);
+    if (ready) pending = setTimeout(() => { status.textContent = `${number(total)} ${line.textContent}`; }, 500);
   };
   // Le chiffre glisse vers sa nouvelle valeur (un quart de seconde), sans bouger la mise en page.
   let shown = null, frame = 0;
@@ -80,6 +113,7 @@ if (form) {
   form.addEventListener("input", update);
   form.addEventListener("submit", (event) => event.preventDefault());
   update();
+  ready = true;
 }
 
 // Nuage : un point par personne. Les onglets font glisser chaque point vers l'estimation de la méthode choisie,
@@ -123,8 +157,10 @@ if (plot && tabs.length) {
   tabs.forEach((tab, i) => {
     tab.addEventListener("click", () => select(tab));
     tab.addEventListener("keydown", (event) => {   // flèches gauche et droite entre les onglets
-      if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
-      const next = tabs[(i + (event.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length];
+      const moves = { ArrowRight: i + 1, ArrowLeft: i + tabs.length - 1, Home: 0, End: tabs.length - 1 };
+      if (!(event.key in moves)) return;
+      event.preventDefault();
+      const next = tabs[moves[event.key] % tabs.length];
       next.focus();
       select(next);
     });
@@ -177,6 +213,90 @@ if (plot && tabs.length) {
   plot.addEventListener("pointermove", track);
   plot.addEventListener("pointerdown", track);   // au doigt : un appui montre le point le plus proche
   plot.addEventListener("pointerleave", hide);
+  document.addEventListener("keydown", (event) => { if (event.key === "Escape") hide(); });   // WCAG 1.4.13
+}
+
+// Trajet d'une question (app/chatbot.py) : un jeton parcourt les étapes ; chacune dit ce qui s'y est passé. Une étape
+// sautée (garde-fou, panne) se franchit par une voie de contournement. Les réponses sont celles de l'application.
+const routeBox = document.querySelector(".route");
+if (routeBox) {
+  const { scenarios, states } = JSON.parse(routeBox.dataset.route);
+  const ask = routeBox.querySelector(".route-ask");
+  const stops = [...routeBox.querySelectorAll(".route-line li")];
+  const token = routeBox.querySelector(".route-token");
+  const track = token.parentElement;
+  const reply = routeBox.querySelector(".route-reply");
+  const question = routeBox.querySelector(".route-question");
+  const logValues = routeBox.querySelectorAll(".route-log dd");
+  const narrow = matchMedia("(max-width: 900px)");
+  const last = stops.length - 1;
+  let run = 0, at = last, turn = 0;
+
+  const spot = (i) => {   // centre du repère de l'arrêt i, dans le repère de la piste (jeton de 24 px)
+    const m = stops[i].querySelector(".route-mark").getBoundingClientRect(), o = track.getBoundingClientRect();
+    return [m.left + m.width / 2 - o.left - 12, m.top + m.height / 2 - o.top - 12];
+  };
+  const place = ([x, y], deg = turn) => `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${deg}deg)`;
+  const park = () => { if (!routeBox.classList.contains("running")) token.style.transform = place(spot(at)); };
+  const show = (i, [state, detail]) => {
+    stops[i].dataset.state = state;
+    stops[i].querySelector(".sr").textContent = `, ${states[state]}`;
+    stops[i].querySelector(".route-detail").textContent = detail;
+  };
+  const finish = (s) => {
+    reply.textContent = s.answer;   // texte seulement, jamais du HTML
+    s.log.forEach((value, i) => { logValues[i].textContent = value; });
+    routeBox.classList.remove("running");
+  };
+
+  async function play() {
+    const id = ++run, key = ask.elements.q.value, down = ask.elements.down.checked;
+    const s = scenarios[key][down && scenarios[key].panne ? "panne" : "normal"];
+    question.textContent = scenarios[key].q;
+    token.getAnimations().forEach((a) => a.cancel());
+    stops.forEach((li) => { li.classList.remove("here"); delete li.dataset.via; });
+    if (calm) { s.steps.forEach((step, i) => show(i, step)); at = last; finish(s); park(); return; }
+    routeBox.classList.add("running");
+    stops.forEach((li) => { delete li.dataset.state; li.querySelector(".route-detail").textContent = ""; });
+    let from = spot(0);
+    token.style.transform = place(from);
+    for (let i = 0; i <= last; i++) {
+      if (s.steps[i][0] === "skip") { show(i, s.steps[i]); continue; }
+      if (i > 0) {
+        const to = spot(i), jump = s.steps[i - 1][0] === "skip";
+        const [dx, dy] = narrow.matches ? [-14, 0] : [0, -36];   // voie de contournement, au-dessus de la ligne
+        const frames = jump
+          ? [{ transform: place(from) }, { transform: place([from[0] + dx, from[1] + dy], turn + 30), offset: 0.2 },
+             { transform: place([to[0] + dx, to[1] + dy], turn + 60), offset: 0.8 }, { transform: place(to, turn + 90) }]
+          : [{ transform: place(from) }, { transform: place(to, turn + 90) }];
+        const move = token.animate(frames, { duration: jump ? 1000 : 480, easing: "cubic-bezier(0.65, 0, 0.35, 1)", fill: "forwards" });
+        try { await move.finished; } catch { return; }   // une autre question a été choisie en route
+        if (id !== run) return;
+        move.commitStyles();
+        move.cancel();
+        turn += 90;   // le carré roule d'un quart de tour par étape
+        if (jump) stops[i].dataset.via = "contournement";
+        from = to;
+      }
+      stops.forEach((li) => li.classList.toggle("here", li === stops[i]));
+      show(i, s.steps[i]);
+      at = i;
+      await new Promise((resolve) => setTimeout(resolve, 260));
+      if (id !== run) return;
+    }
+    finish(s);
+  }
+
+  ask.addEventListener("change", play);
+  ask.addEventListener("submit", (event) => event.preventDefault());
+  new ResizeObserver(park).observe(track);
+  if (!calm) {   // une première fois, quand la piste entre à l'écran
+    new IntersectionObserver((entries, observer) => {
+      if (!entries[0].isIntersecting) return;
+      observer.disconnect();
+      play();
+    }, { threshold: 0.6 }).observe(track);
+  }
 }
 
 // Installation : copier les commandes, avec une confirmation lisible par les lecteurs d'écran.
@@ -184,13 +304,18 @@ const code = document.querySelector(".band pre");
 if (code && navigator.clipboard) {
   const fr = lang === "fr";
   const button = Object.assign(document.createElement("button"), { type: "button", className: "copy", textContent: fr ? "Copier" : "Copy" });
-  button.setAttribute("aria-live", "polite");
+  const said = Object.assign(document.createElement("span"), { className: "sr" });
+  said.setAttribute("role", "status");
   button.addEventListener("click", async () => {
-    await navigator.clipboard.writeText(code.querySelector("code").textContent.trim());
-    button.textContent = fr ? "Copié" : "Copied";
+    try {
+      await navigator.clipboard.writeText(code.querySelector("code").textContent.trim());
+      button.textContent = said.textContent = fr ? "Copié" : "Copied";
+    } catch {   // presse-papiers refusé : on le dit, la commande reste sélectionnable à la main
+      button.textContent = said.textContent = fr ? "Copie impossible" : "Copy failed";
+    }
     setTimeout(() => { button.textContent = fr ? "Copier" : "Copy"; }, 1800);
   });
-  code.append(button);
+  code.append(button, said);
 }
 
 // Captures : un clic les ouvre en taille réelle dans une fenêtre modale (Échap ou Fermer) ; sans script, le lien
