@@ -47,11 +47,19 @@ def test_demo_figures_say_the_profile_is_fictional():
 
 
 def test_site_figures_come_from_their_source():
-    """Un chiffre affiché dit d'où il vient : la courbe sort d'app/science.py, chaque ligne du tableau a sa source."""
+    """Un chiffre affiché dit d'où il vient : la courbe sort d'app/science.py, chaque mesure du tableau a sa source,
+    et le trajet d'une question suit les vraies règles du coach (app/chatbot.py), réponse du garde-fou comprise."""
+    from app.chatbot import GUARDRAIL_ANSWERS, check_guardrails
     from app.science import forecast_weight
     last = forecast_weight(72, -500, 365)[-1]
     page = site_build.render(site_build.FR, DATA)
     assert f"{last['hall']:.1f}".replace(".", ",") in page and f"{last['regle_7700']:.1f}".replace(".", ",") in page
+    plain = lambda text: " ".join(text.replace(" ", " ").replace(" ", " ").split())  # noqa: E731
     for t in (site_build.FR, site_build.EN):
-        assert all(len(row) == 5 for row in t["table"] if row[2] != "Modèle dynamique de Hall (NIH)"
-                   and row[2] != "Hall's dynamic model (NIH)" and row[1] not in ("Aliments", "Foods"))
+        measures = [line for _, lines in t["table"] for line in lines]
+        assert all(url for what, _, _, url, _ in measures if what not in ("Aliments", "Foods"))
+    for key, scenario in site_build.FR["route_scenarios"].items():
+        stopped = scenario["normal"]["steps"][0][0] == "stop"
+        assert (check_guardrails(scenario["q"]) is not None) == stopped, key
+        if stopped:
+            assert plain(scenario["normal"]["answer"]) == plain(GUARDRAIL_ANSWERS[check_guardrails(scenario["q"])])
