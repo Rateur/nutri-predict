@@ -60,7 +60,7 @@ Réponses courtes (30 secondes), suivies de la preuve à montrer. Règle d'or : 
     un serveur sans GPU, Mistral Small : meilleur en français au benchmark de 5 services, société et hébergement
     européens, impact publié. Gemini gratuit est exclu par ses propres CGU.
 22. **Pourquoi Gemma 4 26B ?** Banc d'essai de 7 modèles dans le vrai chatbot, sur les 8 questions de la démo : 8/8 bons
-    outils, 8/8 chiffres exacts, aucune page inventée, environ 12 s par réponse. C'est un mélange d'experts : 26 milliards
+    outils, 8/8 chiffres exacts, aucune page inventée, 10,6 s de médiane par réponse. C'est un mélange d'experts : 26 milliards
     de paramètres mais 3,8 actifs par jeton, donc il tient le débordement en mémoire vive. Plus gros n'est pas mieux :
     Qwen 3.6 35B sautait les outils et a inventé un objectif calorique.
 23. **Et si le modèle tombe ou rame pendant la démo ?** Mode de secours automatique : mêmes outils, mêmes chiffres, sans
@@ -85,7 +85,7 @@ Réponses courtes (30 secondes), suivies de la preuve à montrer. Règle d'or : 
 30. **Quelles protections OWASP ?** Contrôle par objet (aucun identifiant d'utilisateur dans les routes), validation stricte
     (champs inconnus refusés), limitation de débit, réponse identique pour e-mail inconnu ou mauvais mot de passe, CSP
     stricte, en-têtes de sécurité, codes-barres validés avant tout appel externe.
-31. **Comment testez-vous ?** 124 tests, 87 % de couverture, seuil bloquant à 80 %, exécutés sur PostgreSQL en CI.
+31. **Comment testez-vous ?** 125 tests, 87 % de couverture, seuil bloquant à 80 %, exécutés sur PostgreSQL en CI.
 32. **Que fait votre CI ?** Lint, tests sur PostgreSQL, couverture, vérification des règles d'alerte, construction et
     démarrage de l'image.
 33. **Et la chaîne MLOps ?** Tests des données, entraînement suivi par MLflow, validation (le modèle doit battre RFM sinon

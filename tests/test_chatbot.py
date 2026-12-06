@@ -151,15 +151,16 @@ def test_llm_failure_falls_back(client, headers, monkeypatch):
 
 
 
-def test_unreadable_tool_arguments_fall_back_instead_of_failing(client, headers, monkeypatch):
-    # Arguments d'outil qui ne sont pas un objet JSON (modèle local) : le coach passe en mode secours, jamais en erreur 500.
-    for arguments in ("pas du json", "[1, 2]"):
-        _mock_llm(monkeypatch, lambda request, a=arguments: httpx.Response(200, json={
-            "usage": {"prompt_tokens": 10, "completion_tokens": 5},
-            "choices": [{"message": {"role": "assistant", "content": "", "tool_calls": [
-                {"id": "c1", "type": "function", "function": {"name": "bilan", "arguments": a}}]}}]}))
-        response = client.post("/api/v1/chat", headers=headers, json={"message": "Quelle est ma dépense ?"})
-        assert response.status_code == 200 and response.json()["mode"] == "secours"
+@pytest.mark.parametrize("arguments", ["pas du json", "[1, 2]"])
+def test_unreadable_tool_arguments_fall_back_instead_of_failing(client, headers, monkeypatch, arguments):
+    # Arguments d'outil qui ne sont pas un objet JSON (modèle local) : « [1, 2] » donnait une erreur 500 (AttributeError).
+    _mock_llm(monkeypatch, lambda request: httpx.Response(200, json={
+        "usage": {"prompt_tokens": 10, "completion_tokens": 5},
+        "choices": [{"message": {"role": "assistant", "content": "", "tool_calls": [
+            {"id": "c1", "type": "function", "function": {"name": "search_food", "arguments": arguments}}]}}]}))
+    response = client.post("/api/v1/chat", headers=headers, json={"message": "Quelle est ma dépense ?"})
+    assert response.status_code == 200 and response.json()["mode"] == "secours"
+
 
 def test_output_guardrail_on_low_intake(client, headers, monkeypatch):
     _mock_llm(monkeypatch, lambda request: httpx.Response(200, json={"choices": [{"message": {

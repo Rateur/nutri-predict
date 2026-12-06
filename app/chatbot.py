@@ -245,6 +245,8 @@ def llm_answer(message: str, history: list[dict], ctx: ChatContext, client: http
         for call in calls:
             name = call["function"]["name"]
             args = json.loads(call["function"].get("arguments") or "{}")
+            if not isinstance(args, dict):   # « [1, 2] » d'un modèle local : mode secours, pas une erreur 500
+                raise LLMError("arguments d'outil qui ne sont pas un objet")
             result = ctx.run_tool(name, args)
             messages.append({"role": "tool", "tool_call_id": call["id"], "name": name,
                              "content": json.dumps(result, ensure_ascii=False, default=str)})
