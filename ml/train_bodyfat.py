@@ -6,7 +6,8 @@ Références à battre : formules publiées RFM (Woolcott 2018) et Deurenberg (1
 
 Étapes :
 1. Sélection par validation croisée 5 plis sur l'entraînement (régression linéaire, gradient boosting).
-2. Intervalle de prédiction à 90 % par conformal split : quantile 90 % des erreurs hors pli.
+2. Intervalle de prédiction à 90 % : quantile 90 % des erreurs hors pli de la validation croisée (méthode « CV »
+   au sens de MAPIE : pas de garantie théorique, couverture mesurée sur le test).
 3. Évaluation sur le test : MAE, RMSE, R², biais, Bland-Altman, erreur par sous-groupe (équité).
 4. Barrière qualité : le modèle n'est livré que s'il bat RFM sur le test (code retour 1 sinon).
 5. Suivi MLflow (paramètres, métriques, figures, modèle enregistré dans le registre).

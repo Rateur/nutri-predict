@@ -9,10 +9,10 @@
     <img alt="Python 3.12" src="https://img.shields.io/badge/Python-3.12-3776AB?style=flat-square&logo=python&logoColor=white">
     <a href="LICENSE"><img alt="Licence MIT" src="https://img.shields.io/github/license/Rateur/nutri-predict?style=flat-square&color=0F2A15"></a>
   </p>
-  <p><a href="README.md">English</a> · <b>Français</b> · <a href="https://nutri-predict.rateur.fr">Site</a></p>
+  <p>🇬🇧 <a href="README.md">English</a> · 🇫🇷 <b>Français</b> · <a href="https://nutri-predict.rateur.fr">Site</a></p>
 </div>
 
-![NutriPredict en action : le bilan affiche 2 630 kcal par jour mesurées sur 46 pesées, là où la formule annonçait 2 890, puis la tendance des pesées et la prévision de Hall ; le coach répond à « combien dois-je manger par jour pour atteindre mon objectif ? » avec les chiffres de l'utilisateur, grâce à Gemma 4 en local ; enfin, la page du modèle et son erreur par groupe](.github/assets/demo.gif)
+![NutriPredict en action : le bilan du profil de démonstration fictif affiche 2 630 kcal par jour, estimées sur 46 pesées, là où la formule annonçait 2 890, puis la tendance des pesées et la prévision de Hall ; le coach répond à « combien dois-je manger par jour pour atteindre mon objectif ? » avec les chiffres de l'utilisateur, grâce à Gemma 4 en local ; enfin, la page du modèle et son erreur par groupe](.github/assets/demo.gif)
 
 Les applications de nutrition fixent votre objectif avec une formule, et une formule se trompe souvent de 10 à 20 %. NutriPredict mesure ce que vous dépensez vraiment à partir de vos pesées, estime votre masse grasse avec un modèle entraîné sur de vraies mesures, adapte ses conseils à vos antécédents médicaux et répond à vos questions avec un chatbot qui cite ses sources. Le modèle de langage tourne sur votre ordinateur.
 
@@ -136,7 +136,7 @@ Le travail est suivi carte par carte sur le [Kanban du projet](https://github.co
 
 Un pipeline transforme des données ouvertes (NHANES, Ciqual, Open Food Facts, Santé publique France) en jeux propres, chaque règle de rejet comptée. Le modèle est entraîné avec scikit-learn et suivi dans MLflow ; il n'est livré que s'il bat la formule publiée. Un seul service FastAPI sert le modèle, les calculs, le chatbot et une interface HTML/CSS/JS de moins de 100 Ko ; tout, sauf le modèle de langage, tourne dans Docker Compose. Prometheus, Alertmanager et Grafana surveillent l'ensemble.
 
-- **118 tests**, 87 % de couverture, exécutés sur PostgreSQL en CI.
+- **124 tests**, 87 % de couverture, exécutés sur PostgreSQL en CI.
 - **CI/CD** : lint, tests, règles d'alerte vérifiées, image construite et démarrée ; une chaîne MLOps qui réentraîne et valide le modèle ; un tag publie l'image et la version.
 - **Sécurité** : jetons de 15 minutes avec rotation, contrôle d'accès par objet, données de santé chiffrées en AES-256-GCM, CSP stricte, image non root, Top 10 OWASP API et LLM.
 - **Supervision** : la chaîne d'alerte est testée de bout en bout dans Docker. Elle a révélé deux vrais incidents, chacun [documenté](docs/incidents) avec son correctif et son test de non-régression.

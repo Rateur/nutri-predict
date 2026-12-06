@@ -85,7 +85,7 @@
     </section>
 
     <section class="model" id="modele" aria-labelledby="modele-title">
-      <figure class="model-plate" data-reveal>
+      <figure class="model-plate" id="nuage" role="tabpanel" aria-labelledby="tab-modele" data-reveal>
         $scatter
         <figcaption>$scatter_caption</figcaption>
       </figure>
@@ -94,7 +94,7 @@
         <div>
           <h2 id="modele-title">$model_title</h2>
           <p>$model_text</p>
-          <p class="model-mae" aria-live="polite"><strong data-mae>2,68</strong> $model_mae</p>
+          <p class="model-mae" aria-live="polite"><strong id="mae">2,68</strong> $model_mae</p>
         </div>
         <div class="model-actions">
           <a class="cell cell-ink" href="$model_report">$model_action_a</a>
@@ -122,13 +122,13 @@
       </div>
     </section>
 
-    <section class="install" id="installer" aria-labelledby="install-title">
+    <section class="install" aria-labelledby="install-title">
       <div class="strip" aria-hidden="true">
         <img src="${root}assets/img/haricot.webp" alt="" width="1200" height="1112" loading="lazy">
         <img src="${root}assets/img/navets.webp" alt="" width="1200" height="860" loading="lazy">
         <img src="${root}assets/img/carottes.webp" alt="" width="1200" height="771" loading="lazy">
       </div>
-      <div class="band">
+      <div class="band" id="installer">
         <div class="band-text" data-reveal>
           <h2 id="install-title">$install_title</h2>
           <p class="band-statement">$install_statement</p>
@@ -143,7 +143,7 @@
   <footer class="footer">
     <div class="footer-cols">$footer_cols</div>
     <div class="footer-mark"><img src="${root}assets/img/logo-horizontal-dark.svg" alt="NutriPredict" width="411" height="60" loading="lazy"></div>
-    <p class="legal">$legal</p>
+    <p class="legal">$legal <a href="$legal_href">$legal_link</a></p>
   </footer>
 </body>
 </html>

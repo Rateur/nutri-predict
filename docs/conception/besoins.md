@@ -31,7 +31,9 @@ grasse avec un modèle entraîné sur des **mesures DXA** et répond à ses ques
 ## Contraintes et budget
 
 - **Budget** : 0 € d'infrastructure en développement (outils libres, données ouvertes) ; démonstration sur un modèle local
-  (0 €, hors ligne) ; environ 5 € de crédits Mistral pour une version hébergée ; hébergement envisagé : offre gratuite Koyeb (Francfort) ou VPS à environ 5 € / mois.
+  (0 €, hors ligne) ; environ 5 € de crédits Mistral et un VPS européen d'environ 5 € par mois pour une démonstration hébergée **sans données
+  réelles**. Une production avec de vraies données demanderait un hébergeur certifié HDS et une analyse d'impact
+  préalable, non chiffrées à ce stade.
 - **Temps** : 6 sprints d'une semaine, de décembre 2026 à la soutenance de janvier 2027.
 - **Équipe** : une personne (rôles de product owner et de développeur), formateur et jury comme parties prenantes.
 - **Réglementaire** : RGPD (données de santé, art. 9), AI Act (transparence, art. 50).
