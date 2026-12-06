@@ -215,6 +215,16 @@ tbody td:last-child { width: 34%; }
 @keyframes rise { from { transform: translateY(105%); } to { transform: none; } }
 @keyframes fade-up { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
 @keyframes drift { from { transform: scale(1.02); } to { transform: scale(1.1) translateY(-2%); } }
+/* ---------- Mentions légales : une colonne de lecture, sans ornement ---------- */
+.page-head { display: flex; justify-content: space-between; align-items: center; gap: 24px; padding: 28px var(--margin); }
+.page-head .lang { font-weight: 600; font-size: var(--step-small); text-decoration: none; padding: 6px 0; }
+.page-head .lang:hover { text-decoration: underline; }
+.legal-page { max-width: 66ch; margin: 0 auto; padding: 48px var(--margin) var(--section); font-size: var(--step-body); }
+.legal-page h1 { font-size: var(--step-head); font-weight: 800; letter-spacing: -0.04em; line-height: 1; margin: 0 0 24px; }
+.legal-page h2 { font-size: var(--step-lead); font-weight: 700; margin: 48px 0 10px; }
+.legal-page p { margin: 0; line-height: 1.6; }
+.legal-updated { margin-top: 56px !important; font-size: var(--step-small); color: var(--muted); }
+
 @media (prefers-reduced-motion: no-preference) {
   .js .hero-title .line > span { animation: rise 0.9s var(--ease) both; }
   .js .hero-title .line:nth-child(2) > span { animation-delay: 0.11s; }

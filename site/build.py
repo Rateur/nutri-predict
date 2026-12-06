@@ -128,6 +128,7 @@ FR = {
                             ("Santé publique France", "https://www.santepubliquefrance.fr/")]),
                ("Auteur", [("Valentin Périès", "https://valentinperies.fr"), ("GitHub", "https://github.com/Rateur"),
                            ("LinkedIn", "https://www.linkedin.com/in/valentin-peries/")])],
+    "legal_href": "mentions-legales/", "legal_link": "Mentions légales",
     "legal": "NutriPredict donne des estimations à titre d'information : il ne remplace pas un médecin ni un "
              "diététicien. Gravures : album Vilmorin-Andrieux (1883-1904), domaine public, via Wikimedia Commons.",
 }
@@ -227,6 +228,7 @@ EN = {
                          ("Santé publique France", "https://www.santepubliquefrance.fr/")]),
                ("Author", [("Valentin Périès", "https://valentinperies.fr"), ("GitHub", "https://github.com/Rateur"),
                            ("LinkedIn", "https://www.linkedin.com/in/valentin-peries/")])],
+    "legal_href": "legal-notice/", "legal_link": "Legal notice",
     "legal": "NutriPredict gives estimates for information. It doesn't replace a doctor or a dietitian. Engravings: "
              "Vilmorin-Andrieux album (1883-1904), public domain, via Wikimedia Commons.",
 }
@@ -283,6 +285,81 @@ def scatter(data: dict, t: dict) -> str:
             f'{html.escape(t["scatter_y"])}</text></svg>')
 
 
+# --------------------------------------------------------------------------- mentions légales
+# Site personnel, non professionnel : l'article 1-1, II de la LCEN (loi SREN du 21 mai 2024) permet de ne publier que le
+# nom et l'adresse de l'hébergeur, l'identité de l'éditeur ayant été communiquée à celui-ci. Aucun cookie, aucun traceur.
+GITHUB_PRIVACY = "https://docs.github.com/fr/site-policy/privacy-policies/github-general-privacy-statement"
+LEGAL_FR = {
+    "lang": "fr", "root": "../", "home": "../", "canonical": "https://nutri-predict.rateur.fr/mentions-legales/",
+    "other_href": "../en/legal-notice/", "other_lang": "en", "other_name": "English", "skip": "Aller au contenu",
+    "title": "Mentions légales — NutriPredict", "description": "Éditeur, hébergeur, données personnelles et licences du site NutriPredict.",
+    "heading": "Mentions légales", "updated": "Mis à jour le 6 décembre 2026.",
+    "sections": [
+        ("Éditeur", "Site personnel, édité à titre non professionnel par l'auteur du projet NutriPredict. Conformément à "
+         "l'article 1-1, II de la loi n° 2004-575 du 21 juin 2004 pour la confiance dans l'économie numérique, ses éléments "
+         "d'identification ont été communiqués à l'hébergeur. Pour le contacter : [une issue sur le dépôt]({REPO}/issues)."),
+        ("Hébergeur", "GitHub, Inc. (service GitHub Pages), 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, "
+         "États-Unis. Contact : [support.github.com](https://support.github.com/contact)."),
+        ("Données personnelles et cookies", "Ce site ne collecte aucune donnée personnelle : ni compte, ni formulaire envoyé "
+         "(le calculateur fonctionne dans votre navigateur et ne transmet rien), ni cookie, ni mesure d'audience, ni "
+         "ressource chargée depuis un autre site. Aucun bandeau de consentement n'est donc nécessaire. Comme tout "
+         "hébergeur, GitHub enregistre des données techniques de connexion, dont l'adresse IP, pour la sécurité du "
+         "service : voir sa [déclaration de confidentialité]({GITHUB_PRIVACY}). Vous pouvez saisir la "
+         "[CNIL](https://www.cnil.fr/fr/plaintes) en cas de réclamation."),
+        ("Propriété intellectuelle", "Le code de NutriPredict est publié sous [licence MIT]({BLOB}/LICENSE). Gravures : album "
+         "Vilmorin-Andrieux (1883-1904), domaine public, via Wikimedia Commons. Données : NHANES (CDC, domaine public), "
+         "Ciqual 2025 (ANSES, Licence Ouverte Etalab), Open Food Facts (licence ODbL), recommandations de Santé publique "
+         "France."),
+        ("Santé", "NutriPredict donne des estimations à titre d'information. Ce n'est pas un dispositif médical : il ne "
+         "remplace ni un médecin ni un diététicien."),
+    ],
+}
+LEGAL_EN = {
+    "lang": "en", "root": "../../", "home": "../", "canonical": "https://nutri-predict.rateur.fr/en/legal-notice/",
+    "other_href": "../../mentions-legales/", "other_lang": "fr", "other_name": "Français", "skip": "Skip to content",
+    "title": "Legal notice — NutriPredict", "description": "Publisher, host, personal data and licences of the NutriPredict website.",
+    "heading": "Legal notice", "updated": "Updated on 6 December 2026.",
+    "sections": [
+        ("Publisher", "A personal, non-professional website published by the author of the NutriPredict project. Under "
+         "article 1-1, II of the French law no. 2004-575 of 21 June 2004 (LCEN), the publisher's identity has been given "
+         "to the host. To get in touch: [an issue on the repository]({REPO}/issues)."),
+        ("Host", "GitHub, Inc. (GitHub Pages), 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, United States. "
+         "Contact: [support.github.com](https://support.github.com/contact)."),
+        ("Personal data and cookies", "This website collects no personal data: no account, no form sent (the calculator "
+         "runs in your browser and sends nothing), no cookie, no analytics, no resource loaded from another site, so no "
+         "consent banner is needed. Like any host, GitHub logs technical connection data, including IP addresses, to "
+         "keep the service secure: see its [privacy statement]({GITHUB_PRIVACY_EN}). You can lodge a complaint with the "
+         "[CNIL](https://www.cnil.fr/en/home), the French data protection authority."),
+        ("Intellectual property", "NutriPredict's code is released under the [MIT license]({BLOB}/LICENSE). Engravings: "
+         "Vilmorin-Andrieux album (1883-1904), public domain, via Wikimedia Commons. Data: NHANES (CDC, public domain), "
+         "Ciqual 2025 (ANSES, Etalab Open Licence), Open Food Facts (ODbL), Santé publique France guidelines."),
+        ("Health", "NutriPredict gives estimates for information. It is not a medical device and doesn't replace a "
+         "doctor or a dietitian."),
+    ],
+}
+
+
+def render_legal(t: dict) -> str:
+    """Page de mentions légales : liens écrits [texte](url) dans les paragraphes, tout le reste échappé."""
+    urls = {"REPO": REPO, "BLOB": BLOB, "GITHUB_PRIVACY": GITHUB_PRIVACY,
+            "GITHUB_PRIVACY_EN": GITHUB_PRIVACY.replace("/fr/", "/en/")}
+    typo = fr_typo if t["lang"] == "fr" else (lambda s: s)
+
+    def paragraph(text: str) -> str:
+        text = text.format(**urls)
+        parts = re.split(r"\[([^\]]+)\]\(([^)]+)\)", text)
+        out = [html.escape(typo(parts[0]))]
+        for i in range(1, len(parts), 3):
+            out.append(f'<a href="{html.escape(parts[i + 1])}">{html.escape(parts[i])}</a>{html.escape(typo(parts[i + 2]))}')
+        return "".join(out)
+
+    sections = "".join(f"<section><h2>{html.escape(title)}</h2><p>{paragraph(text)}</p></section>"
+                       for title, text in t["sections"])
+    values = {k: html.escape(typo(v)) if k in ("title", "heading", "updated", "description") else v
+              for k, v in t.items() if isinstance(v, str)} | {"sections": sections}
+    return Template((SITE / "src" / "legal.html").read_text(encoding="utf-8")).substitute(values)
+
+
 # --------------------------------------------------------------------------- assemblage
 
 def render(t: dict, data: dict) -> str:
@@ -331,6 +408,9 @@ def main() -> None:
     data = json.loads((SITE / "assets" / "data" / "scatter.json").read_text(encoding="utf-8"))
     (DIST / "index.html").write_text(render(FR, data), encoding="utf-8")
     (DIST / "en" / "index.html").write_text(render(EN, data), encoding="utf-8")
+    for t, folder in ((LEGAL_FR, DIST / "mentions-legales"), (LEGAL_EN, DIST / "en" / "legal-notice")):
+        folder.mkdir(parents=True)
+        (folder / "index.html").write_text(render_legal(t), encoding="utf-8")
     print(f"site construit dans {DIST.relative_to(ROOT)}")
 
 

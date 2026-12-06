@@ -26,3 +26,13 @@ def test_script_never_hides_svg_with_the_hidden_property():
     script = (ROOT / "site" / "src" / "main.js").read_text(encoding="utf-8")
     assert not re.search(r"\.hidden\s*=", script)
     assert 'getElementById("mae")' in script
+
+
+def test_legal_notice_names_the_host_and_is_linked_from_every_page():
+    """LCEN, art. 1-1 : un éditeur non professionnel anonyme publie au moins le nom et l'adresse de l'hébergeur."""
+    for legal, page, href in ((site_build.LEGAL_FR, site_build.FR, "mentions-legales/"),
+                              (site_build.LEGAL_EN, site_build.EN, "legal-notice/")):
+        notice = site_build.render_legal(legal)
+        assert "GitHub, Inc." in notice and "88 Colin P. Kelly Jr. Street, San Francisco, CA 94107" in notice
+        assert "cookie" in notice
+        assert f'href="{href}"' in site_build.render(page, DATA)
