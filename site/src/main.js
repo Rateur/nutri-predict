@@ -197,7 +197,7 @@ if (code && navigator.clipboard) {
 // ouvre l'image elle-même.
 const lightbox = document.querySelector(".lightbox");
 if (lightbox?.showModal) {
-  const picture = lightbox.querySelector("img");
+  const picture = lightbox.appendChild(document.createElement("img"));   // créée ici : jamais d'image vide dans la page
   document.querySelectorAll(".zoom").forEach((link) => link.addEventListener("click", (event) => {
     event.preventDefault();
     const img = link.querySelector("img");
