@@ -158,15 +158,29 @@ main > section[id] { scroll-margin-top: calc(24px - var(--section)); }
 
 /* ---------- Coach : des lignes avec des images en marge ---------- */
 .coach { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gap); }
-.coach > h2 { grid-column: 5 / -1; padding: 6vh 0 8vh; }
-.row { grid-column: 5 / -1; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: calc(var(--gap) * 2); align-items: start; margin-bottom: clamp(72px, 8vw, 120px); }
+.coach > h2 { grid-column: 1 / -1; padding: 6vh 0 8vh; }
+.row { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: calc(var(--gap) * 3); align-items: center; margin-bottom: clamp(72px, 8vw, 120px); }
 .row h3 { letter-spacing: -0.03em; line-height: 1.05; }
-.row p { margin-top: 18px; max-width: 34ch; }
-.row img { object-fit: cover; }
-.row-0 img { width: clamp(220px, 24vw, 340px); aspect-ratio: 8 / 7; object-position: 0 0; }
-.row-1 img { width: clamp(150px, 17vw, 240px); aspect-ratio: 4 / 5; }
-.row-2 img { width: clamp(170px, 13vw, 200px); aspect-ratio: 1; }
-.row-wide img { width: clamp(280px, 28vw, 420px); aspect-ratio: auto; object-fit: contain; }
+.row p { margin-top: 18px; max-width: 38ch; }
+/* Captures de l'application : affichées près de leur taille réelle, agrandissables au clic */
+.capture { display: block; justify-self: start; max-width: 845px; width: 100%; cursor: zoom-in; outline: 1px solid var(--pale); outline-offset: 0; }
+.capture img { display: block; width: 100%; height: auto; }
+.capture { position: relative; }
+@media (hover: none) {   /* écrans tactiles : pas de curseur loupe, un repère dit que la capture s'agrandit */
+  .capture::after { content: attr(data-hint); position: absolute; right: 8px; bottom: 8px; background: var(--ink); color: var(--bg); font-size: var(--step-small); font-weight: 600; padding: 4px 10px; }
+}
+.capture:focus-visible { outline: 3px solid var(--action); outline-offset: 4px; }
+.bench { margin: 0; }
+.bench table { width: 100%; border-collapse: collapse; }
+.bench tbody th { white-space: nowrap; }
+.bench th, .bench td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--pale); }
+.bench thead th { font-size: var(--step-small); font-weight: 600; color: var(--muted); }
+.bench tbody tr:first-child { background: var(--surface); font-weight: 700; }
+.bench figcaption { margin-top: 12px; font-size: var(--step-small); }
+.lightbox { padding: 0; border: 0; max-width: min(96vw, 1100px); max-height: 96dvh; overflow: auto; background: var(--bg); }
+.lightbox::backdrop { background: rgb(15 42 21 / 0.82); }
+.lightbox img { display: block; max-width: none; }
+.lightbox-close { position: sticky; top: 0; float: right; margin: 8px; font: inherit; font-weight: 600; background: var(--ink); color: var(--bg); border: 0; padding: 8px 16px; cursor: pointer; }
 
 /* ---------- Preuves : un tableau sans traits ---------- */
 .proof h2 { font-size: var(--step-display); }
@@ -191,8 +205,6 @@ tbody td:last-child { width: 34%; }
 
 /* ---------- Installer : trois images, puis une page de couleur ---------- */
 .install { padding: var(--section) 0 0 !important; }
-.strip { display: grid; grid-template-columns: repeat(3, 1fr); height: 40svh; min-height: 220px; }
-.strip img { width: 100%; height: 100%; object-fit: cover; }
 .band { background: var(--yolk); color: var(--ink); padding: 72px var(--margin) 80px; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gap); position: relative; }
 .band-text { grid-column: 1 / 9; }
 .band h2 { font-size: var(--step-lead); letter-spacing: -0.02em; margin-bottom: 24px; }
@@ -201,7 +213,6 @@ tbody td:last-child { width: 34%; }
 .band p:not(.band-statement) { margin-top: 32px; max-width: 52ch; }
 .band pre { position: relative; margin: 28px 0 0; background: var(--ink); color: var(--field-ink); padding: 20px 22px; overflow-x: auto; font-size: var(--step-small); line-height: 1.6; }
 .band code { font-family: monospace; }
-.band-portrait { grid-column: 11 / -1; align-self: end; justify-self: end; width: 150px; image-rendering: pixelated; }
 
 /* ---------- Pied de page ---------- */
 .footer { background: var(--field); color: var(--field-ink); min-height: 85svh; display: grid; grid-template-rows: auto 1fr auto auto; padding: 40px var(--margin) 24px; }
@@ -215,9 +226,30 @@ tbody td:last-child { width: 34%; }
 .legal { grid-row: 4; margin-top: 20px; font-size: var(--step-small); color: var(--field-soft); max-width: 90ch; }
 
 /* ---------- Mouvement (absent sans script ou si l'on préfère moins d'animations) ---------- */
-@keyframes rise { from { transform: translateY(105%); } to { transform: none; } }
-@keyframes fade-up { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
-@keyframes drift { from { transform: scale(1.02); } to { transform: scale(1.1) translateY(-2%); } }
+/* ---------- Courbe de Hall : la règle promet une droite, le corps ralentit ---------- */
+.hall { grid-column: 1 / -1; margin: 72px 0 0; }
+.hall svg { width: 100%; max-width: 860px; display: block; }
+.hall path { fill: none; stroke-width: 3; }
+.hall .rule { stroke: #8A6100; stroke-dasharray: 8 6; }
+.hall .model { stroke: var(--action); }
+.hall .axis-line { stroke: var(--ink); stroke-width: 1; }
+.hall text { fill: var(--ink); font-size: 14px; font-family: inherit; }
+.hall .label { font-weight: 700; }
+.hall .rule-label { fill: #8A6100; }
+.hall .model-label { fill: var(--action); }
+.hall figcaption { margin-top: 12px; max-width: 70ch; }
+.hall-gap { display: block; margin-top: 6px; }
+/* ---------- Technologies, par couche ---------- */
+.stack { margin-top: 56px; }
+.stack h3 { font-size: var(--step-lead); margin-bottom: 16px; }
+.stack dl { margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px var(--gap); }
+.stack dt { font-weight: 700; }
+.stack dd { margin: 2px 0 0; }
+/* ---------- L'application en vidéo ---------- */
+.demo figure { margin: 0 auto; max-width: 960px; }
+.demo video { display: block; width: 100%; height: auto; background: var(--surface); outline: 1px solid var(--pale); }
+.demo figcaption { margin-top: 12px; font-size: var(--step-small); }
+.needs { font-size: var(--step-small); font-weight: 600; }
 /* ---------- Copier la commande d'installation ---------- */
 .copy { position: absolute; top: 10px; right: 10px; font: inherit; font-size: var(--step-small); font-weight: 600; color: var(--ink); background: var(--yolk); border: 0; padding: 6px 12px; cursor: pointer; }
 .copy:hover { background: var(--field-soft); }
@@ -234,11 +266,7 @@ tbody td:last-child { width: 34%; }
 .legal-updated { margin-top: 56px !important; font-size: var(--step-small); color: var(--muted); }
 
 @media (prefers-reduced-motion: no-preference) {
-  .js .hero-title .line > span { animation: rise 0.9s var(--ease) both; }
-  .js .hero-title .line:nth-child(2) > span { animation-delay: 0.11s; }
-  .js .hero-talk, .js .figure-block { animation: fade-up 0.8s var(--ease) 0.45s both; }
   html { scroll-behavior: smooth; }
-  .js .hero-picture img { animation: drift 5s ease-out both; }   /* une fois, 5 s au plus (WCAG 2.2.2) */
   .js [data-reveal] { opacity: 0; transform: translateY(24px); transition: opacity 0.8s var(--ease), transform 0.8s var(--ease); transition-delay: var(--delay, 0s); }
   .js [data-reveal].in { opacity: 1; transform: none; }
   /* Changement de méthode : les points glissent vers la nouvelle estimation, de gauche à droite. */
@@ -248,6 +276,11 @@ tbody td:last-child { width: 34%; }
   .js .diagram:not(.in) rect { transform: var(--from, translateX(-24px)); opacity: var(--o, 0); }
   /* Calculateur : le chiffre et la fourchette suivent la saisie. */
   .js .calc-line b { transition: color 0.3s; }
+  /* Courbe de Hall : les deux trajectoires se tracent une fois, de gauche à droite, comme le temps qui passe. */
+  .js .hall .curves { clip-path: inset(0 0 0 0); transition: clip-path 1.8s var(--ease) 0.2s; }
+  .js .hall:not(.in) .curves { clip-path: inset(0 100% 0 0); }
+  .js .hall .label, .js .hall-gap { transition: opacity 0.5s 1.6s; }
+  .js .hall:not(.in) .label, .js .hall:not(.in) .hall-gap { opacity: 0; }
 }
 
 /* ---------- Écrans étroits : une composition à part ---------- */
@@ -274,26 +307,21 @@ tbody td:last-child { width: 34%; }
   .about-text { grid-column: 1 / -1; }
   .statement { line-height: 1.25; }
   .portrait { width: 4.6em; height: 4.6em; }
-  .strip { grid-template-columns: 1fr 1fr; height: auto; }
-  .strip img:first-child { grid-column: 1 / -1; aspect-ratio: 4 / 3; }
-  .strip img:not(:first-child) { aspect-ratio: 1; }
-  .band-text { grid-column: 1 / -1; }
-  .band-portrait { grid-column: 1 / -1; width: 96px; margin-top: 32px; }
+        .band-text { grid-column: 1 / -1; }
   .footer-cols { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 900px) {
-  .row { column-gap: var(--gap); }
-  .row-0 img { width: 38vw; } .row-wide img { width: 42vw; }
+  .row { grid-template-columns: 1fr; row-gap: 24px; }
+  .stack dl { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 600px) {
-  .row { grid-template-columns: 1fr; }
-  .row img { margin-top: 24px; }
-  .row-0 img, .row-wide img { width: 100%; } .row-1 img { width: 70%; justify-self: end; } .row-2 img { width: 55%; }
-  .table-wrap table, .table-wrap tbody, .table-wrap tr, .table-wrap td, .table-wrap tbody th { display: block; width: auto; }
+  .stack dl { grid-template-columns: 1fr; }
+  /* .table-wrap tbody td : même spécificité que tbody td:nth-child(2), placée après, donc gagnante */
+  .table-wrap table, .table-wrap tbody, .table-wrap tr, .table-wrap tbody td, .table-wrap tbody th { display: block; width: auto; }
   .table-wrap thead { display: none; }
   .table-wrap tbody tr { padding: 14px 16px; }
   .table-wrap tbody th { padding: 0 0 4px; font-size: 1.375rem; }
   .table-wrap tbody th:empty { display: none; }
-  .table-wrap td { padding: 2px 0; }
+  .table-wrap tbody td { padding: 2px 0; }
 }
 @media (max-width: 520px) { .calc-form { grid-template-columns: 1fr; } }

@@ -33,6 +33,9 @@ ENGRAVINGS = {   # fichier original -> nom publié
 }
 CAPTURES = {     # capture -> (nom publié, recadrage gauche, haut, droite, bas)
     "04-coach.png": ("coach", 140, 205, 985, 945),
+    "04-coach.png#calcule": ("coach-calcule", 140, 205, 985, 575),     # dépense réelle, chiffre de l'outil
+    "04-coach.png#sources": ("coach-sources", 140, 578, 985, 945),     # page de Santé publique France citée
+    "04-coach.png#garde-fou": ("coach-garde-fou", 140, 950, 985, 1230),  # garde-fou avant le modèle de langage
     "06-profil-antecedents.png": ("antecedents", 130, 625, 890, 875),
     "02-bilan.png": ("bilan", 130, 100, 1300, 500),
     "03-journal.png": ("journal", 630, 180, 1300, 760),
@@ -85,7 +88,7 @@ def main(originals: str, ttf: str) -> None:
     for name, out in ENGRAVINGS.items():
         duotone(src / name, OUT / "img" / f"{out}.webp")
     for name, (out, *box) in CAPTURES.items():
-        image = Image.open(ROOT / "docs" / "captures" / name).convert("RGB").crop(tuple(box))
+        image = Image.open(ROOT / "docs" / "captures" / name.split("#")[0]).convert("RGB").crop(tuple(box))
         image.save(OUT / "img" / f"{out}.webp", "WEBP", quality=88, method=6)
     avatar = Image.open(src / "avatar.png").convert("RGB")
     avatar.thumbnail((320, 320))

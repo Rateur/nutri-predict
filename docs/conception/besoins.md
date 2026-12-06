@@ -3,7 +3,8 @@
 ## Contexte
 
 Les applications de suivi nutritionnel calculent un objectif calorique à partir d'une **formule** (Mifflin-St Jeor,
-Harris-Benedict). Or la dépense réelle d'une personne s'écarte souvent de ±10 à 20 % de ces formules : l'objectif est
+Harris-Benedict). Or même la plus fiable, Mifflin-St Jeor, se trompe de plus de 10 % sur la dépense de repos pour 13 % des adultes non obèses
+et 25 % des adultes obèses ([Frankenfield, 2013](https://pubmed.ncbi.nlm.nih.gov/23631843/)), avant même le coefficient d'activité : l'objectif est
 faux dès le premier jour, l'utilisateur ne perd pas « comme prévu » et abandonne.
 
 **NutriPredict** corrige la formule avec les **pesées réelles** de l'utilisateur (filtre de Kalman), estime sa masse

@@ -128,14 +128,14 @@ slide("E1", "C1", "Ce qui a changé depuis la session précédente", 75, cols(
 
 slide("E1", "C1", "Le besoin", 90, cols(
     ul("Les applications calculent l'objectif avec une <strong>formule</strong> (Mifflin-St Jeor)",
-       "La dépense réelle s'en écarte souvent de 10 à 20 %",
+       "Même la plus fiable se trompe de plus de 10 % pour 1 adulte sur 4 à 8 (Frankenfield 2013)",
        "L'utilisateur ne perd pas « comme prévu »… et abandonne",
        "<strong>Karim, 29 ans</strong> : « je mange ce que l'appli dit et je ne perds rien »"),
     table(["Acteurs", "Rôle"], [["Utilisateur adulte", "profil, pesées, repas, questions"],
                                 ["Partenaire", "API de données (clé)"], ["Administrateur", "alertes"],
                                 ["Sources ouvertes", "CDC, ANSES, OFF, SPF"], ["LLM", "local (démo) ou Mistral AI (hébergé)"]])),
-      "Le besoin : les applications calculent un objectif avec une formule, alors que la dépense réelle peut s'en écarter "
-      "de 10 à 20 %. L'utilisateur, comme Karim dans mes personas, suit l'objectif, ne perd pas, et abandonne. "
+      "Le besoin : les applications calculent un objectif avec une formule, et même la plus fiable se trompe de plus "
+      "de 10 % pour un adulte sur quatre à huit. L'utilisateur, comme Karim dans mes personas, suit l'objectif, ne perd pas, et abandonne. "
       "Les acteurs : l'utilisateur, un partenaire qui consomme l'API de données, un administrateur qui reçoit les alertes, "
       "les fournisseurs de données ouvertes et le modèle de langage : local pour la démonstration, Mistral en version hébergée.")
 
@@ -506,12 +506,12 @@ slide("E3", "C9", "L'API du modèle et du coach", 90, cols(
       "famille est révoquée. Les entrées sont validées strictement, et la connexion ne permet pas de savoir si un e-mail existe.")
 
 slide("E3", "C9", "Tests de tous les points d'accès", 60, cols(
-    stats(("125", "tests automatisés"), ("87 %", "de couverture"), ("80 %", "seuil bloquant")),
+    stats(("126", "tests automatisés"), ("87 %", "de couverture"), ("80 %", "seuil bloquant")),
     ul("Authentification : consentement, rotation, réutilisation, jetons expirés ou forgés",
        "Droits : contrôle par objet (BOLA), clé partenaire, rôle admin",
        "Métier : bilan, journal, export, effacement, code-barres (cache, service en panne)",
        "Exécutés sur <strong>PostgreSQL</strong> en CI")),
-      "Tous les points d'accès sont testés : 125 tests, 87 % de couverture avec un seuil bloquant à 80 %. Pour chaque règle "
+      "Tous les points d'accès sont testés : 126 tests, 87 % de couverture avec un seuil bloquant à 80 %. Pour chaque règle "
       "d'accès, je teste le cas autorisé et le cas refusé, par exemple qu'un utilisateur ne peut pas supprimer le repas d'un autre.")
 
 slide("E3", "C10", "Intégration dans l'application", 60, cols(
@@ -578,7 +578,7 @@ slide("E3", "C13", "Chaîne MLOps", 90, flow(
       "s'arrête. Puis elle publie ce rapport d'évaluation en commentaire de la pull request.")
 
 slide("E3", "", "Bilan E3", 30, table(["Compétence", "Preuve"], [
-    ["C9 API du modèle", "JWT + rotation, OWASP, 125 tests"], ["C10 Intégration", "renouvellement automatique, interface complète"],
+    ["C9 API du modèle", "JWT + rotation, OWASP, 126 tests"], ["C10 Intégration", "renouvellement automatique, interface complète"],
     ["C11 Monitoring", "dérive, hors domaine, Grafana, bac à sable"], ["C12 Tests", "données, qualité, comportement, 80 % mini"],
     ["C13 MLOps", "données → entraînement → validation → rapport"]]),
       "En résumé : un modèle qui bat la science publiée, exposé de façon sécurisée, intégré, monitoré, testé et livré par une "
