@@ -2,10 +2,9 @@
 
 - data/scatter.json : prédit contre mesuré (DXA) sur le test 2017-2018, pour le modèle, RFM et Deurenberg
 - img/*.webp : gravures Vilmorin-Andrieux passées en bichromie verte, captures de l'application recadrées
-- fonts/schibsted-grotesk.woff2 : police variable réduite aux caractères du site (400 à 800)
+Les polices (fonts/) sont les fichiers officiels de Luciole et de Sprat, copiés tels quels : voir fonts/LICENCES.txt.
 
-Lancement : python site/tools/prepare_assets.py <dossier des originaux> <police variable .ttf>
-(dépendances de développement + fonttools et brotli pour la police)
+Lancement : python site/tools/prepare_assets.py <dossier des originaux>
 """
 import json
 import sys
@@ -63,27 +62,9 @@ def scatter() -> dict:
                        for k, v in predictions.items()}}
 
 
-def subset_font(ttf: Path, dest: Path) -> None:
-    from fontTools import subset
-    from fontTools.ttLib import TTFont
-    from fontTools.varLib.instancer import instantiateVariableFont
-    font = instantiateVariableFont(TTFont(ttf), {"wght": (400, 800)})
-    options = subset.Options()
-    options.flavor, options.layout_features = "woff2", ["kern", "liga", "tnum", "case", "ccmp", "locl", "mark", "mkmk"]
-    unicodes = list(range(0x20, 0x7F)) + list(range(0xA0, 0x100)) + [0x152, 0x153, 0x2009, 0x2013, 0x2014, 0x2019,
-                                                                       0x201C, 0x201D, 0x2026, 0x202F, 0x20AC, 0x2192,
-                                                                       0x2212, 0x2248, 0x00B1]
-    sub = subset.Subsetter(options)
-    sub.populate(unicodes=unicodes)
-    sub.subset(font)
-    font.flavor = "woff2"
-    font.save(dest)
-
-
-def main(originals: str, ttf: str) -> None:
+def main(originals: str) -> None:
     src = Path(originals)
     (OUT / "img").mkdir(parents=True, exist_ok=True)
-    (OUT / "fonts").mkdir(parents=True, exist_ok=True)
     (OUT / "data").mkdir(parents=True, exist_ok=True)
     for name, out in ENGRAVINGS.items():
         duotone(src / name, OUT / "img" / f"{out}.webp")
@@ -94,10 +75,9 @@ def main(originals: str, ttf: str) -> None:
     avatar.thumbnail((320, 320))
     avatar.save(OUT / "img" / "portrait.webp", "WEBP", quality=90)
     (OUT / "data" / "scatter.json").write_text(json.dumps(scatter(), separators=(",", ":")), encoding="utf-8")
-    subset_font(Path(ttf), OUT / "fonts" / "schibsted-grotesk.woff2")
     for f in sorted(OUT.rglob("*.*")):
         print(f"{f.relative_to(OUT)}  {f.stat().st_size // 1024} Ko")
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2])
+    main(sys.argv[1])
