@@ -39,8 +39,10 @@ Réponses courtes (30 secondes), suivies de la preuve à montrer. Règle d'or : 
     2017-2018 jamais vues : 2,68 points d'erreur contre 3,16, soit 15 % de moins. Et il est meilleur dans chaque sous-groupe.
 14. **Pourquoi un découpage temporel ?** Pour simuler l'arrivée de nouvelles personnes après l'entraînement ; c'est plus
     exigeant qu'un découpage aléatoire.
-15. **Que veut dire votre intervalle à 90 % ?** Calculé par conformal split sur les erreurs hors pli : il contient la vraie
-    valeur dans 89 % des cas du test. On affiche toujours une fourchette, jamais un chiffre seul.
+15. **Que veut dire votre intervalle à 90 % ?** Quantile 90 % des erreurs hors pli de la validation croisée (méthode « CV » au sens
+    de MAPIE, sans garantie théorique) : il contient la vraie valeur dans 89 % des cas du test. Il est plus étroit
+    qu'il ne faudrait dans certains groupes (femmes, IMC sous 25) : un intervalle adaptatif (régression quantile
+    conformalisée) est la suite prévue. On affiche toujours une fourchette, jamais un chiffre seul.
 16. **Le modèle est-il équitable ?** On mesure l'erreur par sexe, âge, IMC et origine. L'origine n'est **pas** une variable
     du modèle, elle ne sert qu'à vérifier l'équité. Le modèle bat RFM partout.
 17. **Quelle variable compte le plus ?** Le sexe puis le tour de taille (importance par permutation), cohérent avec la

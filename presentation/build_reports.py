@@ -204,7 +204,7 @@ def report_e3() -> list[tuple[str, str]]:
 Le modèle estime le % de masse grasse **mesuré par DXA** (NHANES) à partir du sexe, de l'âge, du poids, de la taille et
 du tour de taille. Découpage temporel : entraînement 2011-2016 ({c['donnees']['n_entrainement']} adultes), test
 2017-2018 ({c['donnees']['n_test']} adultes jamais vus). Sélection par validation croisée 5 plis : gradient boosting
-retenu ({c['parametres']}). Intervalle à 90 % par conformal split : ± {c['interval_90']:.2f} points, couverture
+retenu ({c['parametres']}). Intervalle à 90 % (quantile des erreurs hors pli de la validation croisée) : ± {c['interval_90']:.2f} points, couverture
 mesurée {c['couverture_test']:.1%}.
 
 {model_table}

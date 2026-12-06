@@ -99,7 +99,11 @@ if (plot && tabs.length) {
 
   const select = (button) => {
     active = Math.max(0, keys.indexOf(button.dataset.tab));
-    tabs.forEach((tab) => tab.setAttribute("aria-selected", String(tab === button)));
+    tabs.forEach((tab) => {   // onglets ARIA : un seul arrêt de tabulation, sur l'onglet choisi
+      tab.setAttribute("aria-selected", String(tab === button));
+      tab.tabIndex = tab === button ? 0 : -1;
+    });
+    document.getElementById("nuage").setAttribute("aria-labelledby", button.id);
     plot.dataset.active = keys[active];
     for (const d of dots) d.c.style.transform = `translateY(${(y(d.v[active + 1]) - d.base).toFixed(1)}px)`;
     output.textContent = maes[active].toLocaleString(lang === "fr" ? "fr-FR" : "en-GB", { minimumFractionDigits: 2 });

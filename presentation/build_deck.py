@@ -437,7 +437,7 @@ slide("E3", "C12", "Le modèle : données, cible, référence", 90, cols(
        "<strong>Référence à battre</strong> : RFM (Woolcott 2018) et Deurenberg (1991)",
        "L'origine déclarée n'est <strong>pas</strong> une variable : elle sert à mesurer l'équité"),
     ul("Validation croisée 5 plis sur l'entraînement", "Linéaire : MAE 2,72", "<strong>Gradient boosting : MAE 2,60</strong>",
-       "Intervalle à 90 % par conformal split", "Suivi MLflow + registre de modèles")),
+       "Intervalle à 90 % par les erreurs hors pli", "Suivi MLflow + registre de modèles")),
       "Le modèle estime le pourcentage de masse grasse mesuré par DXA, à partir de cinq mesures simples. Le découpage est "
       "temporel : j'entraîne sur 2011-2016 et je teste sur 2017-2018, comme si de nouvelles personnes arrivaient. "
       "La référence à battre est une formule publiée. En validation croisée, le gradient boosting bat la régression linéaire. "

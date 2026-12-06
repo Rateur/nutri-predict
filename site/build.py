@@ -367,7 +367,8 @@ def render(t: dict, data: dict) -> str:
     typo = fr_typo if t["lang"] == "fr" else (lambda s: s)
     plain = {k: e(typo(v)) for k, v in t.items() if isinstance(v, str) and k not in ("install_statement", "install_code")}
     steps = "".join(f'<div><h3>{e(a)}</h3><p>{e(typo(b))}</p></div>' for a, b in t["steps"])
-    tabs = "".join(f'<button type="button" role="tab" data-tab="{k}" aria-selected="{str(k == "modele").lower()}">'
+    tabs = "".join(f'<button type="button" role="tab" id="tab-{k}" data-tab="{k}" aria-controls="nuage" '
+                   f'aria-selected="{str(k == "modele").lower()}" tabindex="{0 if k == "modele" else -1}">'
                    f'{e(t["tab_" + k])}</button>' for k in ("modele", "rfm", "deurenberg"))
     rows = "".join(
         f'<article class="row row-{i % 3}{" row-wide" if w / h > 2 else ""}" data-reveal>'

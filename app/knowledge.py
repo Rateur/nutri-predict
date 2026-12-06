@@ -1,6 +1,6 @@
 """Recherche BM25 dans les recommandations officielles (RAG léger, sans modèle d'embeddings à héberger).
 
-93 passages : BM25 suffit à cette échelle, répond en moins d'une milliseconde et reste explicable
+102 passages : BM25 suffit à cette échelle, répond en moins d'une milliseconde et reste explicable
 (on sait quels mots ont fait remonter un passage). Choix argumenté dans docs/veille/benchmark-services-ia.md.
 """
 import math

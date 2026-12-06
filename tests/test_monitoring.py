@@ -102,6 +102,17 @@ def test_alert_jobs_exist_in_prometheus_config():
     assert {"nutripredict-api", "api-prete"} <= cited <= jobs, f"jobs inconnus : {cited - jobs}"
 
 
+
+def test_exception_logs_keep_the_stack_trace(capsys):
+    """Sans dict_tracebacks, log.exception n'écrivait que « exc_info »: true : la pile d'appels était perdue."""
+    import structlog
+    try:
+        raise ValueError("panne simulée")
+    except ValueError:
+        structlog.get_logger("test").exception("erreur")
+    line = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
+    assert line["exception"][0]["exc_type"] == "ValueError" and line["exception"][0]["frames"]
+
 def test_dashboard_panels_are_described():
     panels = json.loads(DASHBOARD.read_text(encoding="utf-8"))["panels"]
     data_panels = [p for p in panels if p["type"] != "row"]
