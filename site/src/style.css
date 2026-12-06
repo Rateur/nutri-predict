@@ -86,6 +86,9 @@ a:hover { text-decoration-thickness: 4px; }
 
 /* ---------- Méthode : beaucoup en un ---------- */
 main > section { padding: var(--section) var(--margin) 0; }
+/* Ancres du menu : on arrive sur le contenu, pas sur le blanc qui précède chaque section. */
+main > section[id] { scroll-margin-top: calc(24px - var(--section)); }
+.band { scroll-margin-top: 0; }
 .method { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gap); }
 .method-head { grid-column: 1 / 6; }
 .method-head p { margin-top: 24px; max-width: 44ch; }
@@ -196,7 +199,7 @@ tbody td:last-child { width: 34%; }
 .band-statement { font-size: var(--step-lead); line-height: 1.2; letter-spacing: -0.03em; font-weight: 600; max-width: 26ch; }
 .band-statement a { text-decoration-thickness: 4px; text-underline-offset: 6px; }
 .band p:not(.band-statement) { margin-top: 32px; max-width: 52ch; }
-.band pre { margin: 28px 0 0; background: var(--ink); color: var(--field-ink); padding: 20px 22px; overflow-x: auto; font-size: var(--step-small); line-height: 1.6; }
+.band pre { position: relative; margin: 28px 0 0; background: var(--ink); color: var(--field-ink); padding: 20px 22px; overflow-x: auto; font-size: var(--step-small); line-height: 1.6; }
 .band code { font-family: monospace; }
 .band-portrait { grid-column: 11 / -1; align-self: end; justify-self: end; width: 150px; image-rendering: pixelated; }
 
@@ -215,6 +218,11 @@ tbody td:last-child { width: 34%; }
 @keyframes rise { from { transform: translateY(105%); } to { transform: none; } }
 @keyframes fade-up { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
 @keyframes drift { from { transform: scale(1.02); } to { transform: scale(1.1) translateY(-2%); } }
+/* ---------- Copier la commande d'installation ---------- */
+.copy { position: absolute; top: 10px; right: 10px; font: inherit; font-size: var(--step-small); font-weight: 600; color: var(--ink); background: var(--yolk); border: 0; padding: 6px 12px; cursor: pointer; }
+.copy:hover { background: var(--field-soft); }
+.copy:focus-visible { outline: 2px solid var(--yolk); outline-offset: 2px; }
+
 /* ---------- Mentions légales : une colonne de lecture, sans ornement ---------- */
 .page-head { display: flex; justify-content: space-between; align-items: center; gap: 24px; padding: 28px var(--margin); }
 .page-head .lang { font-weight: 600; font-size: var(--step-small); text-decoration: none; padding: 6px 0; }
@@ -234,8 +242,11 @@ tbody td:last-child { width: 34%; }
   .js [data-reveal].in { opacity: 1; transform: none; }
   /* Changement de méthode : les points glissent vers la nouvelle estimation, de gauche à droite. */
   .js .scatter circle { transition: transform 0.75s var(--ease) var(--d, 0s), fill 0.4s var(--ease); }
-  .js .diagram rect { transition: transform 1.2s var(--ease), opacity 1.2s var(--ease); }
-  .js .diagram:not(.in) rect { transform: translateX(-24px); opacity: 0; }
+  /* Méthode : les pesées dispersées (bruit) se rangent en ruban (le filtre), puis en lignes (la dépense). */
+  .js .diagram rect { transition: transform 1.4s var(--ease) var(--d, 0s), opacity 0.9s var(--ease); }
+  .js .diagram:not(.in) rect { transform: var(--from, translateX(-24px)); opacity: var(--o, 0); }
+  /* Calculateur : le chiffre et la fourchette suivent la saisie. */
+  .js .calc-line b { transition: color 0.3s; }
 }
 
 /* ---------- Écrans étroits : une composition à part ---------- */

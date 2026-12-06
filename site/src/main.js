@@ -17,6 +17,21 @@ document.querySelectorAll("section").forEach((section) => {
   });
 });
 
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// Méthode : les carrés du filtre et de la dépense partent des pesées dispersées, puis se rangent (ruban, puis lignes).
+const diagram = document.querySelector(".diagram");
+if (diagram && !calm) {
+  const cells = [...diagram.querySelectorAll("rect")];
+  cells.slice(48).forEach((cell, i) => {
+    const from = cells[i % 48];   // chaque carré rangé vient d'une pesée du bruit
+    const dx = from.x.baseVal.value - cell.x.baseVal.value, dy = from.y.baseVal.value - cell.y.baseVal.value;
+    cell.style.setProperty("--from", `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`);
+    cell.style.setProperty("--o", "1");
+    cell.style.setProperty("--d", `${((i < 48 ? 0.15 : 0.6) + (i % 48) * 0.012).toFixed(3)}s`);
+  });
+}
+
 // Calculateur : formule de Mifflin-St Jeor et coefficients d'activité de l'application (app/science.py).
 const lang = document.documentElement.lang;
 const number = (n) => Math.round(n).toLocaleString(lang === "fr" ? "fr-FR" : "en-GB");
@@ -30,13 +45,27 @@ if (form) {
     const sex = form.elements.sex.value;
     const bmr = 10 * weight + 6.25 * height - 5 * age + (sex === "M" ? 5 : -161);
     const total = bmr * activity;
-    output.querySelector(".calc-figure").textContent = number(total);
+    count(output.querySelector(".calc-figure"), total);
     const line = output.querySelector(".calc-line");
     const text = output.dataset.templateRange.split(/\{low\}|\{high\}/);
     line.replaceChildren(`${output.dataset.templateFormula}. ${text[0]}`, Object.assign(document.createElement("b"),
       { textContent: number(total * 0.85) }), text[1], Object.assign(document.createElement("b"),
       { textContent: number(total * 1.15) }), text[2]);
   };
+  // Le chiffre glisse vers sa nouvelle valeur (un quart de seconde), sans bouger la mise en page.
+  let shown = null, frame = 0;
+  function count(el, target) {
+    cancelAnimationFrame(frame);
+    if (calm || shown === null) { shown = target; el.textContent = number(target); return; }
+    const start = shown, t0 = performance.now();
+    const step = (now) => {
+      const k = Math.min(1, (now - t0) / 250);
+      shown = start + (target - start) * (1 - (1 - k) ** 3);
+      el.textContent = number(shown);
+      if (k < 1) frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+  }
   form.addEventListener("input", update);
   form.addEventListener("submit", (event) => event.preventDefault());
   update();
@@ -58,6 +87,15 @@ if (plot && tabs.length) {
     return { c, v, x: Number(c.getAttribute("cx")), base: Number(c.getAttribute("cy")), r: 2.3 };
   });
   let active = 0;
+  // Arrivée : chaque point part de la diagonale (une estimation parfaite) et s'en écarte jusqu'à l'erreur réelle.
+  if (!calm) {
+    for (const d of dots) d.c.style.transform = `translateY(${(y(d.v[0]) - d.base).toFixed(1)}px)`;
+    new IntersectionObserver((entries, observer) => {
+      if (!entries[0].isIntersecting) return;
+      observer.disconnect();
+      setTimeout(() => { if (active === 0) for (const d of dots) d.c.style.transform = "translateY(0px)"; }, 350);
+    }, { threshold: 0.45 }).observe(plot);
+  }
 
   const select = (button) => {
     active = Math.max(0, keys.indexOf(button.dataset.tab));
@@ -124,4 +162,18 @@ if (plot && tabs.length) {
   plot.addEventListener("pointermove", track);
   plot.addEventListener("pointerdown", track);   // au doigt : un appui montre le point le plus proche
   plot.addEventListener("pointerleave", hide);
+}
+
+// Installation : copier les commandes, avec une confirmation lisible par les lecteurs d'écran.
+const code = document.querySelector(".band pre");
+if (code && navigator.clipboard) {
+  const fr = lang === "fr";
+  const button = Object.assign(document.createElement("button"), { type: "button", className: "copy", textContent: fr ? "Copier" : "Copy" });
+  button.setAttribute("aria-live", "polite");
+  button.addEventListener("click", async () => {
+    await navigator.clipboard.writeText(code.querySelector("code").textContent.trim());
+    button.textContent = fr ? "Copié" : "Copied";
+    setTimeout(() => { button.textContent = fr ? "Copier" : "Copy"; }, 1800);
+  });
+  code.append(button);
 }
