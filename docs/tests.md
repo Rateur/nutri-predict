@@ -1,6 +1,6 @@
 # Stratégie et plan de tests (C9, C12, C17, C18)
 
-**126 tests automatisés** (pytest), exécutés à chaque push par la CI sur **PostgreSQL 16**, et en local sur SQLite.
+**131 tests automatisés** (pytest), exécutés à chaque push par la CI sur **PostgreSQL 16**, et en local sur SQLite.
 Couverture de lignes : **87 %**, avec un seuil bloquant à **80 %** (`fail_under` dans `pyproject.toml`).
 
 ## Environnement de test
@@ -40,6 +40,7 @@ autrement : le script d'entraînement (exécuté et validé par la chaîne MLOps
 | **Monitoring** | `test_monitoring.py` (9) | Score de dérive bas puis haut, hors domaine, webhook, règles et tableau de bord cohérents avec les métriques, chaque job cité par une règle existe, pile d'appels gardée dans les journaux JSON, **non-régression des deux incidents du 05/12** | Métriques lues dans le registre Prometheus |
 | **Veille** | `test_veille.py` (2) | Lecture RSS et Atom, filtrage par thème et date, flux en panne | Flux fixes |
 | **Scripts de lancement** | `test_scripts.py` (1) | La fenêtre de `start.ps1` se rebranche sur le journal de l'API quand celle-ci redémarre (sinon WSL et la pile s'arrêtent) | Lecture du script |
+| **Accessibilité de l'interface** | `test_interface.py` (5) | Non-régression de l'audit WCAG 2.2 ([accessibilite.md](accessibilite.md)) : focus jamais supprimé, tableaux larges défilants sans colonne masquée, erreurs reliées à leurs champs et validation native à l'inscription, graphiques nommés par leurs chiffres, contrastes du Nutri-Score et des graphiques calculés depuis le CSS | Lecture de `app/static` |
 | **Site de présentation** | `test_site.py` (5) | Nuage de points : chaque point porte toutes les méthodes, l'écart moyen a sa propre cible, aucun `.hidden` sur du SVG ; mentions légales (hébergeur cité, page liée) ; le profil de démonstration est dit fictif ; chiffres du site sourcés (courbe de Hall calculée par `app/science.py`) ; trajet d'une question fidèle aux règles du coach, réponse du garde-fou mot pour mot | Rendu du site par `site/build.py` |
 
 ## Dans la CI

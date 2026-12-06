@@ -85,7 +85,7 @@ Réponses courtes (30 secondes), suivies de la preuve à montrer. Règle d'or : 
 30. **Quelles protections OWASP ?** Contrôle par objet (aucun identifiant d'utilisateur dans les routes), validation stricte
     (champs inconnus refusés), limitation de débit, réponse identique pour e-mail inconnu ou mauvais mot de passe, CSP
     stricte, en-têtes de sécurité, codes-barres validés avant tout appel externe.
-31. **Comment testez-vous ?** 126 tests, 87 % de couverture, seuil bloquant à 80 %, exécutés sur PostgreSQL en CI.
+31. **Comment testez-vous ?** 131 tests, 87 % de couverture, seuil bloquant à 80 %, exécutés sur PostgreSQL en CI.
 32. **Que fait votre CI ?** Lint, tests sur PostgreSQL, couverture, vérification des règles d'alerte, construction et
     démarrage de l'image.
 33. **Et la chaîne MLOps ?** Tests des données, entraînement suivi par MLflow, validation (le modèle doit battre RFM sinon
@@ -94,8 +94,11 @@ Réponses courtes (30 secondes), suivies de la preuve à montrer. Règle d'or : 
     créée avec la fiche du modèle.
 35. **Pourquoi pas de React ?** Pas d'étape de build, page légère, CSP stricte sans exception : c'est aussi un choix
     d'éco-conception.
-36. **Accessibilité ?** Critères RGAA dans chaque user story : libellés, focus visible, navigation clavier, graphiques
-    décrits, contrastes ≥ 6,5:1, mouvement réduit respecté.
+36. **Accessibilité ?** Critères RGAA dans chaque user story. Un audit WCAG 2.2 indépendant (6 décembre 2026) a
+    pourtant trouvé des défauts réels : focus invisible sur les cases, erreurs serveur muettes, débordement à 320 px,
+    graphiques nommés par leur légende au lieu de leurs chiffres. Tous corrigés, et verrouillés par 5 tests
+    (`test_interface.py`) ; détail dans `docs/accessibilite.md`. Limite assumée : pas encore de test avec un vrai lecteur
+    d'écran.
 37. **Comment avez-vous travaillé en agile seul ?** Sprints d'une semaine, Kanban (Notion, repris sur GitHub Projects), une branche par carte, revue
     et rétrospective chaque vendredi ; les pistes abandonnées sont tracées avec leur raison.
 

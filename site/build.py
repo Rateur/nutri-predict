@@ -179,7 +179,7 @@ FR = {
                "France : 11 707 scanners, 30 222 aliments."),
               ("Modèle", "scikit-learn et MLflow", "entraînent et tracent le modèle de masse grasse ; il n'est livré que "
                "s'il bat la formule RFM sur 2 426 personnes jamais vues."),
-              ("Service", "FastAPI, SQLAlchemy et PostgreSQL 16", "servent l'application ; 126 tests passent sur une vraie "
+              ("Service", "FastAPI, SQLAlchemy et PostgreSQL 16", "servent l'application ; 131 tests passent sur une vraie "
                "base à chaque envoi."),
               ("Coach", "Gemma 4 par Ollama", "sur une carte graphique de 8 Go ; sinon l'API Mistral, ou le mode secours "
                "sans modèle."),
@@ -210,7 +210,7 @@ FR = {
                   ("Modèle de langage", "7 modèles, 8 questions, une RTX 4070",
                    "Gemma 4 26B : **8 sur 8** pour l'outil, 8 sur 8 pour les chiffres", f"{BLOB}/docs/veille/modeles-locaux.md", "squares")]),
               ("Qualité", [
-                  ("Tests", "Intégration continue sur PostgreSQL", "**126** tests, 87 % du code couvert ; la CI exige 80 %",
+                  ("Tests", "Intégration continue sur PostgreSQL", "**131** tests, 87 % du code couvert ; la CI exige 80 %",
                    f"{REPO}/actions/workflows/ci.yml", "threshold"),
                   ("Livraison", "Un tag de version", "L'image publiée sur GHCR et la release, après la même CI", f"{REPO}/releases", None),
                   ("Supervision", "Pannes simulées dans Docker", "Alerte reçue en **30** secondes ; trois incidents corrigés",
@@ -384,7 +384,7 @@ EN = {
                "France: 11,707 scans, 30,222 foods."),
               ("Model", "scikit-learn and MLflow", "train and track the body fat model; it only ships if it beats the RFM "
                "formula on 2,426 people it has never seen."),
-              ("Service", "FastAPI, SQLAlchemy and PostgreSQL 16", "serve the app; 126 tests pass on a real database on "
+              ("Service", "FastAPI, SQLAlchemy and PostgreSQL 16", "serve the app; 131 tests pass on a real database on "
                "every push."),
               ("Coach", "Gemma 4 through Ollama", "on an 8 GB graphics card; otherwise the Mistral API, or the fallback mode "
                "with no model."),
@@ -415,7 +415,7 @@ EN = {
                   ("Language model", "7 models, 8 questions, one RTX 4070",
                    "Gemma 4 26B: **8 out of 8** for the tool, 8 out of 8 for the numbers", f"{BLOB}/docs/veille/modeles-locaux.md", "squares")]),
               ("Quality", [
-                  ("Tests", "Continuous integration on PostgreSQL", "**126** tests, 87% of the code covered; CI requires 80%",
+                  ("Tests", "Continuous integration on PostgreSQL", "**131** tests, 87% of the code covered; CI requires 80%",
                    f"{REPO}/actions/workflows/ci.yml", "threshold"),
                   ("Delivery", "A version tag", "The image published on GHCR and the release, after the same CI", f"{REPO}/releases", None),
                   ("Monitoring", "Simulated outages in Docker", "Alert received in **30** seconds; three incidents fixed",
