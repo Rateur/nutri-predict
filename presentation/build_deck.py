@@ -145,13 +145,14 @@ slide("E1", "C1", "Objectifs, contraintes, budget et planning", 60, cols(
            ["Objectif calorique sûr", "API REST sécurisée, OpenAPI"],
            ["Prévision de poids réaliste", "Monitoring, CI/CD, conteneur"],
            ["Chatbot sourcé, sans invention", "Données de santé chiffrées, RGPD"]]),
-    ul("<strong>Budget</strong> : 0 € d'infrastructure en dev, ~5 € de crédits LLM, hébergement ~5 €/mois",
+    ul("<strong>Budget</strong> : 0 € d'infrastructure en dev, ~5 € de crédits LLM, démo hébergée ~5 €/mois sans données réelles (production : hébergeur HDS)",
        "<strong>Planning</strong> : 6 sprints d'une semaine, décembre → janvier",
        "<strong>Équipe</strong> : 1 personne (PO + dev), formateur et jury parties prenantes",
        "<strong>Contraintes</strong> : RGPD art. 9, AI Act art. 50, RGAA AA")),
-      "Les objectifs, en fonctionnel et en technique. Côté budget : zéro euro d'infrastructure en développement grâce aux "
-      "données ouvertes et aux outils libres, environ cinq euros de crédits pour le LLM, et cinq euros par mois d'hébergement "
-      "européen. Six sprints d'une semaine, et trois contraintes réglementaires : RGPD, AI Act et accessibilité.")
+      "Les objectifs, en fonctionnel et en technique. Côté budget : zéro euro d'infrastructure en développement, environ "
+      "cinq euros de crédits pour le LLM, et cinq euros par mois pour héberger une démo sans données réelles ; de vraies "
+      "données exigeraient un hébergeur certifié HDS. Six sprints d'une semaine, et trois contraintes réglementaires : RGPD, "
+      "AI Act et accessibilité.")
 
 slide("E1", "C1", "Cinq modes d'extraction, un pipeline", 60, flow(
     ("Fichiers", "NHANES (XPT, CDC)<br>Ciqual 2025 (xlsx, ANSES)"), ("API REST", "Open Food Facts<br>produit par code-barres"),
@@ -437,7 +438,7 @@ slide("E3", "C12", "Le modèle : données, cible, référence", 90, cols(
        "<strong>Référence à battre</strong> : RFM (Woolcott 2018) et Deurenberg (1991)",
        "L'origine déclarée n'est <strong>pas</strong> une variable : elle sert à mesurer l'équité"),
     ul("Validation croisée 5 plis sur l'entraînement", "Linéaire : MAE 2,72", "<strong>Gradient boosting : MAE 2,60</strong>",
-       "Intervalle à 90 % par conformal split", "Suivi MLflow + registre de modèles")),
+       "Intervalle à 90 % par les erreurs hors pli", "Suivi MLflow + registre de modèles")),
       "Le modèle estime le pourcentage de masse grasse mesuré par DXA, à partir de cinq mesures simples. Le découpage est "
       "temporel : j'entraîne sur 2011-2016 et je teste sur 2017-2018, comme si de nouvelles personnes arrivaient. "
       "La référence à battre est une formule publiée. En validation croisée, le gradient boosting bat la régression linéaire. "
@@ -505,12 +506,12 @@ slide("E3", "C9", "L'API du modèle et du coach", 90, cols(
       "famille est révoquée. Les entrées sont validées strictement, et la connexion ne permet pas de savoir si un e-mail existe.")
 
 slide("E3", "C9", "Tests de tous les points d'accès", 60, cols(
-    stats(("118", "tests automatisés"), ("87 %", "de couverture"), ("80 %", "seuil bloquant")),
+    stats(("124", "tests automatisés"), ("87 %", "de couverture"), ("80 %", "seuil bloquant")),
     ul("Authentification : consentement, rotation, réutilisation, jetons expirés ou forgés",
        "Droits : contrôle par objet (BOLA), clé partenaire, rôle admin",
        "Métier : bilan, journal, export, effacement, code-barres (cache, service en panne)",
        "Exécutés sur <strong>PostgreSQL</strong> en CI")),
-      "Tous les points d'accès sont testés : 118 tests, 87 % de couverture avec un seuil bloquant à 80 %. Pour chaque règle "
+      "Tous les points d'accès sont testés : 124 tests, 87 % de couverture avec un seuil bloquant à 80 %. Pour chaque règle "
       "d'accès, je teste le cas autorisé et le cas refusé, par exemple qu'un utilisateur ne peut pas supprimer le repas d'un autre.")
 
 slide("E3", "C10", "Intégration dans l'application", 60, cols(
@@ -577,7 +578,7 @@ slide("E3", "C13", "Chaîne MLOps", 90, flow(
       "s'arrête. Puis elle publie ce rapport d'évaluation en commentaire de la pull request.")
 
 slide("E3", "", "Bilan E3", 30, table(["Compétence", "Preuve"], [
-    ["C9 API du modèle", "JWT + rotation, OWASP, 118 tests"], ["C10 Intégration", "renouvellement automatique, interface complète"],
+    ["C9 API du modèle", "JWT + rotation, OWASP, 124 tests"], ["C10 Intégration", "renouvellement automatique, interface complète"],
     ["C11 Monitoring", "dérive, hors domaine, Grafana, bac à sable"], ["C12 Tests", "données, qualité, comportement, 80 % mini"],
     ["C13 MLOps", "données → entraînement → validation → rapport"]]),
       "En résumé : un modèle qui bat la science publiée, exposé de façon sécurisée, intégré, monitoré, testé et livré par une "

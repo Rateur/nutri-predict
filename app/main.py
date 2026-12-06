@@ -30,8 +30,9 @@ from app.routers import auth, chat, coach, data, foods, me, ops
 ROOT = Path(__file__).resolve().parents[1]
 STATIC = Path(__file__).resolve().parent / "static"
 
+# dict_tracebacks : sans lui, log.exception n'écrit que « exc_info »: true et la pile d'appels est perdue.
 structlog.configure(processors=[structlog.processors.add_log_level, structlog.processors.TimeStamper(fmt="iso"),
-                                structlog.processors.JSONRenderer()])
+                                structlog.processors.dict_tracebacks, structlog.processors.JSONRenderer()])
 log = structlog.get_logger("nutripredict")
 
 DESCRIPTION = """

@@ -41,7 +41,7 @@ FR = {
     "nav_method": "La méthode", "nav_model": "Le modèle", "nav_coach": "Le coach", "nav_install": "L'installer",
     "hero_lede": "Un coach nutrition open source qui mesure votre vraie dépense à partir de vos pesées.",
     "hero_cta": "Installer NutriPredict", "h1_a": "Le vrai chiffre,", "h1_b": "pas la formule.",
-    "hero_figure": "kcal par jour, mesurées en 46 pesées. La formule en annonçait 2 890.",
+    "hero_figure": "kcal par jour, estimées sur 46 pesées d'un profil de démonstration fictif. La formule en annonçait 2 890.",
     "hero_alt": "Gravure d'un chou à grosses côtes, album Vilmorin-Andrieux",
     "method_title": "Du bruit au vrai chiffre",
     "method_text": "Votre poids varie d'un kilo d'un jour à l'autre. NutriPredict garde la tendance, la confronte à ce "
@@ -63,7 +63,7 @@ FR = {
     "scatter_caption": "Chaque point est une personne de l'enquête 2017-2018, jamais vue pendant l'entraînement : "
                        "sa masse grasse mesurée au scanner (horizontal) et estimée (vertical). Sur la diagonale, "
                        "l'estimation est parfaite.",
-    "scatter_x": "Mesurée par DXA (%)", "scatter_y": "Estimée (%)",
+    "scatter_x": "Mesurée par DXA (%)", "scatter_y": "Estimée (%)", "scatter_tip": "Mesurée {m} %, estimée {e} %",
     "tabs_label": "Méthode d'estimation", "tab_modele": "NutriPredict", "tab_rfm": "Formule RFM",
     "tab_deurenberg": "Formule Deurenberg",
     "model_title": "Appris sur de vrais scanners",
@@ -91,16 +91,16 @@ FR = {
              ("Il cite ses sources",
               "Les conseils viennent des recommandations de Santé publique France, page à l'appui. Une page qu'il "
               "n'a pas lue est retirée de sa réponse.", "poireau", 690, 1200, "Gravure d'une botte de poireaux")],
-    "proof_a": "Mesuré,", "proof_b": "pas simulé",
+    "proof_a": "Ce qui est mesuré,", "proof_b": "et sur quoi",
     "table_head": ("Domaine", "Ce qui est mesuré", "Sur quoi", "Résultat"),
     "table": [("Modèle", "Masse grasse", "11 707 adultes passés au scanner DXA (NHANES)",
                "2,68 points d'écart, 15 % de mieux que la formule RFM"),
-              ("Modèle", "Dépense réelle", "Les pesées et le journal", "2 630 ± 208 kcal, quand la formule annonçait 2 890"),
+              ("Modèle", "Dépense réelle", "Profil de démonstration fictif (pesées simulées)", "2 630 ± 208 kcal, quand la formule annonçait 2 890"),
               ("Modèle", "Prévision du poids", "Modèle dynamique de Hall (NIH)", "Une perte qui ralentit, comme dans la réalité"),
               ("Données", "Aliments", "Ciqual 2025 (ANSES) et Open Food Facts", "30 222 aliments, par nom ou code-barres"),
               ("Coach", "Modèle de langage", "7 modèles, 8 questions, une RTX 4070",
                "Gemma 4 26B : 8 bons outils sur 8, 8 chiffres exacts sur 8"),
-              ("Qualité", "Tests", "Intégration continue sur PostgreSQL", "118 tests, 87 % du code couvert"),
+              ("Qualité", "Tests", "Intégration continue sur PostgreSQL", "124 tests, 87 % du code couvert"),
               ("Qualité", "Supervision", "Panne simulée dans Docker", "Alerte reçue en 30 secondes ; deux incidents corrigés")],
     "about_title": "Pourquoi ce projet",
     "about_a": "Je suis Valentin Périès. J'ai construit NutriPredict pour mon titre de développeur en intelligence "
@@ -128,6 +128,7 @@ FR = {
                             ("Santé publique France", "https://www.santepubliquefrance.fr/")]),
                ("Auteur", [("Valentin Périès", "https://valentinperies.fr"), ("GitHub", "https://github.com/Rateur"),
                            ("LinkedIn", "https://www.linkedin.com/in/valentin-peries/")])],
+    "legal_href": "mentions-legales/", "legal_link": "Mentions légales",
     "legal": "NutriPredict donne des estimations à titre d'information : il ne remplace pas un médecin ni un "
              "diététicien. Gravures : album Vilmorin-Andrieux (1883-1904), domaine public, via Wikimedia Commons.",
 }
@@ -142,7 +143,7 @@ EN = {
     "nav_method": "How it works", "nav_model": "The model", "nav_coach": "The coach", "nav_install": "Install",
     "hero_lede": "An open-source nutrition coach that measures what you really burn from your weigh-ins.",
     "hero_cta": "Install NutriPredict", "h1_a": "The real number,", "h1_b": "not the formula.",
-    "hero_figure": "kcal a day, measured over 46 weigh-ins. The formula said 2,890.",
+    "hero_figure": "kcal a day, estimated from 46 weigh-ins of a fictional demo profile. The formula said 2,890.",
     "hero_alt": "Engraving of a Portuguese cabbage, Vilmorin-Andrieux album",
     "method_title": "From noise to the real number",
     "method_text": "Your weight moves by a kilo from one day to the next. NutriPredict keeps the trend, checks it against "
@@ -163,7 +164,7 @@ EN = {
     "calc_noscript": "kcal a day according to the formula, for a 34-year-old woman, 168 cm, 72 kg, lightly active.",
     "scatter_caption": "Each dot is a person from the 2017-2018 survey, never seen during training: their body fat "
                        "measured by the scanner (across) and estimated (up). On the diagonal, the estimate is perfect.",
-    "scatter_x": "Measured by DXA (%)", "scatter_y": "Estimated (%)",
+    "scatter_x": "Measured by DXA (%)", "scatter_y": "Estimated (%)", "scatter_tip": "Measured {m}%, estimated {e}%",
     "tabs_label": "Estimation method", "tab_modele": "NutriPredict", "tab_rfm": "RFM formula",
     "tab_deurenberg": "Deurenberg formula",
     "model_title": "Trained on real body scans",
@@ -190,16 +191,16 @@ EN = {
              ("It cites its sources",
               "Advice comes from the French public health guidelines, with the page. A page it didn't read is "
               "removed from its answer.", "poireau", 690, 1200, "Engraving of a bunch of leeks")],
-    "proof_a": "Measured,", "proof_b": "not simulated",
+    "proof_a": "What is measured,", "proof_b": "and on what",
     "table_head": ("Area", "What is measured", "On what", "Result"),
     "table": [("Model", "Body fat", "11,707 adults scanned by DXA (NHANES)",
                "2.68 points of error, 15% better than the RFM formula"),
-              ("Model", "Real expenditure", "Weigh-ins and food log", "2,630 ± 208 kcal, where the formula said 2,890"),
+              ("Model", "Real expenditure", "Fictional demo profile (simulated weigh-ins)", "2,630 ± 208 kcal, where the formula said 2,890"),
               ("Model", "Weight forecast", "Hall's dynamic model (NIH)", "Weight loss that slows down, as it really does"),
               ("Data", "Foods", "Ciqual 2025 (ANSES) and Open Food Facts", "30,222 foods, by name or barcode"),
               ("Coach", "Language model", "7 models, 8 questions, one RTX 4070",
                "Gemma 4 26B: right tool 8 times out of 8, exact numbers 8 out of 8"),
-              ("Quality", "Tests", "Continuous integration on PostgreSQL", "118 tests, 87% of the code covered"),
+              ("Quality", "Tests", "Continuous integration on PostgreSQL", "124 tests, 87% of the code covered"),
               ("Quality", "Monitoring", "A simulated outage in Docker", "Alert received in 30 seconds; two incidents fixed")],
     "about_title": "Why this project",
     "about_a": "I'm Valentin Périès. I built NutriPredict for my AI developer certification, then rebuilt it from "
@@ -227,6 +228,7 @@ EN = {
                          ("Santé publique France", "https://www.santepubliquefrance.fr/")]),
                ("Author", [("Valentin Périès", "https://valentinperies.fr"), ("GitHub", "https://github.com/Rateur"),
                            ("LinkedIn", "https://www.linkedin.com/in/valentin-peries/")])],
+    "legal_href": "legal-notice/", "legal_link": "Legal notice",
     "legal": "NutriPredict gives estimates for information. It doesn't replace a doctor or a dietitian. Engravings: "
              "Vilmorin-Andrieux album (1883-1904), public domain, via Wikimedia Commons.",
 }
@@ -250,7 +252,11 @@ def diagram(label: str) -> str:
 
 
 def scatter(data: dict, t: dict) -> str:
-    """Nuage prédit contre mesuré, une série par méthode ; le modèle est visible sans script."""
+    """Nuage estimé contre mesuré : un point par personne, placé sur l'estimation du modèle (visible sans script).
+
+    Chaque point porte ses valeurs (mesurée, puis estimée par chaque méthode) : le script les fait glisser d'une
+    méthode à l'autre et affiche la valeur du point survolé.
+    """
     lo, hi, pad, w = 5, 70, 44, 440
     span = w - pad - 12
 
@@ -262,19 +268,96 @@ def scatter(data: dict, t: dict) -> str:
 
     ticks = "".join(f'<text x="{px(v):.0f}" y="{w - 22}" text-anchor="middle">{v}</text>'
                     f'<text x="{pad - 8}" y="{py(v) + 4:.0f}" text-anchor="end">{v}</text>' for v in (10, 30, 50, 70))
-    groups = []
-    for key, series in data["series"].items():
-        pairs = zip(data["points"], series["y"], strict=True)
-        dots = "".join(f'<circle cx="{px(x):.1f}" cy="{py(y):.1f}" r="2.3"/>' for x, y in pairs)
-        hidden = "" if key == "modele" else " hidden"
-        groups.append(f'<g class="series" data-series="{key}" data-mae="{series["mae"]}"{hidden}>{dots}</g>')
-    return (f'<svg class="scatter" viewBox="0 0 {w} {w}" role="img" aria-label="{html.escape(t["scatter_caption"])}">'
+    keys = list(data["series"])
+    columns = [data["series"][k]["y"] for k in keys]
+    dots = "".join(f'<circle cx="{px(x):.1f}" cy="{py(ys[0]):.1f}" r="2.3" data-v="{x:.1f} '
+                   + " ".join(f"{y:.1f}" for y in ys) + '"/>'
+                   for x, *ys in zip(data["points"], *columns, strict=True))
+    maes = " ".join(str(data["series"][k]["mae"]) for k in keys)
+    return (f'<svg class="scatter" viewBox="0 0 {w} {w}" role="img" aria-label="{html.escape(t["scatter_caption"])}" '
+            f'data-scale="{lo} {hi} {pad} {span}" data-keys="{" ".join(keys)}" data-maes="{maes}" '
+            f'data-active="{keys[0]}" data-tip="{html.escape(t["scatter_tip"])}">'
             f'<rect x="{pad}" y="12" width="{span}" height="{span}" class="plot"/>'
             f'<line x1="{px(lo)}" y1="{py(lo)}" x2="{px(hi)}" y2="{py(hi)}" class="diag"/>'
-            f'{"".join(groups)}<g class="ticks">{ticks}</g>'
+            f'<g class="dots">{dots}</g><g class="ticks">{ticks}</g>'
             f'<text x="{pad + span / 2}" y="{w - 2}" text-anchor="middle" class="axis">{html.escape(t["scatter_x"])}</text>'
             f'<text transform="translate(12 {12 + span / 2}) rotate(-90)" text-anchor="middle" class="axis">'
             f'{html.escape(t["scatter_y"])}</text></svg>')
+
+
+# --------------------------------------------------------------------------- mentions légales
+# Site personnel, non professionnel : l'article 1-1, II de la LCEN (loi SREN du 21 mai 2024) permet de ne publier que le
+# nom et l'adresse de l'hébergeur, l'identité de l'éditeur ayant été communiquée à celui-ci. Aucun cookie, aucun traceur.
+GITHUB_PRIVACY = "https://docs.github.com/fr/site-policy/privacy-policies/github-general-privacy-statement"
+LEGAL_FR = {
+    "lang": "fr", "root": "../", "home": "../", "canonical": "https://nutri-predict.rateur.fr/mentions-legales/",
+    "other_href": "../en/legal-notice/", "other_lang": "en", "other_name": "English", "skip": "Aller au contenu",
+    "title": "Mentions légales — NutriPredict", "description": "Éditeur, hébergeur, données personnelles et licences du site NutriPredict.",
+    "heading": "Mentions légales", "updated": "Mis à jour le 6 décembre 2026.",
+    "sections": [
+        ("Éditeur", "Site personnel, édité à titre non professionnel par l'auteur du projet NutriPredict. Conformément à "
+         "l'article 1-1, II de la loi n° 2004-575 du 21 juin 2004 pour la confiance dans l'économie numérique, ses éléments "
+         "d'identification ont été communiqués à l'hébergeur. Pour le contacter : [une issue sur le dépôt]({REPO}/issues)."),
+        ("Hébergeur", "GitHub, Inc. (service GitHub Pages), 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, "
+         "États-Unis. Contact : [support.github.com](https://support.github.com/contact)."),
+        ("Données personnelles et cookies", "Ce site ne collecte aucune donnée personnelle : ni compte, ni formulaire envoyé "
+         "(le calculateur fonctionne dans votre navigateur et ne transmet rien), ni cookie, ni mesure d'audience, ni "
+         "ressource chargée depuis un autre site. Aucun bandeau de consentement n'est donc nécessaire. Comme tout "
+         "hébergeur, GitHub enregistre des données techniques de connexion, dont l'adresse IP, pour la sécurité du "
+         "service : voir sa [déclaration de confidentialité]({GITHUB_PRIVACY}). Vous pouvez saisir la "
+         "[CNIL](https://www.cnil.fr/fr/plaintes) en cas de réclamation."),
+        ("Propriété intellectuelle", "Le code de NutriPredict est publié sous [licence MIT]({BLOB}/LICENSE). Gravures : album "
+         "Vilmorin-Andrieux (1883-1904), domaine public, via Wikimedia Commons. Données : NHANES (CDC, domaine public), "
+         "Ciqual 2025 (ANSES, Licence Ouverte Etalab), Open Food Facts (licence ODbL), recommandations de Santé publique "
+         "France."),
+        ("Santé", "NutriPredict donne des estimations à titre d'information. Ce n'est pas un dispositif médical : il ne "
+         "remplace ni un médecin ni un diététicien."),
+    ],
+}
+LEGAL_EN = {
+    "lang": "en", "root": "../../", "home": "../", "canonical": "https://nutri-predict.rateur.fr/en/legal-notice/",
+    "other_href": "../../mentions-legales/", "other_lang": "fr", "other_name": "Français", "skip": "Skip to content",
+    "title": "Legal notice — NutriPredict", "description": "Publisher, host, personal data and licences of the NutriPredict website.",
+    "heading": "Legal notice", "updated": "Updated on 6 December 2026.",
+    "sections": [
+        ("Publisher", "A personal, non-professional website published by the author of the NutriPredict project. Under "
+         "article 1-1, II of the French law no. 2004-575 of 21 June 2004 (LCEN), the publisher's identity has been given "
+         "to the host. To get in touch: [an issue on the repository]({REPO}/issues)."),
+        ("Host", "GitHub, Inc. (GitHub Pages), 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, United States. "
+         "Contact: [support.github.com](https://support.github.com/contact)."),
+        ("Personal data and cookies", "This website collects no personal data: no account, no form sent (the calculator "
+         "runs in your browser and sends nothing), no cookie, no analytics, no resource loaded from another site, so no "
+         "consent banner is needed. Like any host, GitHub logs technical connection data, including IP addresses, to "
+         "keep the service secure: see its [privacy statement]({GITHUB_PRIVACY_EN}). You can lodge a complaint with the "
+         "[CNIL](https://www.cnil.fr/en/home), the French data protection authority."),
+        ("Intellectual property", "NutriPredict's code is released under the [MIT license]({BLOB}/LICENSE). Engravings: "
+         "Vilmorin-Andrieux album (1883-1904), public domain, via Wikimedia Commons. Data: NHANES (CDC, public domain), "
+         "Ciqual 2025 (ANSES, Etalab Open Licence), Open Food Facts (ODbL), Santé publique France guidelines."),
+        ("Health", "NutriPredict gives estimates for information. It is not a medical device and doesn't replace a "
+         "doctor or a dietitian."),
+    ],
+}
+
+
+def render_legal(t: dict) -> str:
+    """Page de mentions légales : liens écrits [texte](url) dans les paragraphes, tout le reste échappé."""
+    urls = {"REPO": REPO, "BLOB": BLOB, "GITHUB_PRIVACY": GITHUB_PRIVACY,
+            "GITHUB_PRIVACY_EN": GITHUB_PRIVACY.replace("/fr/", "/en/")}
+    typo = fr_typo if t["lang"] == "fr" else (lambda s: s)
+
+    def paragraph(text: str) -> str:
+        text = text.format(**urls)
+        parts = re.split(r"\[([^\]]+)\]\(([^)]+)\)", text)
+        out = [html.escape(typo(parts[0]))]
+        for i in range(1, len(parts), 3):
+            out.append(f'<a href="{html.escape(parts[i + 1])}">{html.escape(parts[i])}</a>{html.escape(typo(parts[i + 2]))}')
+        return "".join(out)
+
+    sections = "".join(f"<section><h2>{html.escape(title)}</h2><p>{paragraph(text)}</p></section>"
+                       for title, text in t["sections"])
+    values = {k: html.escape(typo(v)) if k in ("title", "heading", "updated", "description") else v
+              for k, v in t.items() if isinstance(v, str)} | {"sections": sections}
+    return Template((SITE / "src" / "legal.html").read_text(encoding="utf-8")).substitute(values)
 
 
 # --------------------------------------------------------------------------- assemblage
@@ -284,7 +367,8 @@ def render(t: dict, data: dict) -> str:
     typo = fr_typo if t["lang"] == "fr" else (lambda s: s)
     plain = {k: e(typo(v)) for k, v in t.items() if isinstance(v, str) and k not in ("install_statement", "install_code")}
     steps = "".join(f'<div><h3>{e(a)}</h3><p>{e(typo(b))}</p></div>' for a, b in t["steps"])
-    tabs = "".join(f'<button type="button" role="tab" data-tab="{k}" aria-selected="{str(k == "modele").lower()}">'
+    tabs = "".join(f'<button type="button" role="tab" id="tab-{k}" data-tab="{k}" aria-controls="nuage" '
+                   f'aria-selected="{str(k == "modele").lower()}" tabindex="{0 if k == "modele" else -1}">'
                    f'{e(t["tab_" + k])}</button>' for k in ("modele", "rfm", "deurenberg"))
     rows = "".join(
         f'<article class="row row-{i % 3}{" row-wide" if w / h > 2 else ""}" data-reveal>'
@@ -325,6 +409,9 @@ def main() -> None:
     data = json.loads((SITE / "assets" / "data" / "scatter.json").read_text(encoding="utf-8"))
     (DIST / "index.html").write_text(render(FR, data), encoding="utf-8")
     (DIST / "en" / "index.html").write_text(render(EN, data), encoding="utf-8")
+    for t, folder in ((LEGAL_FR, DIST / "mentions-legales"), (LEGAL_EN, DIST / "en" / "legal-notice")):
+        folder.mkdir(parents=True)
+        (folder / "index.html").write_text(render_legal(t), encoding="utf-8")
     print(f"site construit dans {DIST.relative_to(ROOT)}")
 
 
