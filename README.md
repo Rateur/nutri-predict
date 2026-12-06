@@ -97,30 +97,18 @@ uvicorn app.main:app                                 # http://localhost:8000, AP
 ## How it's built
 
 ```mermaid
-flowchart TB
+flowchart LR
     accTitle: How NutriPredict is built
-    accDescr: Open data goes through a Python and DuckDB pipeline into PostgreSQL and into a scikit-learn model tracked in MLflow. One FastAPI service runs the model, the calculations, the interface and the coach. The coach's guardrails run before the language model, Gemma 4 on Ollama, which calls the service's tools. Prometheus watches the service and alerts through Alertmanager, and Grafana shows the dashboards. Everything but the language model runs in Docker Compose.
+    accDescr: Open data goes through a Python and DuckDB pipeline into PostgreSQL and into a scikit-learn model tracked in MLflow. One FastAPI service runs the model, the calculations, the interface and the coach. The coach's guardrails run before the language model, Gemma 4 on Ollama, which calls the service's tools. Prometheus, Alertmanager and Grafana watch the service. Everything but the language model runs in Docker Compose.
 
-    data["Open data<br/>NHANES, Ciqual, Open Food Facts, Santé publique France"]
-    pipeline["Pipeline<br/>Python, DuckDB"]
-    train["Training<br/>scikit-learn, MLflow"]
-    db[("PostgreSQL 16<br/>health data encrypted")]
-    api["FastAPI service<br/>Kalman filter, Hall's model, body-fat model,<br/>HTML/CSS/JS interface"]
-    guard["Coach guardrails<br/>deterministic"]
-    llm["Gemma 4 on Ollama<br/>on the machine, with its GPU"]
-    prom["Prometheus<br/>blackbox probe"]
-    alert[Alertmanager]
-    graf[Grafana]
-
-    data --> pipeline --> train
-    pipeline -->|"30,222 foods"| db
-    train -->|"ships only if it beats RFM"| api
+    data["Open data"] --> pipeline["Pipeline<br/>Python, DuckDB"]
+    pipeline --> train["Training<br/>scikit-learn, MLflow"]
+    pipeline -->|"30,222 foods"| db[("PostgreSQL 16")]
+    train -->|"if it beats RFM"| api["FastAPI<br/>Kalman, Hall, body fat"]
     api <--> db
-    api --> guard --> llm
-    llm -.->|"tool calls"| api
-    prom -->|"/metrics, /ready"| api
-    prom --> alert
-    prom --> graf
+    api --> guard["Guardrails"] --> llm["Gemma 4<br/>Ollama, on the machine"]
+    llm -.->|"tools"| api
+    mon["Prometheus, Alertmanager,<br/>Grafana, probe"] --> api
 ```
 
 A data pipeline turns open data (NHANES, Ciqual, Open Food Facts, Santé publique France) into clean datasets, with every rejection rule counted. The model is trained with scikit-learn and tracked in MLflow; it only ships if it beats the published formula. One FastAPI service runs the model, the calculations, the chatbot and a plain HTML/CSS/JS interface under 100 KB; everything but the language model runs in Docker Compose. Prometheus, Alertmanager and Grafana watch it all.
