@@ -6,7 +6,6 @@
     <a href="https://github.com/Rateur/nutri-predict/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Rateur/nutri-predict?style=flat-square&color=2B7534"></a>
     <a href="https://github.com/Rateur/nutri-predict/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/Rateur/nutri-predict/ci.yml?branch=main&style=flat-square&label=CI"></a>
     <a href="https://github.com/Rateur/nutri-predict/actions/workflows/mlops.yml"><img alt="MLOps" src="https://img.shields.io/github/actions/workflow/status/Rateur/nutri-predict/mlops.yml?branch=main&style=flat-square&label=MLOps"></a>
-    <img alt="Python 3.12" src="https://img.shields.io/badge/Python-3.12-3776AB?style=flat-square&logo=python&logoColor=white">
     <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/github/license/Rateur/nutri-predict?style=flat-square&color=0F2A15"></a>
   </p>
   <p>🇬🇧 <b>English</b> · 🇫🇷 <a href="README.fr.md">Français</a> · <a href="https://nutri-predict.rateur.fr">Website</a></p>
@@ -14,10 +13,10 @@
 
 ![NutriPredict at work: the fictional demo profile's dashboard shows 2,630 kcal a day, estimated from 46 weigh-ins where the formula said 2,890, then the weigh-in trend and Hall's forecast; the coach answers "how much should I eat a day to reach my goal?" with the user's own numbers, through Gemma 4 running locally; last, the model's page with its error by group](.github/assets/demo.gif)
 
-Nutrition apps set your calorie target with a formula, and formulas are often 10 to 20% off. NutriPredict measures what you really burn from your daily weigh-ins, estimates your body fat with a model trained on real scans, adapts its advice to your medical history, and answers your questions with a chatbot that cites its sources. The language model runs on your own computer.
+Nutrition apps set your calorie target with a formula, and even the most reliable one is more than 10% off for one adult in four to eight ([Frankenfield, 2013](https://pubmed.ncbi.nlm.nih.gov/23631843/)). NutriPredict measures what you really burn from your daily weigh-ins, estimates your body fat with a model trained on real scans, adapts its advice to your medical history, and answers your questions with a chatbot that cites its sources. The language model runs on your own computer.
 
 > [!NOTE]
-> NutriPredict is my project for the French RNCP 37827 certification, *AI developer* (Simplon, January 2027). It is also a working app you can use for yourself: everything runs locally and your health data never leaves your machine. The interface is in French.
+> NutriPredict is my project for the French RNCP 37827 certification, *AI developer* (Simplon, January 2027): see [For the jury](#for-the-jury). It is also a working app you can use for yourself: everything runs locally and your health data never leaves your machine. The interface is in French.
 
 ## What it does
 
@@ -95,6 +94,54 @@ python -m pipeline.import_db && python -m app.seed_demo
 uvicorn app.main:app                                 # http://localhost:8000, API docs on /docs
 ```
 
+## How it's built
+
+```mermaid
+flowchart TB
+    accTitle: How NutriPredict is built
+    accDescr: Open data goes through a Python and DuckDB pipeline into PostgreSQL and into a scikit-learn model tracked in MLflow. One FastAPI service runs the model, the calculations, the interface and the coach. The coach's guardrails run before the language model, Gemma 4 on Ollama, which calls the service's tools. Prometheus watches the service and alerts through Alertmanager, and Grafana shows the dashboards. Everything but the language model runs in Docker Compose.
+
+    data["Open data<br/>NHANES, Ciqual, Open Food Facts, Santé publique France"]
+    pipeline["Pipeline<br/>Python, DuckDB"]
+    train["Training<br/>scikit-learn, MLflow"]
+    db[("PostgreSQL 16<br/>health data encrypted")]
+    api["FastAPI service<br/>Kalman filter, Hall's model, body-fat model,<br/>HTML/CSS/JS interface"]
+    guard["Coach guardrails<br/>deterministic"]
+    llm["Gemma 4 on Ollama<br/>on the machine, with its GPU"]
+    prom["Prometheus<br/>blackbox probe"]
+    alert[Alertmanager]
+    graf[Grafana]
+
+    data --> pipeline --> train
+    pipeline -->|"30,222 foods"| db
+    train -->|"ships only if it beats RFM"| api
+    api <--> db
+    api --> guard --> llm
+    llm -.->|"tool calls"| api
+    prom -->|"/metrics, /ready"| api
+    prom --> alert
+    prom --> graf
+```
+
+A data pipeline turns open data (NHANES, Ciqual, Open Food Facts, Santé publique France) into clean datasets, with every rejection rule counted. The model is trained with scikit-learn and tracked in MLflow; it only ships if it beats the published formula. One FastAPI service runs the model, the calculations, the chatbot and a plain HTML/CSS/JS interface under 100 KB; everything but the language model runs in Docker Compose. Prometheus, Alertmanager and Grafana watch it all.
+
+```mermaid
+flowchart LR
+    accTitle: CI/CD
+    accDescr: On every push and pull request, ruff runs, then pytest on PostgreSQL 16 with at least 80% coverage, then a full launch with start.sh on a fresh machine and a Docker image that must start and answer. Monitoring configs and scripts are checked alongside. A version tag reruns the CI, then publishes the image on GHCR and the GitHub release. A change to the data or the model, and the 1st of each month, retrain and validate the model.
+
+    push["Push, pull request"] --> ruff --> tests["pytest on PostgreSQL 16<br/>coverage ≥ 80%"]
+    push --> configs["promtool, amtool,<br/>shellcheck"]
+    tests --> launch["start.sh on a fresh machine<br/>backup, restore"]
+    tests --> image["Docker image<br/>starts and answers"]
+    tag["Tag v*"] --> ci["Same CI"] --> ghcr["Image on GHCR"] --> release["GitHub release"]
+    change["Data or ml/ changed,<br/>1st of each month"] --> mlops["Data tests, training,<br/>validation, report"]
+```
+
+- **125 tests**, 87% coverage, run on PostgreSQL in CI. Every run is public in [Actions](https://github.com/Rateur/nutri-predict/actions).
+- **Security**: 15-minute tokens with rotation, per-object access control, health data encrypted with AES-256-GCM, strict CSP, non-root image, OWASP API and LLM Top 10.
+- **Monitoring**: the alert chain is tested end to end in Docker. It found three real incidents, each [documented](docs/incidents) with its fix and regression test.
+
 ## Which language model
 
 Seven open models answered the demo's eight questions through the real chatbot, on an RTX 4070 with 8 GB:
@@ -107,39 +154,6 @@ Seven open models answered the demo's eight questions through the real chatbot, 
 | Qwen 3.6 35B | 5/8 | 5/8 | 6.7 s |
 
 Bigger isn't better: Qwen 3.6 skipped the tools and once made up a calorie target. Full results in [docs/veille/modeles-locaux.md](docs/veille/modeles-locaux.md). Without a graphics card, the same code works with Mistral's API.
-
-## Versions
-
-- **[2.3](https://github.com/Rateur/nutri-predict/releases/tag/v2.3.0)**: a blackbox probe raises an alert when the database stops answering; the database is backed up at each launch and kept 30 days, and a restore re-applies deletions; the GDPR purge now runs at every start.
-- **[2.2](https://github.com/Rateur/nutri-predict/releases/tag/v2.2.0)**: one command starts everything (`start.ps1`, `start.sh`); everything runs in Docker except the language model, which stays on the machine to use its graphics card.
-- **[2.1](https://github.com/Rateur/nutri-predict/releases/tag/v2.1.0)**: the green identity, [the website](https://nutri-predict.rateur.fr), this README in two languages, and every page of a grouped citation checked.
-- **[2.0](https://github.com/Rateur/nutri-predict/releases/tag/v2.0.0)**: rebuilt on measured data: the body-fat model, the Kalman filter, Hall's forecast, medical history, the coach with its tools and guardrails, monitoring and CI/CD.
-- **[1.0](https://github.com/Rateur/nutri-predict/releases/tag/v1.0.0)** (October 2026): the first version, on simulated data. Kept for the record.
-
-The work is tracked card by card on the [project board](https://github.com/users/Rateur/projects/4), with each card's branch, exam and skills.
-
-## How it's built
-
-<p>
-  <img alt="Python" src="https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white">
-  <img alt="scikit-learn" src="https://img.shields.io/badge/scikit--learn-F7931E?style=flat-square&logo=scikitlearn&logoColor=white">
-  <img alt="MLflow" src="https://img.shields.io/badge/MLflow-0194E2?style=flat-square&logo=mlflow&logoColor=white">
-  <img alt="DuckDB" src="https://img.shields.io/badge/DuckDB-FFF000?style=flat-square&logo=duckdb&logoColor=black">
-  <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white">
-  <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white">
-  <img alt="Ollama" src="https://img.shields.io/badge/Ollama-000000?style=flat-square&logo=ollama&logoColor=white">
-  <img alt="Prometheus" src="https://img.shields.io/badge/Prometheus-E6522C?style=flat-square&logo=prometheus&logoColor=white">
-  <img alt="Grafana" src="https://img.shields.io/badge/Grafana-F46800?style=flat-square&logo=grafana&logoColor=white">
-  <img alt="Docker" src="https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white">
-  <img alt="GitHub Actions" src="https://img.shields.io/badge/GitHub_Actions-2088FF?style=flat-square&logo=githubactions&logoColor=white">
-</p>
-
-A data pipeline turns open data (NHANES, Ciqual, Open Food Facts, Santé publique France) into clean datasets, with every rejection rule counted. The model is trained with scikit-learn and tracked in MLflow; it only ships if it beats the published formula. One FastAPI service runs the model, the calculations, the chatbot and a plain HTML/CSS/JS interface under 100 KB; everything but the language model runs in Docker Compose. Prometheus, Alertmanager and Grafana watch it all.
-
-- **125 tests**, 87% coverage, run on PostgreSQL in CI.
-- **CI/CD**: lint, tests, alert rules checked, image built and started; an MLOps pipeline that retrains and validates the model; a tag publishes the image and the release.
-- **Security**: 15-minute tokens with rotation, per-object access control, health data encrypted with AES-256-GCM, strict CSP, non-root image, OWASP API and LLM Top 10.
-- **Monitoring**: the alert chain is tested end to end in Docker. It found two real incidents, each [documented](docs/incidents) with its fix and regression test.
 
 ## For the jury
 
@@ -156,6 +170,16 @@ The [skills matrix](docs/competences.md) links each of the 21 skills to its proo
 ## Privacy
 
 Your weight, measurements and medical history are encrypted in the database. With a local language model, nothing leaves your machine. The app has no analytics, keeps no conversation text, and lets you export or delete everything from your account page.
+
+## Versions
+
+- **[2.3](https://github.com/Rateur/nutri-predict/releases/tag/v2.3.0)**: a blackbox probe raises an alert when the database stops answering; the database is backed up at each launch and kept 30 days, and a restore re-applies deletions; the GDPR purge now runs at every start.
+- **[2.2](https://github.com/Rateur/nutri-predict/releases/tag/v2.2.0)**: one command starts everything (`start.ps1`, `start.sh`); everything runs in Docker except the language model, which stays on the machine to use its graphics card.
+- **[2.1](https://github.com/Rateur/nutri-predict/releases/tag/v2.1.0)**: the green identity, [the website](https://nutri-predict.rateur.fr), this README in two languages, and every page of a grouped citation checked.
+- **[2.0](https://github.com/Rateur/nutri-predict/releases/tag/v2.0.0)**: rebuilt on measured data: the body-fat model, the Kalman filter, Hall's forecast, medical history, the coach with its tools and guardrails, monitoring and CI/CD.
+- **[1.0](https://github.com/Rateur/nutri-predict/releases/tag/v1.0.0)** (October 2026): the first version, on simulated data. Kept for the record.
+
+The work is tracked card by card on the [project board](https://github.com/users/Rateur/projects/4), with each card's branch, exam and skills.
 
 ## Contributing
 

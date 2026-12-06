@@ -128,14 +128,14 @@ slide("E1", "C1", "Ce qui a changé depuis la session précédente", 75, cols(
 
 slide("E1", "C1", "Le besoin", 90, cols(
     ul("Les applications calculent l'objectif avec une <strong>formule</strong> (Mifflin-St Jeor)",
-       "La dépense réelle s'en écarte souvent de 10 à 20 %",
+       "Même la plus fiable se trompe de plus de 10 % pour 1 adulte sur 4 à 8 (Frankenfield 2013)",
        "L'utilisateur ne perd pas « comme prévu »… et abandonne",
        "<strong>Karim, 29 ans</strong> : « je mange ce que l'appli dit et je ne perds rien »"),
     table(["Acteurs", "Rôle"], [["Utilisateur adulte", "profil, pesées, repas, questions"],
                                 ["Partenaire", "API de données (clé)"], ["Administrateur", "alertes"],
                                 ["Sources ouvertes", "CDC, ANSES, OFF, SPF"], ["LLM", "local (démo) ou Mistral AI (hébergé)"]])),
-      "Le besoin : les applications calculent un objectif avec une formule, alors que la dépense réelle peut s'en écarter "
-      "de 10 à 20 %. L'utilisateur, comme Karim dans mes personas, suit l'objectif, ne perd pas, et abandonne. "
+      "Le besoin : les applications calculent un objectif avec une formule, et même la plus fiable se trompe de plus "
+      "de 10 % pour un adulte sur quatre à huit. L'utilisateur, comme Karim dans mes personas, suit l'objectif, ne perd pas, et abandonne. "
       "Les acteurs : l'utilisateur, un partenaire qui consomme l'API de données, un administrateur qui reçoit les alertes, "
       "les fournisseurs de données ouvertes et le modèle de langage : local pour la démonstration, Mistral en version hébergée.")
 

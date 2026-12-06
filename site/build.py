@@ -51,8 +51,9 @@ FR = {
               ("Savoir", "Votre dépense réelle, avec une marge d'erreur qui se resserre à chaque pesée.")],
     "diagram_label": "Des pesées dispersées, resserrées en une tendance, qui donnent une dépense régulière",
     "calc_title": "Votre formule, et son écart",
-    "calc_text": "Voici ce que la formule la plus utilisée, Mifflin-St Jeor, prévoit pour vous. Votre vraie dépense "
-                 "s'en écarte souvent de 10 à 20 % : c'est cet écart que vos pesées viennent corriger.",
+    "calc_text": "Voici ce que la formule la plus utilisée, Mifflin-St Jeor, prévoit pour vous. Même elle se trompe "
+                 "de plus de 10 % pour un adulte sur quatre à huit (Frankenfield, 2013) : c'est cet écart que vos pesées "
+                 "viennent corriger.",
     "calc_private": "Le calcul se fait dans votre navigateur. Rien n'est envoyé.",
     "calc_sex": "Sexe", "calc_f": "Femme", "calc_m": "Homme", "calc_age": "Âge", "calc_height": "Taille (cm)",
     "calc_weight": "Poids (kg)", "calc_activity": "Activité",
@@ -153,8 +154,8 @@ EN = {
               ("Know", "What you really burn, with a margin of error that narrows with every weigh-in.")],
     "diagram_label": "Scattered weigh-ins, pulled into a trend, that give a steady expenditure",
     "calc_title": "Your formula, and its error",
-    "calc_text": "This is what the most used formula, Mifflin-St Jeor, predicts for you. What you really burn is often "
-                 "10 to 20% away from it: that's the gap your weigh-ins close.",
+    "calc_text": "This is what the most used formula, Mifflin-St Jeor, predicts for you. Even this one is more than 10% "
+                 "off for one adult in four to eight (Frankenfield, 2013): that's the gap your weigh-ins close.",
     "calc_private": "The calculation runs in your browser. Nothing is sent.",
     "calc_sex": "Sex", "calc_f": "Female", "calc_m": "Male", "calc_age": "Age", "calc_height": "Height (cm)",
     "calc_weight": "Weight (kg)", "calc_activity": "Activity",
