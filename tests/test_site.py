@@ -36,3 +36,11 @@ def test_legal_notice_names_the_host_and_is_linked_from_every_page():
         assert "GitHub, Inc." in notice and "88 Colin P. Kelly Jr. Street, San Francisco, CA 94107" in notice
         assert "cookie" in notice
         assert f'href="{href}"' in site_build.render(page, DATA)
+
+
+def test_demo_figures_say_the_profile_is_fictional():
+    """La session précédente a échoué sur des données simulées présentées comme réelles : le site le dit."""
+    assert "fictif" in site_build.FR["hero_figure"] and "fictional" in site_build.EN["hero_figure"]
+    assert "fictif" in (ROOT / "site" / "src" / "og.html").read_text(encoding="utf-8")
+    for t in (site_build.FR, site_build.EN):
+        assert "simulé" not in t["proof_b"] and "simulated" not in t["proof_b"]

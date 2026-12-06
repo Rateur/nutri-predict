@@ -85,7 +85,7 @@ Réponses courtes (30 secondes), suivies de la preuve à montrer. Règle d'or : 
 30. **Quelles protections OWASP ?** Contrôle par objet (aucun identifiant d'utilisateur dans les routes), validation stricte
     (champs inconnus refusés), limitation de débit, réponse identique pour e-mail inconnu ou mauvais mot de passe, CSP
     stricte, en-têtes de sécurité, codes-barres validés avant tout appel externe.
-31. **Comment testez-vous ?** 118 tests, 87 % de couverture, seuil bloquant à 80 %, exécutés sur PostgreSQL en CI.
+31. **Comment testez-vous ?** 124 tests, 87 % de couverture, seuil bloquant à 80 %, exécutés sur PostgreSQL en CI.
 32. **Que fait votre CI ?** Lint, tests sur PostgreSQL, couverture, vérification des règles d'alerte, construction et
     démarrage de l'image.
 33. **Et la chaîne MLOps ?** Tests des données, entraînement suivi par MLflow, validation (le modèle doit battre RFM sinon
@@ -138,6 +138,22 @@ Réponses courtes (30 secondes), suivies de la preuve à montrer. Règle d'or : 
 48. **Est-ce un dispositif médical ?** Non : bien-être, sans diagnostic ni traitement. Le coach oriente vers un
     professionnel dans les situations sensibles. C'est un système à risque limité au sens de l'AI Act (transparence).
 49. **Qu'est-ce qui n'est pas fini ?** Valider le modèle sur une population française, essayer le filtre de Kalman sur de
-    vrais suivis de 6 à 8 semaines, et déployer en hébergement HDS. C'est écrit dans l'avis de la PoC.
-50. **Combien ça coûte ?** 0 € d'infrastructure en développement, environ 5 € de crédits LLM pour la démonstration,
-    environ 5 € par mois d'hébergement européen.
+    vrais suivis de 6 à 8 semaines, et déployer en hébergement HDS. C'est écrit dans l'avis de la PoC. Côté produit :
+    masquer la masse grasse et l'IMC quand un antécédent de trouble alimentaire est déclaré, et reconnaître les phrases
+    sur l'image du corps.
+50. **Combien ça coûte ?** 0 € d'infrastructure en développement, environ 5 € de crédits LLM pour la démonstration.
+    Une démo hébergée sans données réelles : environ 5 € par mois de serveur, plus les jetons du modèle. Avec de vraies
+    données, ce qui coûte n'est pas le serveur mais la conformité : chez OVHcloud, par exemple, l'option HDS exige un
+    support Business ou Enterprise. Je ne l'ai pas chiffré précisément, c'est pour ça que je ne l'ai pas fait.
+51. **Le mettriez-vous en ligne ?** Pas en l'état. L'avis de la PoC pose trois conditions avant de recevoir de vraies
+    données : valider le modèle sur une population française, mesurer le filtre sur de vrais suivis, et héberger chez un
+    hébergeur certifié HDS, après une analyse d'impact. Aujourd'hui, le code est libre (MIT) et s'installe en une
+    commande : chacun garde ses données chez lui.
+52. **Pourquoi ce sujet ?** Parce que les applications de nutrition affichent un objectif faux avec beaucoup d'assurance,
+    et que ce sont les personnes les plus fragiles qui en paient le prix. Je voulais un outil qui mesure au lieu de
+    supposer, et qui sache dire non : c'est pour ça que les garde-fous passent avant le modèle de langage.
+53. **Votre outil est-il risqué pour une personne qui a un trouble de l'image du corps ?** Il n'est pas conçu pour ces
+    personnes : il affiche des chiffres corporels, et c'est un risque connu des applications de suivi. Des signes de
+    trouble alimentaire orientent vers un professionnel avant même le modèle de langage, et un antécédent déclaré supprime
+    tout déficit et tout conseil de perte. Ce que je n'ai pas encore traité : masquer la masse grasse et l'IMC pour ces
+    profils, et reconnaître les phrases sur l'image du corps. Je le ferais avant toute ouverture au public.
