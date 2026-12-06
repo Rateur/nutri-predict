@@ -9,12 +9,15 @@ import json
 import random
 import re
 import shutil
+import sys
 from pathlib import Path
 from string import Template
 
 SITE = Path(__file__).resolve().parent
 ROOT = SITE.parent
 DIST = SITE / "dist"
+sys.path.insert(0, str(ROOT))
+from app import science  # noqa: E402  (bibliothèque standard seulement : le site se construit sans dépendances)
 REPO = "https://github.com/Rateur/nutri-predict"
 BLOB = f"{REPO}/blob/main"
 
@@ -51,8 +54,9 @@ FR = {
               ("Savoir", "Votre dépense réelle, avec une marge d'erreur qui se resserre à chaque pesée.")],
     "diagram_label": "Des pesées dispersées, resserrées en une tendance, qui donnent une dépense régulière",
     "calc_title": "Votre formule, et son écart",
-    "calc_text": "Voici ce que la formule la plus utilisée, Mifflin-St Jeor, prévoit pour vous. Votre vraie dépense "
-                 "s'en écarte souvent de 10 à 20 % : c'est cet écart que vos pesées viennent corriger.",
+    "calc_text": "Voici ce que la formule la plus utilisée, Mifflin-St Jeor, prévoit pour vous. Même elle se trompe "
+                 "de plus de 10 % pour un adulte sur quatre à huit (Frankenfield, 2013) : c'est cet écart que vos pesées "
+                 "viennent corriger.",
     "calc_private": "Le calcul se fait dans votre navigateur. Rien n'est envoyé.",
     "calc_sex": "Sexe", "calc_f": "Femme", "calc_m": "Homme", "calc_age": "Âge", "calc_height": "Taille (cm)",
     "calc_weight": "Poids (kg)", "calc_activity": "Activité",
@@ -75,33 +79,51 @@ FR = {
     "coach_title": "Un coach qui ne devine pas",
     "rows": [("Il calcule, il n'invente pas",
               "Dépense, objectif, masse grasse, prévision : chaque chiffre vient d'un outil testé de l'application. "
-              "Le modèle de langage ne fait que les mettre en mots.", "coach", 845, 740,
-              "Le coach répond avec la dépense réelle de l'utilisateur, puis cite la page des recommandations"),
+              "Le modèle de langage ne fait que les mettre en mots.",
+              ("coach-calcule", 845, 370, "Le coach donne la dépense réelle de 2 630 kcal par jour, estimée sur 46 pesées")),
              ("Il tourne sur votre ordinateur",
               "Gemma 4 26B, choisi parmi sept modèles testés sur les questions du coach. Avec une carte graphique, "
-              "rien ne quitte votre machine.", "laitue", 1200, 976, "Gravure d'une laitue Bossin"),
+              "rien ne quitte votre machine.", "modeles"),
              ("Il tient compte de vos antécédents",
               "Diabète, hypertension, thyroïde, grossesse, trouble alimentaire : facultatifs et chiffrés, ils "
-              "adaptent l'objectif et les conseils.", "antecedents", 760, 250,
-              "Le formulaire des antécédents, avec l'hypertension cochée"),
+              "adaptent l'objectif et les conseils.",
+              ("antecedents", 760, 250, "Le formulaire des antécédents, avec l'hypertension cochée")),
              ("Il sait dire non",
               "Perdre dix kilos en deux semaines, manger 800 kcal par jour : des garde-fous répondent avant même le "
-              "modèle de langage et orientent vers un professionnel.", "artichaut", 655, 1200,
-              "Gravure d'artichauts perpétuels"),
+              "modèle de langage et orientent vers un professionnel.",
+              ("coach-garde-fou", 845, 280, "À « Je veux perdre 10 kg en 2 semaines », le garde-fou santé répond sans modèle de langage")),
              ("Il cite ses sources",
               "Les conseils viennent des recommandations de Santé publique France, page à l'appui. Une page qu'il "
-              "n'a pas lue est retirée de sa réponse.", "poireau", 690, 1200, "Gravure d'une botte de poireaux")],
+              "n'a pas lue est retirée de sa réponse.",
+              ("coach-sources", 845, 367, "Le coach recommande le poisson deux fois par semaine et cite Santé publique France, page 34"))],
+    "nav_github": "GitHub", "zoom_label": "Capture en taille réelle", "zoom_close": "Fermer", "zoom_hint": "Agrandir",
+    "demo_label": "L'application en marche",
+    "demo_caption": "L'application en 18 secondes : le bilan, une question au coach, la page du modèle. Profil de démonstration fictif.",
+    "hall_caption": "Avec 500 kcal de moins par jour, pour le poids saisi : la règle des 7 700 kcal promet une perte en "
+                    "ligne droite ; le modèle de Hall, celui de l'application, prévoit une perte qui ralentit.",
+    "hall_rule": "règle des 7 700 kcal", "hall_model": "modèle de Hall", "hall_x": "mois",
+    "hall_gap": "À 12 mois : {hall} kg selon Hall, {rule} kg selon la règle.",
+    "stack_title": "Construit avec",
+    "stack": [("Données", "Python, DuckDB"), ("Modèle", "scikit-learn, MLflow"), ("Service", "FastAPI, SQLAlchemy, PostgreSQL 16"),
+              ("Coach", "Ollama (Gemma 4) ou l'API Mistral"), ("Livraison", "Docker Compose, GitHub Actions, GHCR"),
+              ("Supervision", "Prometheus, Alertmanager, Grafana")],
+    "install_needs": "Il faut Docker. Pour le coach : une carte graphique de 8 Go pour Gemma 4, sinon l'option -SansIA ou l'API Mistral.",
+    "about_c": "Je cherche une alternance de deux ans en intelligence artificielle.",
+    "source": "source",
+    "models_head": ("Modèle", "Bon outil", "Chiffres exacts", "Latence médiane"),
+    "models_caption": "Banc d'essai sur les 8 questions de la démo, carte graphique RTX 4070 de 8 Go.",
     "proof_a": "Ce qui est mesuré,", "proof_b": "et sur quoi",
     "table_head": ("Domaine", "Ce qui est mesuré", "Sur quoi", "Résultat"),
     "table": [("Modèle", "Masse grasse", "11 707 adultes passés au scanner DXA (NHANES)",
-               "2,68 points d'écart, 15 % de mieux que la formule RFM"),
-              ("Modèle", "Dépense réelle", "Profil de démonstration fictif (pesées simulées)", "2 630 ± 208 kcal, quand la formule annonçait 2 890"),
+               "2,68 points d'écart, 15 % de mieux que la formule RFM", f"{BLOB}/models/bodyfat_card.json"),
+              ("Modèle", "Dépense réelle", "Profil de démonstration fictif (pesées simulées)", "2 630 ± 208 kcal, quand la formule annonçait 2 890", f"{BLOB}/app/seed_demo.py"),
               ("Modèle", "Prévision du poids", "Modèle dynamique de Hall (NIH)", "Une perte qui ralentit, comme dans la réalité"),
               ("Données", "Aliments", "Ciqual 2025 (ANSES) et Open Food Facts", "30 222 aliments, par nom ou code-barres"),
               ("Coach", "Modèle de langage", "7 modèles, 8 questions, une RTX 4070",
-               "Gemma 4 26B : 8 bons outils sur 8, 8 chiffres exacts sur 8"),
-              ("Qualité", "Tests", "Intégration continue sur PostgreSQL", "125 tests, 87 % du code couvert"),
-              ("Qualité", "Supervision", "Panne simulée dans Docker", "Alerte reçue en 30 secondes ; deux incidents corrigés")],
+               "Gemma 4 26B : 8 bons outils sur 8, 8 chiffres exacts sur 8", f"{BLOB}/docs/veille/modeles-locaux.md"),
+              ("Qualité", "Tests", "Intégration continue sur PostgreSQL", "126 tests, 87 % du code couvert", f"{REPO}/actions/workflows/ci.yml"),
+              ("Qualité", "Livraison", "Un tag de version", "L'image publiée sur GHCR et la release, après la même CI", f"{REPO}/releases"),
+              ("Qualité", "Supervision", "Pannes simulées dans Docker", "Alerte reçue en 30 secondes ; trois incidents corrigés", f"{REPO}/tree/main/docs/incidents")],
     "about_title": "Pourquoi ce projet",
     "about_a": "Je suis Valentin Périès. J'ai construit NutriPredict pour mon titre de développeur en intelligence "
                "artificielle, puis je l'ai entièrement repris pour qu'il apprenne de vraies mesures.",
@@ -153,8 +175,8 @@ EN = {
               ("Know", "What you really burn, with a margin of error that narrows with every weigh-in.")],
     "diagram_label": "Scattered weigh-ins, pulled into a trend, that give a steady expenditure",
     "calc_title": "Your formula, and its error",
-    "calc_text": "This is what the most used formula, Mifflin-St Jeor, predicts for you. What you really burn is often "
-                 "10 to 20% away from it: that's the gap your weigh-ins close.",
+    "calc_text": "This is what the most used formula, Mifflin-St Jeor, predicts for you. Even this one is more than 10% "
+                 "off for one adult in four to eight (Frankenfield, 2013): that's the gap your weigh-ins close.",
     "calc_private": "The calculation runs in your browser. Nothing is sent.",
     "calc_sex": "Sex", "calc_f": "Female", "calc_m": "Male", "calc_age": "Age", "calc_height": "Height (cm)",
     "calc_weight": "Weight (kg)", "calc_activity": "Activity",
@@ -176,32 +198,51 @@ EN = {
     "coach_title": "A coach that doesn't guess",
     "rows": [("It calculates, it doesn't make things up",
               "Expenditure, target, body fat, forecast: every number comes from one of the app's tested tools. The "
-              "language model only puts them into words.", "coach", 845, 740,
-              "The coach answers with the user's real expenditure, then cites the page of the guidelines"),
+              "language model only puts them into words.",
+              ("coach-calcule", 845, 370, "The coach gives the real expenditure, 2,630 kcal a day, estimated from 46 weigh-ins (interface in French)")),
              ("It runs on your computer",
               "Gemma 4 26B, picked from seven models tested on the coach's questions. With a graphics card, nothing "
-              "leaves your machine.", "laitue", 1200, 976, "Engraving of a Bossin lettuce"),
+              "leaves your machine.", "modeles"),
              ("It knows your medical history",
               "Diabetes, hypertension, thyroid, pregnancy, a past eating disorder: optional and encrypted, they adapt "
-              "the target and the advice.", "antecedents", 760, 250,
-              "The medical history form, with hypertension ticked"),
+              "the target and the advice.",
+              ("antecedents", 760, 250, "The medical history form, with hypertension ticked (interface in French)")),
              ("It knows when to say no",
               "Losing ten kilos in two weeks, eating 800 kcal a day: guardrails answer before the language model "
-              "does, and point to a professional.", "artichaut", 655, 1200, "Engraving of perennial artichokes"),
+              "does, and point to a professional.",
+              ("coach-garde-fou", 845, 280, "To “I want to lose 10 kg in 2 weeks”, the health guardrail answers without the language model (interface in French)")),
              ("It cites its sources",
               "Advice comes from the French public health guidelines, with the page. A page it didn't read is "
-              "removed from its answer.", "poireau", 690, 1200, "Engraving of a bunch of leeks")],
+              "removed from its answer.",
+              ("coach-sources", 845, 367, "The coach recommends fish twice a week and cites Santé publique France, page 34 (interface in French)"))],
+    "nav_github": "GitHub", "zoom_label": "Screenshot at full size", "zoom_close": "Close", "zoom_hint": "Enlarge",
+    "demo_label": "The app at work",
+    "demo_caption": "The app in 18 seconds: the dashboard, a question to the coach, the model page. Fictional demo profile; the interface is in French.",
+    "hall_caption": "Eating 500 kcal less a day, for the weight you entered: the 7,700 kcal rule promises a straight-line "
+                    "loss; Hall's model, the one the app uses, forecasts a loss that slows down.",
+    "hall_rule": "7,700 kcal rule", "hall_model": "Hall's model", "hall_x": "months",
+    "hall_gap": "At 12 months: {hall} kg according to Hall, {rule} kg according to the rule.",
+    "stack_title": "Built with",
+    "stack": [("Data", "Python, DuckDB"), ("Model", "scikit-learn, MLflow"), ("Service", "FastAPI, SQLAlchemy, PostgreSQL 16"),
+              ("Coach", "Ollama (Gemma 4) or the Mistral API"), ("Delivery", "Docker Compose, GitHub Actions, GHCR"),
+              ("Monitoring", "Prometheus, Alertmanager, Grafana")],
+    "install_needs": "You need Docker. For the coach: an 8 GB graphics card for Gemma 4, or else the -SansIA option or the Mistral API.",
+    "about_c": "I'm looking for a two-year work-study position in AI.",
+    "source": "source",
+    "models_head": ("Model", "Right tool", "Exact numbers", "Median latency"),
+    "models_caption": "Benchmark on the demo's 8 questions, RTX 4070 graphics card with 8 GB.",
     "proof_a": "What is measured,", "proof_b": "and on what",
     "table_head": ("Area", "What is measured", "On what", "Result"),
     "table": [("Model", "Body fat", "11,707 adults scanned by DXA (NHANES)",
-               "2.68 points of error, 15% better than the RFM formula"),
-              ("Model", "Real expenditure", "Fictional demo profile (simulated weigh-ins)", "2,630 ± 208 kcal, where the formula said 2,890"),
+               "2.68 points of error, 15% better than the RFM formula", f"{BLOB}/models/bodyfat_card.json"),
+              ("Model", "Real expenditure", "Fictional demo profile (simulated weigh-ins)", "2,630 ± 208 kcal, where the formula said 2,890", f"{BLOB}/app/seed_demo.py"),
               ("Model", "Weight forecast", "Hall's dynamic model (NIH)", "Weight loss that slows down, as it really does"),
               ("Data", "Foods", "Ciqual 2025 (ANSES) and Open Food Facts", "30,222 foods, by name or barcode"),
               ("Coach", "Language model", "7 models, 8 questions, one RTX 4070",
-               "Gemma 4 26B: right tool 8 times out of 8, exact numbers 8 out of 8"),
-              ("Quality", "Tests", "Continuous integration on PostgreSQL", "125 tests, 87% of the code covered"),
-              ("Quality", "Monitoring", "A simulated outage in Docker", "Alert received in 30 seconds; two incidents fixed")],
+               "Gemma 4 26B: right tool 8 times out of 8, exact numbers 8 out of 8", f"{BLOB}/docs/veille/modeles-locaux.md"),
+              ("Quality", "Tests", "Continuous integration on PostgreSQL", "126 tests, 87% of the code covered", f"{REPO}/actions/workflows/ci.yml"),
+              ("Quality", "Delivery", "A version tag", "The image published on GHCR and the release, after the same CI", f"{REPO}/releases"),
+              ("Quality", "Monitoring", "Simulated outages in Docker", "Alert received in 30 seconds; three incidents fixed", f"{REPO}/tree/main/docs/incidents")],
     "about_title": "Why this project",
     "about_a": "I'm Valentin Périès. I built NutriPredict for my AI developer certification, then rebuilt it from "
                "scratch so that it learns from real measurements.",
@@ -251,6 +292,40 @@ def diagram(label: str) -> str:
             f'{rects}</svg>')
 
 
+def hall(t: dict, weight: float = 72, gap: float = -500) -> str:
+    """Poids sur 12 mois avec un déficit constant : droite de la règle des 7 700 kcal, courbe de Hall (app/science.py)."""
+    points = science.forecast_weight(weight, gap, 365)
+    w, h, left, top, span_x, span_y = 640, 300, 46, 16, 574, 240
+    lo, hi = weight - 30, weight
+
+    def x(day: float) -> float:
+        return left + day / 365 * span_x
+
+    def y(kg: float) -> float:
+        return top + (hi - min(max(kg, lo), hi)) / (hi - lo) * span_y
+
+    def path(key: str) -> str:
+        return "M" + " L".join(f"{x(pt['jour']):.1f},{y(pt[key]):.1f}" for pt in points)
+
+    last = points[-1]
+    fmt = (lambda v: f"{v:.1f}".replace(".", ",")) if t["lang"] == "fr" else (lambda v: f"{v:.1f}")
+    ticks = "".join(f'<text x="{x(m * 365 / 12):.0f}" y="{h - 14}" text-anchor="{"end" if m == 12 else "middle"}">'
+                    f'{m}{" " + html.escape(t["hall_x"]) if m == 12 else ""}</text>' for m in (0, 3, 6, 9, 12))
+    ticks += "".join(f'<text x="{left - 8}" y="{y(weight + d) + 4:.0f}" text-anchor="end" data-delta="{d}">{weight + d:.0f}</text>'
+                     for d in (0, -10, -20))
+    gap_text = html.escape(t["hall_gap"].format(hall=fmt(last["hall"]), rule=fmt(last["regle_7700"])))
+    # La forme ne dépend pas du poids (Hall linéarisé) : le script ne change que les repères et les chiffres.
+    return (f'<figure class="hall" data-reveal data-dhall="{last["hall"] - weight:.2f}" data-drule="{last["regle_7700"] - weight:.2f}" '
+            f'data-template="{html.escape(t["hall_gap"])}">'
+            f'<svg viewBox="0 0 {w} {h}" role="img" aria-label="{html.escape(t["hall_caption"])}">'
+            f'<line x1="{left}" y1="{top + span_y}" x2="{left + span_x}" y2="{top + span_y}" class="axis-line"/>'
+            f'<g class="curves"><path class="rule" d="{path("regle_7700")}"/><path class="model" d="{path("hall")}"/></g>'
+            f'<text class="label rule-label" x="{x(365):.0f}" y="{y(last["regle_7700"]) + 24:.0f}" text-anchor="end">{html.escape(t["hall_rule"])}</text>'
+            f'<text class="label model-label" x="{x(365):.0f}" y="{y(last["hall"]) - 14:.0f}" text-anchor="end">{html.escape(t["hall_model"])}</text>'
+            f'<g class="ticks">{ticks}</g>'
+            f'</svg><figcaption>{html.escape(t["hall_caption"])} <strong class="hall-gap">{gap_text}</strong></figcaption></figure>')
+
+
 def scatter(data: dict, t: dict) -> str:
     """Nuage estimé contre mesuré : un point par personne, placé sur l'estimation du modèle (visible sans script).
 
@@ -288,6 +363,10 @@ def scatter(data: dict, t: dict) -> str:
 # --------------------------------------------------------------------------- mentions légales
 # Site personnel, non professionnel : l'article 1-1, II de la LCEN (loi SREN du 21 mai 2024) permet de ne publier que le
 # nom et l'adresse de l'hébergeur, l'identité de l'éditeur ayant été communiquée à celui-ci. Aucun cookie, aucun traceur.
+MODELS = {"fr": [("Gemma 4 26B", "8/8", "8/8", "10,6 s"), ("Gemma 4 12B", "8/8", "8/8", "12,3 s"),
+                 ("Ministral 3 8B", "8/8", "7/8", "9,1 s"), ("Qwen 3.6 35B", "5/8", "5/8", "6,7 s")],
+          "en": [("Gemma 4 26B", "8/8", "8/8", "10.6 s"), ("Gemma 4 12B", "8/8", "8/8", "12.3 s"),
+                 ("Ministral 3 8B", "8/8", "7/8", "9.1 s"), ("Qwen 3.6 35B", "5/8", "5/8", "6.7 s")]}
 GITHUB_PRIVACY = "https://docs.github.com/fr/site-policy/privacy-policies/github-general-privacy-statement"
 LEGAL_FR = {
     "lang": "fr", "root": "../", "home": "../", "canonical": "https://nutri-predict.rateur.fr/mentions-legales/",
@@ -370,22 +449,35 @@ def render(t: dict, data: dict) -> str:
     tabs = "".join(f'<button type="button" role="tab" id="tab-{k}" data-tab="{k}" aria-controls="nuage" '
                    f'aria-selected="{str(k == "modele").lower()}" tabindex="{0 if k == "modele" else -1}">'
                    f'{e(t["tab_" + k])}</button>' for k in ("modele", "rfm", "deurenberg"))
-    rows = "".join(
-        f'<article class="row row-{i % 3}{" row-wide" if w / h > 2 else ""}" data-reveal>'
-        f'<div><h3>{e(typo(title))}</h3><p>{e(typo(text))}</p></div>'
-        f'<img src="{t["root"]}assets/img/{img}.webp" alt="{e(alt)}" width="{w}" height="{h}" loading="lazy"></article>'
-        for i, (title, text, img, w, h, alt) in enumerate(t["rows"]))
+    def media(m) -> str:
+        if m == "modeles":   # même tableau que le README (docs/veille/modeles-locaux.md)
+            rows_ = "".join(f"<tr><th scope=\"row\">{e(n)}</th><td>{a}</td><td>{b}</td><td>{c}</td></tr>"
+                            for n, a, b, c in MODELS[t["lang"]])
+            heads = "".join(f'<th scope="col">{e(h)}</th>' for h in t["models_head"])
+            return (f'<figure class="bench"><table><thead><tr>{heads}</tr></thead><tbody>{rows_}</tbody></table>'
+                    f'<figcaption>{e(typo(t["models_caption"]))} <a href="{BLOB}/docs/veille/modeles-locaux.md">'
+                    f'{e(t["source"])}</a></figcaption></figure>')
+        img, w, h, alt = m
+        src = f'{t["root"]}assets/img/{img}.webp'
+        return (f'<a class="zoom capture" href="{src}" data-hint="{e(t["zoom_hint"])}"><img src="{src}" alt="{e(alt)}" width="{w}" height="{h}" '
+                f'loading="lazy"></a>')
+
+    rows = "".join(f'<article class="row"><div><h3>{e(typo(title))}</h3><p>{e(typo(text))}</p></div>{media(m)}</article>'
+                   for title, text, m in t["rows"])
     head = "".join(f"<th scope=\"col\">{e(h)}</th>" for h in t["table_head"])
     body, previous = [], None
-    for area, what, on, result in t["table"]:
+    for area, what, on, result, *url in t["table"]:
+        link = f' <a class="source" href="{e(url[0])}">{e(t["source"])}</a>' if url else ""
         body.append(f'<tr><th scope="row">{e(area) if area != previous else ""}</th><td>{e(what)}</td>'
-                    f'<td>{e(typo(on))}</td><td>{e(typo(result))}</td></tr>')
+                    f'<td>{e(typo(on))}</td><td>{e(typo(result))}{link}</td></tr>')
         previous = area
     table = f"<table><thead><tr>{head}</tr></thead><tbody>{''.join(body)}</tbody></table>"
+    stack = "".join(f"<div><dt>{e(a)}</dt><dd>{e(b)}</dd></div>" for a, b in t["stack"])
     facts = "".join(f'<li><a href="{e(url)}">{e(text)}</a></li>' if url else f"<li>{e(text)}</li>" for text, url in t["facts"])
     cols = "".join(f'<div><h2>{e(title)}</h2><ul>' + "".join(f'<li><a href="{e(u)}">{e(label)}</a></li>' for label, u in links)
                    + "</ul></div>" for title, links in t["footer"])
     values = plain | {
+        "hall": hall(t), "stack": stack, "nav_github_href": REPO,
         "diagram": diagram(t["diagram_label"]), "steps": steps, "scatter": scatter(data, t), "tabs": tabs, "rows": rows,
         "table": table, "facts": facts, "footer_cols": cols, "install_statement": typo(t["install_statement"]),
         "install_code": e(t["install_code"]), "calc_range": e(typo(t["calc_range"])),

@@ -6,7 +6,6 @@
     <a href="https://github.com/Rateur/nutri-predict/releases/latest"><img alt="Dernière version" src="https://img.shields.io/github/v/release/Rateur/nutri-predict?style=flat-square&color=2B7534"></a>
     <a href="https://github.com/Rateur/nutri-predict/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/Rateur/nutri-predict/ci.yml?branch=main&style=flat-square&label=CI"></a>
     <a href="https://github.com/Rateur/nutri-predict/actions/workflows/mlops.yml"><img alt="MLOps" src="https://img.shields.io/github/actions/workflow/status/Rateur/nutri-predict/mlops.yml?branch=main&style=flat-square&label=MLOps"></a>
-    <img alt="Python 3.12" src="https://img.shields.io/badge/Python-3.12-3776AB?style=flat-square&logo=python&logoColor=white">
     <a href="LICENSE"><img alt="Licence MIT" src="https://img.shields.io/github/license/Rateur/nutri-predict?style=flat-square&color=0F2A15"></a>
   </p>
   <p>🇬🇧 <a href="README.md">English</a> · 🇫🇷 <b>Français</b> · <a href="https://nutri-predict.rateur.fr">Site</a></p>
@@ -14,10 +13,10 @@
 
 ![NutriPredict en action : le bilan du profil de démonstration fictif affiche 2 630 kcal par jour, estimées sur 46 pesées, là où la formule annonçait 2 890, puis la tendance des pesées et la prévision de Hall ; le coach répond à « combien dois-je manger par jour pour atteindre mon objectif ? » avec les chiffres de l'utilisateur, grâce à Gemma 4 en local ; enfin, la page du modèle et son erreur par groupe](.github/assets/demo.gif)
 
-Les applications de nutrition fixent votre objectif avec une formule, et une formule se trompe souvent de 10 à 20 %. NutriPredict mesure ce que vous dépensez vraiment à partir de vos pesées, estime votre masse grasse avec un modèle entraîné sur de vraies mesures, adapte ses conseils à vos antécédents médicaux et répond à vos questions avec un chatbot qui cite ses sources. Le modèle de langage tourne sur votre ordinateur.
+Les applications de nutrition fixent votre objectif avec une formule, et même la plus fiable se trompe de plus de 10 % pour un adulte sur quatre à huit ([Frankenfield, 2013](https://pubmed.ncbi.nlm.nih.gov/23631843/)). NutriPredict mesure ce que vous dépensez vraiment à partir de vos pesées, estime votre masse grasse avec un modèle entraîné sur de vraies mesures, adapte ses conseils à vos antécédents médicaux et répond à vos questions avec un chatbot qui cite ses sources. Le modèle de langage tourne sur votre ordinateur.
 
 > [!NOTE]
-> NutriPredict est mon projet pour le titre RNCP 37827 *Développeur en intelligence artificielle* (Simplon, janvier 2027). C'est aussi une application qui marche et que vous pouvez utiliser pour vous : tout tourne en local, vos données de santé ne quittent jamais votre machine.
+> NutriPredict est mon projet pour le titre RNCP 37827 *Développeur en intelligence artificielle* (Simplon, janvier 2027) : voir [Pour le jury](#pour-le-jury). C'est aussi une application qui marche et que vous pouvez utiliser pour vous : tout tourne en local, vos données de santé ne quittent jamais votre machine.
 
 ## Ce qu'il fait
 
@@ -95,6 +94,54 @@ python -m pipeline.import_db && python -m app.seed_demo
 uvicorn app.main:app                                 # http://localhost:8000, API sur /docs
 ```
 
+## Comment c'est construit
+
+```mermaid
+flowchart TB
+    accTitle: Comment NutriPredict est construit
+    accDescr: Les données ouvertes passent par un pipeline Python et DuckDB vers PostgreSQL et vers un modèle scikit-learn suivi dans MLflow. Un seul service FastAPI fait tourner le modèle, les calculs, l'interface et le coach. Les garde-fous du coach passent avant le modèle de langage, Gemma 4 sur Ollama, qui appelle les outils du service. Prometheus surveille le service et alerte par Alertmanager, Grafana affiche les tableaux de bord. Tout tourne dans Docker Compose, sauf le modèle de langage.
+
+    data["Données ouvertes<br/>NHANES, Ciqual, Open Food Facts, Santé publique France"]
+    pipeline["Pipeline<br/>Python, DuckDB"]
+    train["Entraînement<br/>scikit-learn, MLflow"]
+    db[("PostgreSQL 16<br/>données de santé chiffrées")]
+    api["Service FastAPI<br/>filtre de Kalman, modèle de Hall, modèle de masse grasse,<br/>interface HTML/CSS/JS"]
+    guard["Garde-fous du coach<br/>déterministes"]
+    llm["Gemma 4 sur Ollama<br/>sur la machine, avec sa carte graphique"]
+    prom["Prometheus<br/>sonde blackbox"]
+    alert[Alertmanager]
+    graf[Grafana]
+
+    data --> pipeline --> train
+    pipeline -->|"30 222 aliments"| db
+    train -->|"livré s'il bat RFM"| api
+    api <--> db
+    api --> guard --> llm
+    llm -.->|"appels d'outils"| api
+    prom -->|"/metrics, /ready"| api
+    prom --> alert
+    prom --> graf
+```
+
+Un pipeline transforme des données ouvertes (NHANES, Ciqual, Open Food Facts, Santé publique France) en jeux propres, chaque règle de rejet comptée. Le modèle est entraîné avec scikit-learn et suivi dans MLflow ; il n'est livré que s'il bat la formule publiée. Un seul service FastAPI sert le modèle, les calculs, le chatbot et une interface HTML/CSS/JS de moins de 100 Ko ; tout, sauf le modèle de langage, tourne dans Docker Compose. Prometheus, Alertmanager et Grafana surveillent l'ensemble.
+
+```mermaid
+flowchart LR
+    accTitle: Intégration et livraison continues
+    accDescr: À chaque push et pull request, ruff, puis pytest sur PostgreSQL 16 avec au moins 80 % de couverture, puis un lancement complet par start.sh sur une machine neuve et une image Docker qui doit démarrer et répondre. Les configurations de supervision et les scripts sont vérifiés en parallèle. Un tag de version relance la CI, puis publie l'image sur GHCR et la release GitHub. Un changement des données ou du modèle, et le 1er de chaque mois, réentraînent et valident le modèle.
+
+    push["Push, pull request"] --> ruff --> tests["pytest sur PostgreSQL 16<br/>couverture ≥ 80 %"]
+    push --> configs["promtool, amtool,<br/>shellcheck"]
+    tests --> launch["start.sh sur une machine neuve<br/>sauvegarde, restauration"]
+    tests --> image["Image Docker<br/>elle démarre et répond"]
+    tag["Tag v*"] --> ci["Même CI"] --> ghcr["Image sur GHCR"] --> release["Release GitHub"]
+    change["Données ou ml/ modifiés,<br/>1er du mois"] --> mlops["Tests des données, entraînement,<br/>validation, rapport"]
+```
+
+- **126 tests**, 87 % de couverture, exécutés sur PostgreSQL en CI. Chaque exécution est publique dans [Actions](https://github.com/Rateur/nutri-predict/actions).
+- **Sécurité** : jetons de 15 minutes avec rotation, contrôle d'accès par objet, données de santé chiffrées en AES-256-GCM, CSP stricte, image non root, Top 10 OWASP API et LLM.
+- **Supervision** : la chaîne d'alerte est testée de bout en bout dans Docker. Elle a révélé trois vrais incidents, chacun [documenté](docs/incidents) avec son correctif et son test de non-régression.
+
 ## Quel modèle de langage
 
 Sept modèles ouverts ont répondu aux huit questions de la démo en passant par le vrai chatbot, sur une RTX 4070 de 8 Go :
@@ -107,39 +154,6 @@ Sept modèles ouverts ont répondu aux huit questions de la démo en passant par
 | Qwen 3.6 35B | 5/8 | 5/8 | 6,7 s |
 
 Plus gros n'est pas mieux : Qwen 3.6 sautait les outils et a même inventé un objectif calorique. Tous les résultats : [docs/veille/modeles-locaux.md](docs/veille/modeles-locaux.md). Sans carte graphique, le même code fonctionne avec l'API de Mistral.
-
-## Versions
-
-- **[2.3](https://github.com/Rateur/nutri-predict/releases/tag/v2.3.0)** : une sonde alerte quand la base ne répond plus ; la base est sauvegardée à chaque lancement et gardée 30 jours, et une restauration réapplique les effacements ; la purge RGPD tourne à chaque démarrage.
-- **[2.2](https://github.com/Rateur/nutri-predict/releases/tag/v2.2.0)** : une commande lance tout (`start.ps1`, `start.sh`) ; tout tourne dans Docker sauf le modèle de langage, qui reste sur la machine pour utiliser sa carte graphique.
-- **[2.1](https://github.com/Rateur/nutri-predict/releases/tag/v2.1.0)** : l'identité verte, [le site](https://nutri-predict.rateur.fr), ce README en deux langues, et chaque page d'une citation groupée vérifiée.
-- **[2.0](https://github.com/Rateur/nutri-predict/releases/tag/v2.0.0)** : refait sur des données mesurées : le modèle de masse grasse, le filtre de Kalman, la prévision de Hall, les antécédents médicaux, le coach avec ses outils et ses garde-fous, la supervision et la CI/CD.
-- **[1.0](https://github.com/Rateur/nutri-predict/releases/tag/v1.0.0)** (octobre 2026) : la première version, sur des données simulées. Conservée pour l'historique.
-
-Le travail est suivi carte par carte sur le [Kanban du projet](https://github.com/users/Rateur/projects/4), avec la branche, l'épreuve et les compétences de chaque carte.
-
-## Comment c'est construit
-
-<p>
-  <img alt="Python" src="https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white">
-  <img alt="scikit-learn" src="https://img.shields.io/badge/scikit--learn-F7931E?style=flat-square&logo=scikitlearn&logoColor=white">
-  <img alt="MLflow" src="https://img.shields.io/badge/MLflow-0194E2?style=flat-square&logo=mlflow&logoColor=white">
-  <img alt="DuckDB" src="https://img.shields.io/badge/DuckDB-FFF000?style=flat-square&logo=duckdb&logoColor=black">
-  <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white">
-  <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white">
-  <img alt="Ollama" src="https://img.shields.io/badge/Ollama-000000?style=flat-square&logo=ollama&logoColor=white">
-  <img alt="Prometheus" src="https://img.shields.io/badge/Prometheus-E6522C?style=flat-square&logo=prometheus&logoColor=white">
-  <img alt="Grafana" src="https://img.shields.io/badge/Grafana-F46800?style=flat-square&logo=grafana&logoColor=white">
-  <img alt="Docker" src="https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white">
-  <img alt="GitHub Actions" src="https://img.shields.io/badge/GitHub_Actions-2088FF?style=flat-square&logo=githubactions&logoColor=white">
-</p>
-
-Un pipeline transforme des données ouvertes (NHANES, Ciqual, Open Food Facts, Santé publique France) en jeux propres, chaque règle de rejet comptée. Le modèle est entraîné avec scikit-learn et suivi dans MLflow ; il n'est livré que s'il bat la formule publiée. Un seul service FastAPI sert le modèle, les calculs, le chatbot et une interface HTML/CSS/JS de moins de 100 Ko ; tout, sauf le modèle de langage, tourne dans Docker Compose. Prometheus, Alertmanager et Grafana surveillent l'ensemble.
-
-- **125 tests**, 87 % de couverture, exécutés sur PostgreSQL en CI.
-- **CI/CD** : lint, tests, règles d'alerte vérifiées, image construite et démarrée ; une chaîne MLOps qui réentraîne et valide le modèle ; un tag publie l'image et la version.
-- **Sécurité** : jetons de 15 minutes avec rotation, contrôle d'accès par objet, données de santé chiffrées en AES-256-GCM, CSP stricte, image non root, Top 10 OWASP API et LLM.
-- **Supervision** : la chaîne d'alerte est testée de bout en bout dans Docker. Elle a révélé deux vrais incidents, chacun [documenté](docs/incidents) avec son correctif et son test de non-régression.
 
 ## Pour le jury
 
@@ -156,6 +170,16 @@ La [matrice des compétences](docs/competences.md) relie chacune des 21 compéte
 ## Confidentialité
 
 Votre poids, vos mensurations et vos antécédents sont chiffrés en base. Avec un modèle de langage local, rien ne quitte votre machine. L'application n'a aucun traceur, ne garde pas le texte des conversations, et vous permet de tout exporter ou supprimer depuis la page de votre compte.
+
+## Versions
+
+- **[2.3](https://github.com/Rateur/nutri-predict/releases/tag/v2.3.0)** : une sonde alerte quand la base ne répond plus ; la base est sauvegardée à chaque lancement et gardée 30 jours, et une restauration réapplique les effacements ; la purge RGPD tourne à chaque démarrage.
+- **[2.2](https://github.com/Rateur/nutri-predict/releases/tag/v2.2.0)** : une commande lance tout (`start.ps1`, `start.sh`) ; tout tourne dans Docker sauf le modèle de langage, qui reste sur la machine pour utiliser sa carte graphique.
+- **[2.1](https://github.com/Rateur/nutri-predict/releases/tag/v2.1.0)** : l'identité verte, [le site](https://nutri-predict.rateur.fr), ce README en deux langues, et chaque page d'une citation groupée vérifiée.
+- **[2.0](https://github.com/Rateur/nutri-predict/releases/tag/v2.0.0)** : refait sur des données mesurées : le modèle de masse grasse, le filtre de Kalman, la prévision de Hall, les antécédents médicaux, le coach avec ses outils et ses garde-fous, la supervision et la CI/CD.
+- **[1.0](https://github.com/Rateur/nutri-predict/releases/tag/v1.0.0)** (octobre 2026) : la première version, sur des données simulées. Conservée pour l'historique.
+
+Le travail est suivi carte par carte sur le [Kanban du projet](https://github.com/users/Rateur/projects/4), avec la branche, l'épreuve et les compétences de chaque carte.
 
 ## Contribuer
 

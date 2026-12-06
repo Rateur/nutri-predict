@@ -31,6 +31,7 @@
       <a href="#modele">$nav_model</a>
       <a href="#coach">$nav_coach</a>
       <a href="#installer">$nav_install</a>
+      <a href="$nav_github_href">$nav_github</a>
       <a class="lang" href="$other_href" hreflang="$other_lang" lang="$other_lang">$other_name</a>
     </nav>
     <div class="hero-talk">
@@ -45,22 +46,32 @@
   </header>
 
   <main id="main">
+    <section class="demo" aria-label="$demo_label">
+      <figure>
+        <video controls muted playsinline preload="none" poster="${root}assets/video/demo-poster.webp" width="960" height="600">
+          <source src="${root}assets/video/demo.webm" type="video/webm">
+          <source src="${root}assets/video/demo.mp4" type="video/mp4">
+        </video>
+        <figcaption>$demo_caption</figcaption>
+      </figure>
+    </section>
+
     <section class="method" id="methode" aria-labelledby="methode-title">
-      <div class="method-head" data-reveal>
+      <div class="method-head">
         <h2 id="methode-title">$method_title</h2>
         <p>$method_text</p>
       </div>
       $diagram
-      <div class="method-steps" data-reveal>$steps</div>
+      <div class="method-steps">$steps</div>
     </section>
 
     <section class="calc" aria-labelledby="calc-title">
-      <div class="calc-text" data-reveal>
+      <div class="calc-text">
         <h2 id="calc-title">$calc_title</h2>
         <p>$calc_text</p>
         <p class="note">$calc_private</p>
       </div>
-      <form class="calc-form" id="calc" data-ui data-reveal>
+      <form class="calc-form" id="calc" data-ui>
         <fieldset class="sex">
           <legend>$calc_sex</legend>
           <label><input type="radio" name="sex" value="F" checked> $calc_f</label>
@@ -82,6 +93,7 @@
           <span class="calc-line">$calc_noscript</span>
         </output>
       </form>
+      $hall
     </section>
 
     <section class="model" id="modele" aria-labelledby="modele-title">
@@ -89,7 +101,7 @@
         $scatter
         <figcaption>$scatter_caption</figcaption>
       </figure>
-      <div class="model-text" data-reveal>
+      <div class="model-text">
         <div class="tabs" role="tablist" aria-label="$tabs_label">$tabs</div>
         <div>
           <h2 id="modele-title">$model_title</h2>
@@ -104,38 +116,35 @@
     </section>
 
     <section class="coach" id="coach" aria-labelledby="coach-title">
-      <h2 id="coach-title" data-reveal>$coach_title</h2>
+      <h2 id="coach-title">$coach_title</h2>
       $rows
     </section>
 
     <section class="proof" aria-labelledby="proof-title">
-      <h2 id="proof-title" data-reveal><span>$proof_a</span> <span class="indent">$proof_b</span></h2>
-      <div class="table-wrap" data-reveal>$table</div>
+      <h2 id="proof-title"><span>$proof_a</span> <span class="indent">$proof_b</span></h2>
+      <div class="table-wrap">$table</div>
+      <div class="stack"><h3>$stack_title</h3><dl>$stack</dl></div>
     </section>
 
     <section class="about" aria-labelledby="about-title">
-      <ul class="about-facts" data-reveal>$facts</ul>
-      <div class="about-text" data-reveal>
+      <ul class="about-facts">$facts</ul>
+      <div class="about-text">
         <h2 id="about-title">$about_title</h2>
         <p class="statement"><img class="portrait" src="${root}assets/img/portrait.webp" alt="$portrait_alt" width="320" height="320">$about_a</p>
         <p class="soft">$about_b</p>
+        <p class="soft">$about_c</p>
       </div>
     </section>
 
     <section class="install" aria-labelledby="install-title">
-      <div class="strip" aria-hidden="true">
-        <img src="${root}assets/img/haricot.webp" alt="" width="1200" height="1112" loading="lazy">
-        <img src="${root}assets/img/navets.webp" alt="" width="1200" height="860" loading="lazy">
-        <img src="${root}assets/img/carottes.webp" alt="" width="1200" height="771" loading="lazy">
-      </div>
       <div class="band" id="installer">
-        <div class="band-text" data-reveal>
+        <div class="band-text">
           <h2 id="install-title">$install_title</h2>
           <p class="band-statement">$install_statement</p>
           <p>$install_text</p>
           <pre><code>$install_code</code></pre>
+          <p class="needs">$install_needs</p>
         </div>
-        <img class="band-portrait" src="${root}assets/img/portrait.webp" alt="" width="150" height="150" loading="lazy">
       </div>
     </section>
   </main>
@@ -145,5 +154,9 @@
     <div class="footer-mark"><img src="${root}assets/img/logo-horizontal-dark.svg" alt="NutriPredict" width="411" height="60" loading="lazy"></div>
     <p class="legal">$legal <a href="$legal_href">$legal_link</a></p>
   </footer>
+  <dialog class="lightbox" aria-label="$zoom_label">
+    <button type="button" class="lightbox-close" autofocus>$zoom_close</button>
+    <img alt="">
+  </dialog>
 </body>
 </html>
