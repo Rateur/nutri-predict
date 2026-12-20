@@ -86,15 +86,23 @@ function storeTokens(tokens) {
   sessionStorage.setItem("np_refresh", tokens.refresh_token);
 }
 
-async function refreshTokens() {
-  try {
-    storeTokens(await api("/api/v1/auth/refresh", { method: "POST", body: { refresh_token: state.refresh }, retry: false }));
-    return true;
-  } catch {
-    sessionStorage.removeItem("np_refresh");
-    state.access = state.refresh = null;
-    return false;
-  }
+// Un seul renouvellement à la fois : deux appels lancés ensemble (le Journal en fait deux) qui reçoivent 401 attendent
+// le même. Sinon le second présente un jeton déjà échangé, le serveur y voit un vol et révoque toutes les sessions.
+let refreshing = null;
+function refreshTokens() {
+  refreshing ??= (async () => {
+    try {
+      storeTokens(await api("/api/v1/auth/refresh", { method: "POST", body: { refresh_token: state.refresh }, retry: false }));
+      return true;
+    } catch {
+      sessionStorage.removeItem("np_refresh");
+      state.access = state.refresh = null;
+      return false;
+    } finally {
+      refreshing = null;
+    }
+  })();
+  return refreshing;
 }
 
 // ------------------------------------------------------------------ Graphiques SVG
