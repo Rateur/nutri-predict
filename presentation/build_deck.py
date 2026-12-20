@@ -485,7 +485,7 @@ slide("E3", "C12", "Deux modèles personnels : Kalman et Hall", 90, cols(
     "<h2>Prévision — modèle de Hall</h2>" + ul(
         "ΔP(t) = (ΔE / ε)(1 − e<sup>−εt/ρ</sup>)", "ρ ≈ 8 840 kcal/kg, ε ≈ 24 kcal/kg/j",
         "La perte ralentit : le corps s'adapte", "Règle des 7 700 kcal : perte linéaire, surestimée") +
-    note("Testé sur des trajectoires simulées uniquement pour vérifier qu'il retrouve une valeur connue.")),
+    note("Testé sur des trajectoires simulées pour vérifier qu'il retrouve une valeur connue ; le profil de démo, fictif, est simulé lui aussi.")),
       "Deux modèles personnels complètent le modèle supervisé. Le filtre de Kalman estime la vraie dépense : il part de la "
       "formule et se corrige à chaque pesée, en tenant compte du bruit de la balance et des jours manquants. Sur le profil de "
       "démonstration, la formule annonçait 2 890 kilocalories, les pesées disent 2 630 plus ou moins 208. Le modèle de Hall "
@@ -506,12 +506,12 @@ slide("E3", "C9", "L'API du modèle et du coach", 90, cols(
       "famille est révoquée. Les entrées sont validées strictement, et la connexion ne permet pas de savoir si un e-mail existe.")
 
 slide("E3", "C9", "Tests de tous les points d'accès", 60, cols(
-    stats(("131", "tests automatisés"), ("87 %", "de couverture"), ("80 %", "seuil bloquant")),
+    stats(("132", "tests automatisés"), ("87 %", "de couverture"), ("80 %", "seuil bloquant")),
     ul("Authentification : consentement, rotation, réutilisation, jetons expirés ou forgés",
        "Droits : contrôle par objet (BOLA), clé partenaire, rôle admin",
        "Métier : bilan, journal, export, effacement, code-barres (cache, service en panne)",
        "Exécutés sur <strong>PostgreSQL</strong> en CI")),
-      "Tous les points d'accès sont testés : 131 tests, 87 % de couverture avec un seuil bloquant à 80 %. Pour chaque règle "
+      "Tous les points d'accès sont testés : 132 tests, 87 % de couverture avec un seuil bloquant à 80 %. Pour chaque règle "
       "d'accès, je teste le cas autorisé et le cas refusé, par exemple qu'un utilisateur ne peut pas supprimer le repas d'un autre.")
 
 slide("E3", "C10", "Intégration dans l'application", 60, cols(
@@ -578,7 +578,7 @@ slide("E3", "C13", "Chaîne MLOps", 90, flow(
       "s'arrête. Puis elle publie ce rapport d'évaluation en commentaire de la pull request.")
 
 slide("E3", "", "Bilan E3", 30, table(["Compétence", "Preuve"], [
-    ["C9 API du modèle", "JWT + rotation, OWASP, 131 tests"], ["C10 Intégration", "renouvellement automatique, interface complète"],
+    ["C9 API du modèle", "JWT + rotation, OWASP, 132 tests"], ["C10 Intégration", "renouvellement automatique, interface complète"],
     ["C11 Monitoring", "dérive, hors domaine, Grafana, bac à sable"], ["C12 Tests", "données, qualité, comportement, 80 % mini"],
     ["C13 MLOps", "données → entraînement → validation → rapport"]]),
       "En résumé : un modèle qui bat la science publiée, exposé de façon sécurisée, intégré, monitoré, testé et livré par une "

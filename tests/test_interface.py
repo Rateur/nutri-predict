@@ -1,4 +1,4 @@
-"""Interface web (app/static) : non-régression de l'audit d'accessibilité (WCAG 2.2)."""
+"""Interface web (app/static) : non-régression de l'audit d'accessibilité (WCAG 2.2) et du renouvellement des jetons."""
 import re
 from html.parser import HTMLParser
 from pathlib import Path
@@ -77,3 +77,12 @@ def test_badges_and_chart_marks_are_contrasted():
     assert "opacity" not in re.search(r"\.series-raw \{([^}]*)\}", CSS).group(1)
     assert contrast(css_color(".series-raw", "fill"), VARS["fond"]) >= 3
     assert contrast(css_color(".series-band", "stroke"), VARS["fond"]) >= 3
+
+
+def test_parallel_calls_share_one_token_refresh():
+    """Le Journal lance deux appels ensemble : avec un jeton d'accès expiré, chacun renouvelait avec le même jeton de
+    renouvellement ; le serveur voyait le second comme une réutilisation, révoquait toutes les sessions et déconnectait
+    l'utilisateur (reproduit dans Chrome avec une API simulée : 2 renouvellements, puis 1 après correction)."""
+    script = (STATIC / "app.js").read_text(encoding="utf-8")
+    assert "refreshing ??=" in script and "refreshing = null" in script
+    assert script.count('"/api/v1/auth/refresh"') == 1
