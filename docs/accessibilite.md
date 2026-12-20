@@ -43,7 +43,7 @@ La police du texte, [Luciole](https://www.luciole-vision.com/), a été dessiné
 
 ## Application (`app/static/`)
 
-Aucun blocage. Défauts corrigés (non-régression : `tests/test_interface.py`, 5 tests qui échouent tous sur l'ancien code) :
+Aucun blocage. Défauts corrigés (non-régression : 5 tests de `tests/test_interface.py`, qui échouent tous sur l'ancien code) :
 
 | Critère | Constat | Correction |
 |---|---|---|

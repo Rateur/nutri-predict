@@ -49,10 +49,11 @@ Réponses courtes (30 secondes), suivies de la preuve à montrer. Règle d'or : 
     physiologie.
 18. **À quoi sert le filtre de Kalman ?** À corriger la formule de dépense avec les pesées réelles. Il gère le bruit (eau,
     digestion) et les jours manquants, et donne un intervalle de confiance. Sur le profil de démonstration : 2 890 kcal
-    prédits par la formule, 2 630 ± 208 kcal mesurés.
-19. **Vous avez simulé des données pour le Kalman ?** Seulement dans les **tests**, pour vérifier qu'il retrouve une dépense
-    connue d'avance. Aucun modèle n'est entraîné sur des données simulées. Le profil de démonstration est fictif par
-    respect du RGPD, et c'est écrit.
+    prédits par la formule, 2 630 ± 208 kcal estimés d'après ses pesées.
+19. **Vous avez simulé des données pour le Kalman ?** Oui, à deux endroits, et c'est écrit : dans les **tests**, pour
+    vérifier qu'il retrouve une dépense connue d'avance, et dans le **profil de démonstration**, fictif par respect du
+    RGPD, dont les pesées sont simulées à partir d'une dépense cachée (2 650 kcal au départ, `app/seed_demo.py`). Aucun
+    modèle n'est entraîné sur des données simulées.
 20. **Pourquoi le modèle de Hall plutôt que 7 700 kcal par kg ?** La règle des 7 700 suppose une perte linéaire sans fin ;
     le corps s'adapte. Hall linéarisé : la perte ralentit, ce qui donne des attentes réalistes et moins d'abandon.
 21. **Pourquoi un modèle local pour la démo, et Mistral pour une version hébergée ?** Même code, deux configurations.
@@ -81,11 +82,12 @@ Réponses courtes (30 secondes), suivies de la preuve à montrer. Règle d'or : 
 ## Application et industrialisation (E3, E4)
 
 29. **Comment fonctionne l'authentification ?** JWT d'accès de 15 minutes et jeton de renouvellement de 7 jours, avec
-    rotation à chaque usage ; la réutilisation d'un jeton déjà échangé révoque toute la famille.
+    rotation à chaque usage ; la réutilisation d'un jeton déjà échangé révoque tous les jetons de renouvellement de
+    l'utilisateur, donc toutes ses sessions. L'interface ne renouvelle qu'une fois quand plusieurs appels reçoivent 401.
 30. **Quelles protections OWASP ?** Contrôle par objet (aucun identifiant d'utilisateur dans les routes), validation stricte
     (champs inconnus refusés), limitation de débit, réponse identique pour e-mail inconnu ou mauvais mot de passe, CSP
     stricte, en-têtes de sécurité, codes-barres validés avant tout appel externe.
-31. **Comment testez-vous ?** 131 tests, 87 % de couverture, seuil bloquant à 80 %, exécutés sur PostgreSQL en CI.
+31. **Comment testez-vous ?** 132 tests, 87 % de couverture, seuil bloquant à 80 %, exécutés sur PostgreSQL en CI.
 32. **Que fait votre CI ?** Lint, tests sur PostgreSQL, couverture, vérification des règles d'alerte, construction et
     démarrage de l'image.
 33. **Et la chaîne MLOps ?** Tests des données, entraînement suivi par MLflow, validation (le modèle doit battre RFM sinon
