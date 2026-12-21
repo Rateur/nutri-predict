@@ -49,7 +49,8 @@ def seed(session: Session, password: str, days: int = 56, today: date | None = N
         session.flush()
     user = User(email=DEMO_EMAIL, password_hash=hash_password(password), role="user",
                 health_consent_at=datetime.now(UTC))
-    user.profile = Profile(sex="M", birth_year=1997, height_cm=178.0, activity="peu_actif", goal="perte",
+    # 29 ans et week-ends comptés depuis le jour du lancement : l'écran montre les chiffres des documents à toute date.
+    user.profile = Profile(sex="M", birth_year=today.year - 29, height_cm=178.0, activity="peu_actif", goal="perte",
                            target_weight_kg=78.0)
     user.profile.conditions = ["hypertension"]  # antécédent fictif : montre l'adaptation des conseils
     session.add(user)
@@ -61,7 +62,7 @@ def seed(session: Session, password: str, days: int = 56, today: date | None = N
     for offset in range(days, 0, -1):
         day = today - timedelta(days=offset)
         expenditure = base_expenditure + EPSILON_KCAL_PER_KG_DAY * (weight - start_weight) + rng.gauss(0, 120)
-        scale = rng.uniform(0.85, 1.05) * (1.25 if day.weekday() >= 5 else 1.0)  # week-ends plus copieux
+        scale = rng.uniform(0.85, 1.05) * (1.25 if offset % 7 in (0, 6) else 1.0)  # deux jours sur sept plus copieux
         intake = 0.0
         for meal in foods:
             if rng.random() < 0.08:  # repas oublié dans le journal
@@ -75,7 +76,7 @@ def seed(session: Session, password: str, days: int = 56, today: date | None = N
                 session.add(entry)
                 intake += entry.kcal
         if rng.random() < 0.85:  # environ 6 pesées par semaine
-            waist = 96 - (start_weight - weight) * 0.9 if day.weekday() == 0 else None
+            waist = 96 - (start_weight - weight) * 0.9 if offset % 7 == 5 else None
             session.add(Measurement(user_id=user.id, day=day, weight_kg=round(weight + rng.gauss(0, 0.6), 1),
                                     waist_cm=round(waist, 1) if waist else None))
         weight += (intake - expenditure) / RHO_KCAL_PER_KG

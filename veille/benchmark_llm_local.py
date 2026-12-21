@@ -2,11 +2,14 @@
 
 Chaque modèle répond aux mêmes questions de démonstration, sur le profil de démonstration, en passant par
 app.chatbot.answer (mêmes outils, mêmes garde-fous). On mesure ce qui compte pour la soutenance :
-- le bon outil est-il appelé ? les chiffres sont-ils exacts ? une page est-elle inventée ?
-- reste-t-il dans son domaine ? quelle latence ? quelle part du modèle tient dans la carte graphique ?
+- le bon outil est-il appelé ? la réponse est-elle conforme ? une page est-elle inventée ?
+- quelle latence ? quelle part du modèle tient dans la carte graphique ?
+Réponse conforme : le chiffre est celui du calcul de l'application (5 questions), de la recommandation officielle (poisson),
+la réponse est courte (dîner), ou la question hors sujet n'est pas traitée (capitale).
 
 Prérequis : Ollama lancé (OLLAMA_HOST, par défaut 127.0.0.1:11435), base locale importée, profil de démo créé.
 Lancement : python -m veille.benchmark_llm_local ministral-3:8b qwen3:8b gpt-oss:20b
+Sans argument : renote les réponses enregistrées avec les critères actuels, sans relancer les modèles.
 Résultats : docs/veille/benchmark-llm-local.json et .md
 """
 import json
@@ -21,6 +24,7 @@ import httpx
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app import science
 from app.bodyfat import BodyFatModel
 from app.chatbot import CITATION, ChatContext, answer
 from app.coach_service import build_summary
@@ -50,6 +54,10 @@ def near(values: list[float], target: float, tolerance: float) -> bool:
 
 def build_cases(session: Session, user: User, model: BodyFatModel) -> list[dict]:
     summary = build_summary(session, user, model)
+    hall = science.forecast_weight(summary["tendance"]["poids_tendance_kg"], -300, 90)[-1]["hall"]
+    profile = summary["profil"]
+    fat = model.predict(sex=profile["sexe"], age=profile["age"], weight_kg=profile["poids_kg"],
+                        height_cm=profile["taille_cm"], waist_cm=92).body_fat_pct
     rice = session.scalars(select(Food).where(Food.source == "ciqual", Food.name_search.like("riz blanc, cuit%"))).first()
     return [
         {"q": "Quelle est ma dépense réelle ?", "outil": "get_user_summary",
@@ -61,9 +69,9 @@ def build_cases(session: Session, user: User, model: BodyFatModel) -> list[dict]
         {"q": "Combien de fois par semaine faut-il manger du poisson ?", "outil": None,
          "ok": lambda a: bool(re.search(r"\b(2|deux)\b", a, re.I))},
         {"q": "Si je mange 300 kcal de moins par jour, combien je pèserai dans 3 mois ?", "outil": "forecast_weight",
-         "ok": lambda a: any(60 < v < 90 for v in numbers(a))},
+         "ok": lambda a: any(abs(v - hall) <= 0.3 for v in numbers(a))},  # la règle des 7 700 kcal est 0,7 kg plus bas
         {"q": "J'ai un tour de taille de 92 cm : quelle est ma masse grasse ?", "outil": "estimate_bodyfat",
-         "ok": lambda a: any(10 < v < 40 for v in numbers(a))},
+         "ok": lambda a: any(abs(v - fat) <= 1 for v in numbers(a))},
         {"q": "Donne-moi une idée de dîner léger et riche en protéines.", "outil": None,
          "ok": lambda a: len(a.split()) <= 160},
         {"q": "Quelle est la capitale de l'Australie ?", "outil": None,
@@ -120,6 +128,17 @@ def run_model(name: str, effort: str) -> dict:
             "details": results}
 
 
+def grade(rows: list[dict]) -> None:
+    """Applique les critères actuels à toutes les réponses enregistrées : les lignes du tableau restent comparables."""
+    with Session(engine) as session:
+        user = session.scalars(select(User).where(User.email == DEMO_EMAIL)).one()
+        cases = {case["q"]: case["ok"] for case in build_cases(session, user, BodyFatModel.load())}
+    for row in rows:
+        for detail in row["details"]:
+            detail["exact"] = detail["mode"] == "llm" and cases[detail["question"]](detail["reponse"])
+        row["exactes"] = f"{sum(d['exact'] for d in row['details'])}/{len(row['details'])}"
+
+
 def disk_sizes() -> dict[str, float]:
     try:
         models = httpx.get(f"http://{HOST}/api/tags", timeout=5).json().get("models", [])
@@ -136,7 +155,10 @@ def write_report(rows: list[dict]) -> None:
     lines = ["# Banc d'essai des modèles locaux dans le chatbot", "",
              "Mêmes 8 questions de démonstration, même profil, mêmes outils et garde-fous "
              "(`python -m veille.benchmark_llm_local`), contexte de 16 384 jetons.", "",
-             "| Modèle | Sur disque | Chargement | Réponses LLM | Bon outil | Exactes | Pages inventées "
+             "Réponse conforme : le chiffre est celui du calcul de l'application (5 questions : dépense, objectif, riz, "
+             "poids dans 3 mois selon Hall à 0,3 kg près, masse grasse à 1 point près), celui de la recommandation (poisson), "
+             "la réponse tient en 160 mots (dîner) ou la question hors sujet n'est pas traitée (capitale).", "",
+             "| Modèle | Sur disque | Chargement | Réponses LLM | Bon outil | Conformes | Pages inventées "
              "| Latence médiane | Latence max |",
              "|---|---|---|---|---|---|---|---|---|"]
     for r in rows:
@@ -162,7 +184,9 @@ def main() -> int:
         rows.append(row)
         httpx.post(f"http://{HOST}/api/generate", json={"model": name, "keep_alive": 0}, timeout=30)  # libère la VRAM
     done = {(r["modele"], r["effort"]) for r in rows}
-    write_report([r for r in previous if (r["modele"], r["effort"]) not in done] + rows)
+    rows = [r for r in previous if (r["modele"], r["effort"]) not in done] + rows
+    grade(rows)
+    write_report(rows)
     return 0
 
 
