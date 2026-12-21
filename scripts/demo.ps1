@@ -69,4 +69,5 @@ $env:ALLOWED_ORIGINS = "http://localhost:$Port"
 Start-Job -ScriptBlock { param($p) Start-Sleep 4; Start-Process "http://localhost:$p" } -ArgumentList $Port | Out-Null
 Write-Host "Compte de démonstration : demo@nutripredict.local (mot de passe : DEMO_PASSWORD dans .env)"
 Write-Host "Arrêt : Ctrl+C dans cette fenêtre.`n"
+$env:OMP_NUM_THREADS = "1"  # une prédiction = une personne : un fil par cœur la ralentit quand la machine est chargée
 & $Python -m uvicorn app.main:app --port $Port
