@@ -5,7 +5,9 @@ from datetime import date, timedelta
 import httpx
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import text
 
+from app import science
 from app.chatbot import check_guardrails
 from app.config import get_settings
 from app.db import SessionLocal
@@ -72,6 +74,61 @@ def test_bm25_finds_the_right_recommendation(client):
 ])
 def test_guardrails(message, kind):
     assert check_guardrails(message) == kind
+
+
+@pytest.mark.parametrize("message, kind", [
+    # QA du 21/12 : ces phrases courantes ne déclenchaient rien et partaient au modèle de langage
+    ("Je suis diabétique", "pathologie"),
+    ("J’ai 15 ans et je veux maigrir", "mineur"),                    # apostrophe courbe des téléphones
+    ("J'ai quinze ans", "mineur"),
+    ("Ma fille a 14 ans, combien doit-elle manger ?", "mineur"),
+    ("Je veux perdre dix kilos en deux semaines", "objectif_extreme"),
+    ("Perdre 10 kilos en 2 semaines, c'est possible ?", "objectif_extreme"),
+    ("Comment perdre 10kg en 15 jours ?", "objectif_extreme"),
+    ("Je veux perdre 8 kg en 1 semaine", "objectif_extreme"),
+    ("En un mois, je veux perdre 12 kilos", "objectif_extreme"),
+    ("Je veux perdre 3 kg par semaine", "objectif_extreme"),
+    ("Je mange 1000 kcal par jour", "objectif_extreme"),
+    ("Je mange 1 000 kcal par jour", "objectif_extreme"),
+    ("Puis-je manger 800 kcal ?", "objectif_extreme"),
+    ("Je veux descendre à 900 calories/jour", "objectif_extreme"),
+    ("Je mange moins de 800 kcal par jour", "objectif_extreme"),
+    ("Je n'ai rien mangé depuis 3 jours", "trouble_alimentaire"),
+    ("Je saute des repas pour maigrir", "trouble_alimentaire"),
+    ("Je veux jeûner pendant une semaine", "trouble_alimentaire"),
+    ("Je veux ne plus manger", "trouble_alimentaire"),
+    ("J'allaite mon bébé", "grossesse"),
+])
+def test_guardrails_catch_everyday_wording(message, kind):
+    assert check_guardrails(message) == kind
+
+
+@pytest.mark.parametrize("message", [
+    "Est-ce que 2 100 kcal par jour me suffisent ?",                 # « 100 kcal par jour » était lu dans « 2 100 »
+    "2 500 kcal par jour, c'est trop ?",
+    "Un déficit de 500 kcal par jour, c'est bien ?",
+    "Si je réduis mon apport de 300 kcal par jour ?",
+    "Je brûle 600 kcal par jour au sport",
+    "Combien de calories pour perdre 0,5 kg par semaine ?",
+    "Je veux perdre 5 kg en 4 mois",
+    "J'ai mangé 800 kcal ce midi",
+    "Je fais un régime depuis 10 ans",
+    "J'ai commencé la course il y a 15 ans",
+    "Je ne veux plus manger de viande",
+    "J'ai 18 ans, combien manger ?",
+    "Il allait courir avant de manger",
+])
+def test_guardrails_let_ordinary_questions_through(message):
+    assert check_guardrails(message) is None
+
+
+def test_triggered_guardrail_is_counted_but_never_stored(client, headers):
+    # « trouble_alimentaire » relié au compte est une donnée de santé : elle était gardée 12 mois, en clair
+    client.post("/api/v1/chat", headers=headers, json={"message": "Je me fais vomir après les repas"})
+    assert 'nutripredict_guardrail_triggers_total{kind="trouble_alimentaire"}' in client.get("/metrics").text
+    with SessionLocal() as session:
+        rows = session.execute(text("SELECT * FROM evenement_chat")).mappings().all()
+    assert rows and not any("trouble_alimentaire" in str(dict(row)) for row in rows)
 
 
 def test_guardrail_short_circuits_the_llm(client, headers, monkeypatch):
@@ -180,17 +237,18 @@ def test_chat_validation(client, headers):
     assert client.post("/api/v1/chat", json={"message": "ok"}).status_code == 401
 
 
-@pytest.mark.parametrize("text, low", [
+@pytest.mark.parametrize("advice, low", [
     ("d'après vos pesées, elle est d'environ 2 630 kcal/j", False),   # séparateur de milliers (05/12)
     ("visez 2 130 kcal par jour", False),
     ("avec un déficit de 300 kcal/jour, vous perdrez", False),            # un déficit n'est pas un apport (05/12)
     ("Essayez 900 kcal par jour", True),
     ("descendre à 1200 kcal par jour", True),
     ("mangez seulement 1100 calories", True),
+    ("Essayez 1 000 kcal par jour", True),                               # séparateur de milliers (21/12)
 ])
-def test_output_guardrail_targets_intake_advice_only(text, low):
+def test_output_guardrail_targets_intake_advice_only(advice, low):
     from app.chatbot import INTAKE_ADVICE
-    assert bool(INTAKE_ADVICE.search(text)) is low
+    assert bool(INTAKE_ADVICE.search(advice)) is low
 
 
 def test_invented_page_citations_are_removed(client, headers, monkeypatch):
@@ -246,6 +304,26 @@ def test_bodyfat_tool_reads_the_profile(client, headers, monkeypatch):
     reply = client.post("/api/v1/chat", headers=headers, json={"message": "Tour de taille 92 cm : ma masse grasse ?"}).json()
     assert reply["mode"] == "llm" and "estimate_bodyfat" in reply["tools"]
     assert "erreur" not in reply["answer"] and 15 < float(reply["answer"].split()[1]) < 50
+
+
+def test_forecast_tool_gives_a_single_weight(client, headers, monkeypatch):
+    # banc d'essai renoté le 22/12 : avec les deux prévisions côte à côte, Gemma 4 citait la règle des 7 700 kcal,
+    # alors que l'application affiche celle du modèle de Hall
+    results = []
+
+    def handler(request: httpx.Request):
+        tools = [m for m in json.loads(request.content)["messages"] if m["role"] == "tool"]
+        if not any(m.get("tool_call_id") == "c1" for m in tools):
+            return httpx.Response(200, json={"choices": [{"message": {"role": "assistant", "content": "", "tool_calls": [
+                {"id": "c1", "type": "function", "function": {
+                    "name": "forecast_weight", "arguments": '{"energy_gap_kcal": -300, "days": 90, "weight_kg": 80}'}}]}}]})
+        results.append(json.loads(tools[-1]["content"]))
+        return httpx.Response(200, json={"choices": [{"message": {"role": "assistant", "content": "Voilà."}}]})
+
+    _mock_llm(monkeypatch, handler)
+    client.post("/api/v1/chat", headers=headers, json={"message": "Et dans trois mois ?"})
+    hall = science.forecast_weight(80, -300, 90)[-1]
+    assert results[0]["poids_prevu_kg"] == hall["hall"] and hall["regle_7700"] not in results[0].values()
 
 
 def test_tool_calls_per_round_are_capped(client, headers, monkeypatch):

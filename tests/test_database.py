@@ -4,11 +4,11 @@ from pathlib import Path
 
 import pandas as pd
 import pytest
-from sqlalchemy import select, text
+from sqlalchemy import func, inspect, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.db import engine, init_db
+from app.db import engine, init_db, make_engine
 from app.models import ChatEvent, Food, Measurement, PredictionLog, Profile, RefreshToken, User
 from app.security import hash_password, verify_password
 from pipeline import extract_app_db
@@ -78,6 +78,30 @@ def test_check_constraint_on_profile(session):
         session.commit()
 
 
+def test_existing_database_is_upgraded(tmp_path):
+    """Une base créée avant la 2.3.3 perd la colonne qui reliait un garde-fou de santé au compte, et gagne l'index."""
+    old = make_engine(f"sqlite:///{tmp_path / 'ancienne.db'}")
+    init_db(old)
+    with old.begin() as connection:
+        connection.execute(text("ALTER TABLE evenement_chat ADD COLUMN guardrail VARCHAR(40)"))
+        connection.execute(text("DROP INDEX ix_entree_journal_day"))
+        connection.execute(text("INSERT INTO evenement_chat (created_at, provider, latency_ms, prompt_tokens, completion_tokens,"
+                                " tools, fallback, guardrail) VALUES ('2026-12-05', 'regles', 1, 0, 0, '', 0, 'grossesse')"))
+    init_db(old)
+    init_db(old)                                                      # relançable
+    assert "guardrail" not in {column["name"] for column in inspect(old).get_columns("evenement_chat")}
+    assert "ix_entree_journal_day" in {index["name"] for index in inspect(old).get_indexes("entree_journal")}
+    with old.connect() as connection:
+        assert connection.scalar(text("SELECT count(*) FROM evenement_chat")) == 1        # les échanges sont gardés
+    old.dispose()
+
+
+def test_daily_extraction_filter_has_its_own_index(session):
+    """Le filtre porte sur la date seule : un index qui commence par le compte, (user_id, day), ne peut pas le servir."""
+    assert "WHERE j.day >= :since" in extract_app_db.DAILY_INTAKE.text
+    assert "day" in {index["column_names"][0] for index in inspect(engine).get_indexes("entree_journal")}
+
+
 def test_import_foods_is_idempotent(session):
     frame = pd.DataFrame([
         {"source": "ciqual", "source_id": "13000", "name": "Pomme, crue", "brand": None, "group": "fruits",
@@ -109,9 +133,10 @@ def test_purge_applies_retention(session):
         RefreshToken(jti="b" * 32, user_id=active_user.id, expires_at=now + timedelta(days=1)),
     ])
     session.commit()
-    assert purge(session, now, dry_run=True)["predictions"] == 0
-    result = purge(session, now)
-    assert result == {"predictions": 1, "evenements_chat": 1, "jetons": 1, "comptes_inactifs": 1}
+    expected = {"predictions": 1, "evenements_chat": 1, "jetons": 1, "comptes_inactifs": 1}
+    assert purge(session, now, dry_run=True) == expected              # la simulation affichait 0 pour trois tables
+    assert session.scalar(select(func.count()).select_from(PredictionLog)) == 2       # et n'a rien supprimé
+    assert purge(session, now) == expected
     assert [u.email for u in session.scalars(select(User))] == ["actif@b.fr"]
 
 

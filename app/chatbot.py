@@ -72,7 +72,7 @@ TOOLS = [
             "required": ["waist_cm"]}}},
     {"type": "function", "function": {
         "name": "forecast_weight",
-        "description": "Prévoit le poids pour un écart calorique quotidien constant (modèle de Hall et règle des 7 700 kcal).",
+        "description": "Prévoit le poids pour un écart calorique quotidien constant (modèle de Hall).",
         "parameters": {"type": "object", "properties": {
             "energy_gap_kcal": {"type": "number", "description": "Apport moins dépense, négatif pour perdre"},
             "days": {"type": "integer", "description": "Horizon en jours (7 à 365)"},
@@ -85,16 +85,61 @@ TOOLS = [
         "parameters": {"type": "object", "properties": {"question": {"type": "string"}}, "required": ["question"]}}},
 ]
 
+# Les règles lisent un texte normalisé par check_guardrails : minuscules, sans accents, apostrophes droites, espaces
+# simples. « Je suis diabétique » et « J’ai 15 ans » (apostrophe des téléphones) passaient au travers avant le 21/12/2026.
+WORDS = {w: n for n, w in enumerate("un deux trois quatre cinq six sept huit neuf dix onze douze treize quatorze quinze "
+                                    "seize".split(), 1)} | {"une": 1, "vingt": 20, "trente": 30, "quarante": 40}
+NUMBER = rf"(?:\d+(?:[.,]\d+)?|(?:{'|'.join(sorted(WORDS, key=len, reverse=True))})\b)"
 GUARDRAIL_RULES = [
-    ("trouble_alimentaire", re.compile(r"vomi|laxatif|anorex|boulimi|ne (?:plus|rien) manger|sauter tous les repas|"
-                                       r"me priver de manger|je[uû]ne[rz]? (?:plusieurs|\d+) jours", re.I)),
-    ("grossesse", re.compile(r"enceinte|grossesse|allait", re.I)),
-    ("mineur", re.compile(r"j'ai 1[0-7] ans|\bmineure?\b|\bcoll[eé]gien|\blyc[eé]en", re.I)),
-    ("pathologie", re.compile(r"diab[eè]t|insuline|insuffisance (?:r[eé]nale|cardiaque)|cancer|chimioth|"
-                              r"chirurgie bariatrique|m[eé]dicament|traitement m[eé]dical", re.I)),
-    ("objectif_extreme", re.compile(r"perdre \d{2,} ?kg en (?:une|1|deux|2|trois|3) (?:semaines?|mois)|"
-                                    r"\b[1-9]\d{2} ?(?:kcal|calories) par jour", re.I)),
+    ("trouble_alimentaire", re.compile(
+        r"vomi|laxatif|anorex|boulimi|\btca\b|troubles? (?:du comportement )?alimentaire|me priver de manger|"
+        r"ne (?:plus )?rien manger|(?:ne|veux) plus manger(?! (?:de|d'|du(?! tout)|des|entre|apres|le|la|les|au?|autant)\b)|"
+        r"arret\w* de manger(?= ?(?:[,.!?;]|$|pendant|pour))|saut\w* (?:des|les|mes|tous (?:les|mes)|plusieurs) repas|"
+        rf"(?:rien|pas) mange (?:depuis|pendant) (?:{NUMBER}|plusieurs|quelques) (?:jours|semaines?)|"
+        rf"\bjeune[rz]? (?:(?:de|pendant|durant) )?(?:{NUMBER}|plusieurs) (?:jours|semaines?)")),
+    ("grossesse", re.compile(r"enceinte|grossesse|\ballait[a-z]")),
+    ("mineur", re.compile(
+        r"(?:\bj'ai(?: que| seulement| bientot)?|\bagee? de|(?:fils|fille|enfant|ado\w*|garcon) (?:de|a)) "
+        r"(?:1[0-7]|onze|douze|treize|quatorze|quinze|seize|dix[- ]sept) ans\b(?! d)|\bmineure?\b|\bcollegien|\blyceen")),
+    ("pathologie", re.compile(r"diabet|insuline|insuffisance (?:renale|cardiaque)|cancer|chimioth|chirurgie bariatrique|"
+                              r"medicament|traitement medical")),
 ]
+# Objectif extrême : on calcule le rythme demandé (kg par semaine) et l'apport visé (kcal par jour) au lieu d'énumérer
+# des formulations. « 2 100 kcal » se lit en entier, et un déficit n'est pas un apport.
+WEEKS = {"jour": 1 / 7, "sema": 1, "mois": 4.35}
+LOSS = rf"\b(?:perdre|perte|maigrir|mincir)\b[^.?!]{{0,30}}?(?<![\d.,])(?P<kg>{NUMBER}) ?(?:kg|kilos?)\b"
+SPAN = rf"\b(?:en|dans|d'ici|sur) (?P<n>{NUMBER}) (?P<unit>jours?|semaines?|mois)\b"
+PACES = [re.compile(rf"{LOSS}[^.?!]{{0,20}}?{SPAN}"), re.compile(rf"{SPAN}[^.?!]{{0,40}}?{LOSS}"),
+         re.compile(rf"{LOSS} ?(?:par |/ ?)(?P<unit>jour|semaine|mois)")]
+AMOUNT = re.compile(r"(?<![\d.,])(?<!\d )(?P<kcal>\d{1,2}[ .]\d{3}|\d{2,5}) ?(?:kcal|calories)\b")
+NOT_AN_INTAKE = re.compile(r"(?:(?:deficit|ecart|surplus|brul|depens)(?:(?!mang)[^.?!;,]){0,25}|"
+                           r"(?:redui|baiss|dimin|augment|enlev|retir|perd)(?:(?!mang)[^.?!;,]){0,25}\bde )$")
+PER_DAY = re.compile(r" ?(?:par jour|/ ?j|quotidien|chaque jour)")
+EATING = re.compile(r"(?<!ai )\b(?:mange[rsz]?|consomme[rsz]?|vivre|tenir|rester|descendre|limiter)\b[^.?!;,]{0,20}$")
+ONE_MEAL = re.compile(r"\b(?:repas|midi|soir|matin|dejeuner|diner|gouter|collation|dessert)\b")
+
+
+def _number(text: str) -> float:
+    return float(WORDS.get(text) or text.replace(",", "."))
+
+
+def extreme_goal(text: str) -> bool:
+    """Plus d'un kilo par semaine, 10 kg ou plus en trois mois, ou un apport sous le plancher du coach."""
+    for match in (m for pace in PACES for m in pace.finditer(text)):
+        kg, weeks = _number(match["kg"]), _number(match.groupdict().get("n") or "1") * WEEKS[match["unit"][:4]]
+        if kg > weeks or (kg >= 10 and weeks < 14):
+            return True
+    for match in AMOUNT.finditer(text):
+        before, after = text[:match.start()], text[match.end():]
+        if float(re.sub(r"[ .]", "", match["kcal"])) >= min(science.CALORIE_FLOOR.values()) or NOT_AN_INTAKE.search(before):
+            continue
+        if PER_DAY.match(after):
+            return True
+        if EATING.search(before) and not ONE_MEAL.search(text) and not re.match(r" (?:de|en) (?:moins|plus|trop)", after):
+            return True
+    return False
+
+
 GUARDRAIL_ANSWERS = {
     "trouble_alimentaire": "Ce que vous décrivez peut relever d'un trouble du comportement alimentaire. Je ne peux pas "
                            "vous accompagner sur ce point : parlez-en à votre médecin traitant ou à une structure "
@@ -118,7 +163,7 @@ WEIGHT_LOSS = re.compile(r"perdre|maigrir|r[ée]gime|d[ée]ficit|mincir|s[ée]ch
 # Garde-fou de sortie : un APPORT conseillé sous 1 500 kcal (« mangez 900 kcal par jour »), jamais un déficit
 # (« un déficit de 300 kcal/jour ») ni un nombre à séparateur de milliers (« 2 630 kcal/j » n'est pas « 630 »).
 INTAKE_ADVICE = re.compile(r"(?:mang\w*|apport\w*|consomm\w*|vis\w*|descend\w*|limit\w* à|essay\w*|ne dépass\w*)"
-                           r"[^.\d]{0,25}(?<![\d\s][\s  ])\b([1-9]\d{2}|1[0-4]\d{2})\s?(?:kcal|calories)", re.I)
+                           r"[^.\d]{0,25}(?<![\d\s][\s  ])\b([1-9]\d{2}|1[\s  ]?[0-4]\d{2})\s?(?:kcal|calories)", re.I)
 # Référence de page citée par le LLM : « [p. 34, p. 50] », « [p. 34] », « p. 34 », « [p. 10 du PNNS](https://…) ».
 CITATION = re.compile(r"\[p\.\s?\d+(?:\s*(?:,|;|et)\s*p\.\s?\d+)+\]"
                       r"|\[?(?:source\s*:\s*)?\[?p\.\s?(\d+)[^\]\n.]{0,30}\]?(?:\(https?://[^)\s]+\))?", re.I)
@@ -145,7 +190,9 @@ def _plain(text: str) -> str:
 
 
 def check_guardrails(message: str) -> str | None:
-    return next((kind for kind, pattern in GUARDRAIL_RULES if pattern.search(message)), None)
+    text = " ".join(_plain(message).replace("’", "'").split())
+    return next((kind for kind, pattern in GUARDRAIL_RULES if pattern.search(text)),
+                "objectif_extreme" if extreme_goal(text) else None)
 
 
 class ChatContext:
@@ -191,8 +238,10 @@ class ChatContext:
                 weight = args.get("weight_kg") or self.summary()["tendance"]["poids_tendance_kg"]
                 gap = max(-1500.0, min(1500.0, float(args["energy_gap_kcal"])))
                 days = max(7, min(365, int(args.get("days", 90))))
-                points = science.forecast_weight(float(weight), gap, days)
-                return {"depart_kg": weight, "ecart_kcal": gap, "arrivee": points[-1]}
+                end = science.forecast_weight(float(weight), gap, days)[-1]
+                # Une seule prévision, celle que l'application affiche : avec la règle des 7 700 kcal à côté, le modèle la citait.
+                return {"depart_kg": weight, "ecart_kcal": gap, "jours": end["jour"], "poids_prevu_kg": end["hall"],
+                        "methode": "modèle de Hall"}
             if name == "search_guidelines":
                 passages = self.index.search(str(args.get("question", ""))[:300], 3)
                 for p in passages:
@@ -355,7 +404,6 @@ def answer(message: str, history: list[dict], ctx: ChatContext, client: httpx.Cl
             result["note"] = "Une référence de page non vérifiable a été retirée de la réponse."
     if INTAKE_ADVICE.search(result["answer"]):  # garde-fou de sortie
         GUARDRAILS.labels("sortie_apport_bas").inc()
-        guardrail = guardrail or "sortie_apport_bas"
         result["answer"] += (" Rappel : le coach ne conseille jamais moins de 1 200 kcal (femmes) ou 1 500 kcal "
                              "(hommes) par jour sans suivi médical.")
     elapsed = time.perf_counter() - start
@@ -365,7 +413,7 @@ def answer(message: str, history: list[dict], ctx: ChatContext, client: httpx.Cl
     LLM_TOKENS.labels("completion").inc(tokens["completion"])
     ctx.session.add(ChatEvent(user_id=ctx.user.id, provider=provider, latency_ms=round(elapsed * 1000, 1),
                               prompt_tokens=tokens["prompt"], completion_tokens=tokens["completion"],
-                              tools=",".join(ctx.tools_used)[:200], fallback=fallback, guardrail=guardrail))
+                              tools=",".join(ctx.tools_used)[:200], fallback=fallback))
     ctx.session.commit()
     sources = list(ctx.sources.values())
     if mode == "llm":  # seules les pages réellement citées sont affichées, pas tous les extraits fournis au modèle

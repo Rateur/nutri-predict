@@ -1,7 +1,7 @@
 """Connexion à la base : SQLite en développement et en tests, PostgreSQL en production."""
 from collections.abc import Iterator
 
-from sqlalchemy import create_engine, event
+from sqlalchemy import create_engine, event, inspect, text
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from app.config import get_settings
@@ -34,7 +34,16 @@ def get_session() -> Iterator[Session]:
 
 def init_db(bind=None) -> None:
     from app import models  # noqa: F401  (enregistre les tables dans Base.metadata)
-    Base.metadata.create_all(bind or engine)
+    bind = bind or engine
+    Base.metadata.create_all(bind)
+    # create_all ne modifie pas une table existante : mises à niveau relançables des bases créées avant la 2.3.3.
+    # shortcut: deux changements écrits à la main ; passer à Alembic si le schéma se met à évoluer souvent.
+    for table in Base.metadata.sorted_tables:
+        for index in table.indexes:
+            index.create(bind, checkfirst=True)
+    if any(column["name"] == "guardrail" for column in inspect(bind).get_columns("evenement_chat")):
+        with bind.begin() as connection:  # donnée de santé reliée au compte : la colonne et son contenu sont effacés
+            connection.execute(text("ALTER TABLE evenement_chat DROP COLUMN guardrail"))
 
 
 def postgresql_ddl() -> str:

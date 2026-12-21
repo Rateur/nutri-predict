@@ -13,7 +13,7 @@ import argparse
 import sys
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import delete, or_, select
+from sqlalchemy import delete, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.db import engine
@@ -26,14 +26,15 @@ RETENTION = {"predictions": timedelta(days=90), "chat": timedelta(days=365), "co
 
 
 def purge(session: Session, now: datetime, dry_run: bool = False) -> dict:
-    counts = {
-        "predictions": delete(PredictionLog).where(PredictionLog.created_at < now - RETENTION["predictions"]),
-        "evenements_chat": delete(ChatEvent).where(ChatEvent.created_at < now - RETENTION["chat"]),
-        "jetons": delete(RefreshToken).where(or_(RefreshToken.revoked, RefreshToken.expires_at < now)),
+    expired = {
+        "predictions": (PredictionLog, PredictionLog.created_at < now - RETENTION["predictions"]),
+        "evenements_chat": (ChatEvent, ChatEvent.created_at < now - RETENTION["chat"]),
+        "jetons": (RefreshToken, or_(RefreshToken.revoked, RefreshToken.expires_at < now)),
     }
     result = {}
-    for name, statement in counts.items():
-        result[name] = 0 if dry_run else session.execute(statement).rowcount
+    for name, (table, condition) in expired.items():
+        result[name] = (session.scalar(select(func.count()).select_from(table).where(condition)) if dry_run
+                        else session.execute(delete(table).where(condition)).rowcount)
     # Comptes : passage par l'ORM pour déclencher la suppression en cascade (profil, mesures, journal).
     inactive = session.scalars(select(User).where(User.last_seen_at < now - RETENTION["comptes"])).all()
     result["comptes_inactifs"] = len(inactive)
