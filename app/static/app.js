@@ -49,7 +49,7 @@ async function api(path, { method = "GET", body, retry = true } = {}) {
   const response = await fetch(path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
   if (response.status === 401 && retry && state.refresh && !path.startsWith("/api/v1/auth/")) {
     if (await refreshTokens()) return api(path, { method, body, retry: false });
-    showAuth();
+    endSession("Votre session a expiré. Reconnectez-vous.");
   }
   if (response.status === 204) return null;
   const payload = await response.json().catch(() => null);
@@ -95,14 +95,20 @@ function refreshTokens() {
       storeTokens(await api("/api/v1/auth/refresh", { method: "POST", body: { refresh_token: state.refresh }, retry: false }));
       return true;
     } catch {
-      sessionStorage.removeItem("np_refresh");
-      state.access = state.refresh = null;
       return false;
     } finally {
       refreshing = null;
     }
   })();
   return refreshing;
+}
+
+// Fin de session : la page est rechargée, pour que rien du compte (conversation, bilan, journal) ne reste à l'écran ni
+// ne parte avec la première question du compte suivant. Le message est affiché après le rechargement.
+function endSession(notice = "") {
+  sessionStorage.removeItem("np_refresh");
+  sessionStorage.setItem("np_notice", notice);
+  location.reload();
 }
 
 // ------------------------------------------------------------------ Graphiques SVG
@@ -581,18 +587,12 @@ $("#delete-btn").addEventListener("click", () => $("#confirm-dialog").showModal(
 $("#confirm-dialog").addEventListener("close", async () => {
   if ($("#confirm-dialog").returnValue !== "confirm") return;
   await api("/api/v1/me", { method: "DELETE" });
-  sessionStorage.removeItem("np_refresh");
-  state.access = state.refresh = null;
-  toast("Compte supprimé");
-  showAuth();
+  endSession("Compte supprimé");
 });
 
 $("#logout-btn").addEventListener("click", async () => {
   await api("/api/v1/auth/logout", { method: "POST", body: { refresh_token: state.refresh } }).catch(() => {});
-  sessionStorage.removeItem("np_refresh");
-  state.access = state.refresh = null;
-  state.summary = null;
-  showAuth();
+  endSession();
 });
 
 // ------------------------------------------------------------------ Authentification
@@ -627,6 +627,9 @@ $("#toggle-auth").addEventListener("click", () => {
 window.addEventListener("hashchange", () => { if (state.access) route(); });
 
 (async function start() {
+  const notice = sessionStorage.getItem("np_notice");
+  sessionStorage.removeItem("np_notice");
+  if (notice) toast(notice);
   if (state.refresh && await refreshTokens()) await showApp();
   else showAuth();
 })();

@@ -63,6 +63,7 @@ async def lifespan(app: FastAPI):
 def create_app() -> FastAPI:
     settings = get_settings()
     app = FastAPI(title="NutriPredict API", version="2.3.2", description=DESCRIPTION, lifespan=lifespan,
+                  docs_url=None, redoc_url=None,  # /docs est servi plus bas, sans CDN
                   openapi_tags=[{"name": "Authentification"}, {"name": "Mon compte"}, {"name": "Coach IA"},
                                 {"name": "Aliments"}, {"name": "API de données"}, {"name": "Supervision"}])
     app.state.limiter = limiter
@@ -89,10 +90,9 @@ def create_app() -> FastAPI:
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Referrer-Policy"] = "no-referrer"
         response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
-        if not request.url.path.startswith(("/docs", "/redoc")):  # Swagger UI charge ses scripts depuis un CDN
-            response.headers["Content-Security-Policy"] = (
-                "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; "
-                "connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'")
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; "
+            "connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'")
         return response
 
     for router in (auth.router, me.router, coach.router, chat.router, foods.router, data.router, ops.router):
@@ -116,6 +116,10 @@ def create_app() -> FastAPI:
         @app.get("/", include_in_schema=False)
         def index():
             return FileResponse(STATIC / "index.html")
+
+        @app.get("/docs", include_in_schema=False)
+        def documentation():
+            return FileResponse(STATIC / "docs" / "index.html")
 
     return app
 

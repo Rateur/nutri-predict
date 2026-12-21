@@ -1,4 +1,5 @@
 """Tests d'intégration de l'API : tous les endpoints, l'authentification et les protections OWASP (C9, C17)."""
+import re
 from datetime import UTC, date, datetime, timedelta
 
 import httpx
@@ -126,6 +127,22 @@ def test_profile_and_measurements(client):
     assert client.post("/api/v1/me/measurements", headers=headers, json={"day": future, "weight_kg": 80}).status_code == 422
 
 
+def test_underweight_goals_are_refused_or_adapted(client):
+    headers = auth(register(client, "maigreur@test.fr"))
+    small = {**PROFILE, "sex": "F", "height_cm": 165, "target_weight_kg": 40}          # IMC visé : 14,7
+    refused = client.put("/api/v1/me/profile", headers=headers, json=small)
+    assert refused.status_code == 422 and "18,5" in refused.json()["detail"][0]["msg"]
+    assert refused.json()["detail"][0]["loc"][-1] == "target_weight_kg"                 # l'interface désigne le champ
+    assert client.put("/api/v1/me/profile", headers=headers, json={**small, "target_weight_kg": 51}).status_code == 200
+    # reprendre du poids en partant de très bas reste possible
+    assert client.put("/api/v1/me/profile", headers=headers, json={**small, "goal": "prise"}).status_code == 200
+    client.put("/api/v1/me/profile", headers=headers, json={**small, "target_weight_kg": None})
+    client.post("/api/v1/me/measurements", headers=headers, json={"day": date.today().isoformat(), "weight_kg": 46})
+    summary = client.get("/api/v1/coach/summary", headers=headers).json()
+    assert summary["profil"]["imc"] == 16.9 and summary["objectif_calorique"]["ecart_kcal"] == 0
+    assert sum("18,5" in warning for warning in summary["avertissements"]) == 1          # dit une fois, pas deux
+
+
 def test_meals_journal_and_object_level_authorization(client):
     alice, mallory = auth(register(client, "gina@test.fr")), auth(register(client, "mallory@test.fr"))
     with SessionLocal() as session:
@@ -211,6 +228,14 @@ def test_food_search_ranks_prefix_matches_first(client):
     assert client.get("/api/v1/foods/search", params={"q": "p"}, headers=headers).status_code == 422
 
 
+def test_food_by_id(client):
+    headers = auth(register(client, "nora@test.fr"))
+    found = client.get("/api/v1/foods/search", params={"q": "Pomme"}, headers=headers).json()[0]
+    assert client.get(f"/api/v1/foods/{found['id']}", headers=headers).json() == found
+    assert client.get("/api/v1/foods/999999", headers=headers).status_code == 404
+    assert client.get(f"/api/v1/foods/{found['id']}").status_code == 401
+
+
 def test_barcode_lookup_cache_and_external_errors(client, monkeypatch):
     headers = auth(register(client, "marc@test.fr"))
     assert client.get("/api/v1/foods/barcode/3017620422003", headers=headers).json()["nutriscore"] == "E"
@@ -275,6 +300,17 @@ def test_health_ready_metrics_and_security_headers(client):
     metrics = client.get("/metrics").text
     assert "nutripredict_predictions_total" in metrics and "http_requests_total" in metrics
     assert client.get("/openapi.json").json()["info"]["title"] == "NutriPredict API"
+
+
+def test_api_documentation_works_offline_with_the_same_csp(client):
+    # /docs chargeait Swagger depuis cdn.jsdelivr.net : page blanche sans internet, et seule page sans CSP
+    page = client.get("/docs")
+    assets = re.findall(r'(?:src|href)="([^"]+)"', page.text)
+    assert page.status_code == 200 and len(assets) >= 3
+    assert all(url.startswith("/static/") and client.get(url).status_code == 200 for url in assets)
+    assert page.headers["Content-Security-Policy"] == client.get("/health").headers["Content-Security-Policy"]
+    assert not re.search(r"<script(?![^>]*src=)", page.text)                             # aucun script en ligne
+    assert client.get("/redoc").status_code == 404
 
 
 def test_food_search_prefers_the_base_food(client):

@@ -4,3 +4,5 @@
 *.parquet binary
 *.joblib binary
 *.xlsx binary
+
+app/static/docs/swagger-ui* linguist-vendored

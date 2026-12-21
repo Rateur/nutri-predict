@@ -86,3 +86,13 @@ def test_parallel_calls_share_one_token_refresh():
     script = (STATIC / "app.js").read_text(encoding="utf-8")
     assert "refreshing ??=" in script and "refreshing = null" in script
     assert script.count('"/api/v1/auth/refresh"') == 1
+
+
+def test_every_end_of_session_reloads_the_page():
+    """Après déconnexion, le compte suivant lisait la conversation du précédent, et sa première question l'envoyait au
+    modèle (reproduit dans Chrome). Recharger la page efface tout ; aucune sortie ne doit s'en passer."""
+    script = (STATIC / "app.js").read_text(encoding="utf-8")
+    end = re.search(r"function endSession\(.*?\n\}", script, re.S).group(0)
+    assert 'sessionStorage.removeItem("np_refresh")' in end and "location.reload()" in end
+    assert script.count('sessionStorage.removeItem("np_refresh")') == 1
+    assert script.count("endSession(") == 4                 # la fonction, déconnexion, suppression, session expirée
