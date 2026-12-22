@@ -380,6 +380,21 @@ th, td { text-align: left; padding: 14px 16px 14px 0; vertical-align: top; }
 .legal-page p { margin: 0; line-height: 1.6; }
 .legal-updated { margin-top: 56px !important; font-size: var(--step-small); color: var(--muted); }
 
+/* ---------- Ouverture (opening.js) : le champ vert est percé d'une feuille, qui grandit jusqu'à découvrir la page ---------- */
+.opening-screen { display: none; }
+.opening .opening-screen { display: grid; place-items: center; position: fixed; inset: 0; z-index: 20; overflow: hidden; pointer-events: none; }
+.opening-screen svg { width: 30vmin; height: 30vmin; overflow: visible; }
+.opening-screen svg * { transform-box: view-box; }
+.opening-field { fill: var(--field); }
+.opening-shut { fill: var(--field); stroke: var(--field); stroke-width: 0.4; }   /* la feuille reste fermée pendant le dessin */
+.opening-leaf { fill: var(--action); transform-origin: 3.5px 28.5px; animation: opening-grow 0.6s var(--ease) both; }
+.opening-vein { fill: none; stroke: var(--field); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 2; animation: opening-draw 0.7s cubic-bezier(0.45, 0, 0.3, 1) 0.35s both; }
+.opening-yolk { fill: var(--yolk); transform-origin: 23.4px 8.4px; animation: opening-grow 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) 0.9s both; }
+.opened .opening-mark { opacity: 0; transition: opacity 0.3s; }
+.opened .opening-screen svg { transform: scale(26); transition: transform 1.05s cubic-bezier(0.75, 0, 0.25, 1); }
+@keyframes opening-grow { from { transform: scale(0); } }
+@keyframes opening-draw { from { stroke-dashoffset: 1.05; } to { stroke-dashoffset: 0; } }
+
 @keyframes rise { from { transform: translateY(105%); } }
 @keyframes arrive { from { opacity: 0; transform: translateY(20px); } }
 @keyframes unveil { from { clip-path: inset(100% 0 0 0); transform: scale(1.08); } }
@@ -392,6 +407,7 @@ th, td { text-align: left; padding: 14px 16px 14px 0; vertical-align: top; }
   .js .hero-picture img { animation: unveil 1.5s var(--ease) 0.2s both; }
   .js .figure-block { animation: arrive 0.8s var(--ease) 0.7s both; }
   .js .hero-talk { animation: arrive 0.8s var(--ease) 0.5s both; }
+  .opening:not(.opened) .hero * { animation-play-state: paused; }   /* le titre attend que la feuille s'ouvre */
   .js [data-reveal] { opacity: 0; transform: translateY(28px); transition: opacity 0.9s var(--ease), transform 0.9s var(--ease); transition-delay: var(--delay, 0s); }
   .js [data-reveal].in { opacity: 1; transform: none; }
   /* Captures : l'image avance un peu sous le curseur, elle s'agrandit au clic. */

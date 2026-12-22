@@ -27,7 +27,7 @@ if (heroFigure && !calm) {
   heroFigure.replaceChildren(shown, real);
   const format = (n) => Math.round(n).toLocaleString(document.documentElement.lang === "fr" ? "fr-FR" : "en-GB");
   shown.textContent = format(from);
-  setTimeout(() => {
+  const count = () => setTimeout(() => {
     const t0 = performance.now();
     const step = (now) => {
       const k = Math.min(1, (now - t0) / 1400);
@@ -36,6 +36,8 @@ if (heroFigure && !calm) {
     };
     requestAnimationFrame(step);
   }, 1100);
+  if (document.documentElement.matches(".opening:not(.opened)")) addEventListener("np-opened", count, { once: true });
+  else count();
 }
 
 // Méthode : les carrés du filtre et de la dépense partent des pesées dispersées, puis se rangent (ruban, puis lignes).
