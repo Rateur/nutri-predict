@@ -34,10 +34,10 @@ class User(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
     last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
-    profile: Mapped["Profile | None"] = relationship(back_populates="user", cascade="all, delete-orphan")
-    measurements: Mapped[list["Measurement"]] = relationship(cascade="all, delete-orphan")
-    meals: Mapped[list["MealEntry"]] = relationship(cascade="all, delete-orphan")
-    refresh_tokens: Mapped[list["RefreshToken"]] = relationship(cascade="all, delete-orphan")
+    profile: Mapped["Profile | None"] = relationship(back_populates="user", cascade="all, delete-orphan", passive_deletes=True)
+    measurements: Mapped[list["Measurement"]] = relationship(cascade="all, delete-orphan", passive_deletes=True)
+    meals: Mapped[list["MealEntry"]] = relationship(cascade="all, delete-orphan", passive_deletes=True)
+    refresh_tokens: Mapped[list["RefreshToken"]] = relationship(cascade="all, delete-orphan", passive_deletes=True)
     __table_args__ = (CheckConstraint("role in ('user', 'admin')", name="ck_utilisateur_role"),)
 
 

@@ -47,6 +47,7 @@ def seed(session: Session, password: str, days: int = 56, today: date | None = N
     if existing:
         session.delete(existing)
         session.flush()
+        session.expunge_all()   # la base a supprimé les lignes liées : la session doit oublier ses copies
     user = User(email=DEMO_EMAIL, password_hash=hash_password(password), role="user",
                 health_consent_at=datetime.now(UTC))
     # 29 ans et week-ends comptés depuis le jour du lancement : l'écran montre les chiffres des documents à toute date.

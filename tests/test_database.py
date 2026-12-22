@@ -54,6 +54,21 @@ def test_health_data_is_encrypted_at_rest(session):
     assert session.scalars(select(Measurement)).one().weight_kg == 64.2  # lisible dans l'application
 
 
+def test_account_is_deleted_by_the_database_even_with_unreadable_data(session):
+    """L'effacement (RGPD, art. 17) ne lit ni ne déchiffre les données : la base supprime les lignes liées."""
+    user = _user()
+    user.profile = Profile(sex="F", birth_year=1990, height_cm=165.0, activity="actif", goal="perte")
+    user.measurements = [Measurement(day=date(2026, 12, 1), weight_kg=64.2)]
+    session.add(user)
+    session.commit()
+    session.execute(text("UPDATE mesure SET weight_kg = 'illisible'"))
+    session.commit()
+    session.delete(user)
+    session.commit()
+    assert [session.execute(text(f"SELECT count(*) FROM {t}")).scalar_one()  # noqa: S608 (noms de tables fixes)
+            for t in ("utilisateur", "profil", "mesure")] == [0, 0, 0]
+
+
 def test_password_hashing():
     stored = hash_password("motdepasse-solide")
     assert stored.startswith("scrypt$") and "motdepasse" not in stored

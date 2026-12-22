@@ -2,13 +2,12 @@
 from datetime import UTC, datetime
 
 import jwt
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, HTTPException, Request, status
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
-from app.db import get_session
-from app.deps import limiter
+from app.deps import DbSession, limiter
 from app.models import RefreshToken, User
 from app.monitoring import LOGIN_FAILURES
 from app.schemas import LoginIn, RefreshIn, RegisterIn, TokenOut
@@ -32,7 +31,7 @@ def _issue_tokens(session: Session, user: User) -> TokenOut:
 @router.post("/register", response_model=TokenOut, status_code=status.HTTP_201_CREATED,
              summary="Créer un compte (consentement santé obligatoire)")
 @limiter.limit("5/minute")
-def register(request: Request, body: RegisterIn, session: Session = Depends(get_session)):
+def register(request: Request, body: RegisterIn, session: DbSession):
     if session.scalar(select(User.id).where(User.email == body.email)):
         raise HTTPException(status.HTTP_409_CONFLICT, "un compte existe déjà avec cette adresse")
     user = User(email=body.email, password_hash=hash_password(body.password), role="user",
@@ -44,7 +43,7 @@ def register(request: Request, body: RegisterIn, session: Session = Depends(get_
 
 @router.post("/login", response_model=TokenOut, summary="Se connecter")
 @limiter.limit("5/minute")
-def login(request: Request, body: LoginIn, session: Session = Depends(get_session)):
+def login(request: Request, body: LoginIn, session: DbSession):
     user = session.scalar(select(User).where(User.email == body.email.lower()))
     if not verify_password(body.password, user.password_hash if user else _DUMMY_HASH) or user is None:
         LOGIN_FAILURES.inc()
@@ -54,7 +53,7 @@ def login(request: Request, body: LoginIn, session: Session = Depends(get_sessio
 
 @router.post("/refresh", response_model=TokenOut, summary="Renouveler le jeton d'accès (rotation)")
 @limiter.limit("30/minute")
-def refresh(request: Request, body: RefreshIn, session: Session = Depends(get_session)):
+def refresh(request: Request, body: RefreshIn, session: DbSession):
     try:
         payload = decode_token(body.refresh_token, "refresh")
     except jwt.PyJWTError as exc:
@@ -73,7 +72,7 @@ def refresh(request: Request, body: RefreshIn, session: Session = Depends(get_se
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT, summary="Se déconnecter (révoque le jeton)")
-def logout(body: RefreshIn, session: Session = Depends(get_session)):
+def logout(body: RefreshIn, session: DbSession):
     try:
         payload = decode_token(body.refresh_token, "refresh")
     except jwt.PyJWTError:

@@ -1,4 +1,6 @@
 """Dépendances FastAPI : authentification (JWT, clé d'API), autorisation par rôle, limitation de débit."""
+from typing import Annotated
+
 import jwt
 from fastapi import Depends, HTTPException, Request, Security, status
 from fastapi.security import APIKeyHeader, HTTPAuthorizationCredentials, HTTPBearer
@@ -33,20 +35,33 @@ def _user_from_token(credentials: HTTPAuthorizationCredentials | None, session: 
     return user
 
 
-def get_current_user(credentials: HTTPAuthorizationCredentials | None = Security(bearer),
-                     session: Session = Depends(get_session)) -> User:
+def get_model(request: Request) -> BodyFatModel:
+    return request.app.state.bodyfat
+
+
+DbSession = Annotated[Session, Depends(get_session)]
+Model = Annotated[BodyFatModel, Depends(get_model)]
+Credentials = Annotated[HTTPAuthorizationCredentials | None, Security(bearer)]
+
+
+def get_current_user(credentials: Credentials, session: DbSession) -> User:
     return _user_from_token(credentials, session)
 
 
-def require_admin(user: User = Depends(get_current_user)) -> User:
+CurrentUser = Annotated[User, Depends(get_current_user)]
+
+
+def require_admin(user: CurrentUser) -> User:
     if user.role != "admin":
         raise HTTPException(status.HTTP_403_FORBIDDEN, "réservé aux administrateurs")
     return user
 
 
-def require_data_access(api_key: str | None = Security(api_key_header),
-                        credentials: HTTPAuthorizationCredentials | None = Security(bearer),
-                        session: Session = Depends(get_session)) -> str:
+Admin = Annotated[User, Depends(require_admin)]
+
+
+def require_data_access(api_key: Annotated[str | None, Security(api_key_header)], credentials: Credentials,
+                        session: DbSession) -> str:
     """API de données (C5) : clé partenaire OU jeton d'un administrateur."""
     if api_key:
         if constant_time_in(api_key, get_settings().data_api_key_set):
@@ -56,7 +71,3 @@ def require_data_access(api_key: str | None = Security(api_key_header),
     if user.role != "admin":
         raise HTTPException(status.HTTP_403_FORBIDDEN, "clé partenaire ou rôle administrateur requis")
     return "admin"
-
-
-def get_model(request: Request) -> BodyFatModel:
-    return request.app.state.bodyfat

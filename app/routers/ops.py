@@ -5,14 +5,14 @@ Le webhook est protégé par un jeton dédié (ALERT_WEBHOOK_TOKEN), distinct de
 """
 from collections import deque
 from datetime import UTC, datetime
+from typing import Annotated
 
 import structlog
-from fastapi import APIRouter, Depends, Header, HTTPException, status
+from fastapi import APIRouter, Header, HTTPException, status
 from prometheus_client import Counter
 
 from app.config import get_settings
-from app.deps import require_admin
-from app.models import User
+from app.deps import Admin
 from app.security import constant_time_in
 
 router = APIRouter(prefix="/api/v1/ops", tags=["Supervision"])
@@ -22,7 +22,7 @@ RECENT: deque[dict] = deque(maxlen=50)
 
 
 @router.post("/alerts", status_code=status.HTTP_202_ACCEPTED, include_in_schema=False)
-def receive_alerts(payload: dict, authorization: str | None = Header(default=None)):
+def receive_alerts(payload: dict, authorization: Annotated[str | None, Header()] = None):
     token = get_settings().alert_webhook_token
     if not token or not authorization or not constant_time_in(authorization.removeprefix("Bearer ").strip(), {token}):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "jeton du webhook invalide", {"WWW-Authenticate": "Bearer"})
@@ -38,5 +38,5 @@ def receive_alerts(payload: dict, authorization: str | None = Header(default=Non
 
 
 @router.get("/alerts", summary="Dernières alertes reçues (administrateurs)")
-def list_alerts(admin: User = Depends(require_admin)):
+def list_alerts(admin: Admin):
     return list(RECENT)

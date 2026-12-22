@@ -216,6 +216,31 @@ def test_summary_requires_profile_then_learns_from_logs(client):
     assert len(summary["prevision"]) > 10 and len(summary["historique"]) == 36
 
 
+@pytest.mark.parametrize("route", ["foods/1", "guidelines", "bodyfat"])
+def test_every_data_route_is_rate_limited(client, route):
+    headers = {"X-API-Key": "cle-partenaire-test"}
+    statuses = [client.get(f"/api/v1/data/{route}?page_size=1", headers=headers).status_code for _ in range(61)]
+    assert statuses[0] != 429 and statuses[-1] == 429
+
+
+def test_a_day_in_progress_does_not_change_the_summary(client):
+    # une banane au petit-déjeuner comptait comme l'apport de toute la journée : le poids tendance baissait de 0,28 kg
+    headers = auth(register(client, "petit-dejeuner@test.fr"))
+    client.put("/api/v1/me/profile", headers=headers, json=PROFILE)
+    for offset in range(20, 0, -1):
+        day = (date.today() - timedelta(days=offset)).isoformat()
+        client.post("/api/v1/me/measurements", headers=headers, json={"day": day, "weight_kg": 84})
+        meal = {"day": day, "label": "Repas", "quantity_g": 1000, "kcal_100g": 220}
+        client.post("/api/v1/me/meals", headers=headers, json=meal)
+    before = client.get("/api/v1/coach/summary", headers=headers).json()
+    client.post("/api/v1/me/meals", headers=headers, json={**meal, "day": date.today().isoformat(), "label": "Banane",
+                                                           "quantity_g": 120, "kcal_100g": 90})
+    after = client.get("/api/v1/coach/summary", headers=headers).json()
+    for key in ("depense", "tendance", "apport_moyen_14j"):
+        assert after[key] == before[key], key
+    assert after["historique"][-1]["apport"] == 108                                     # le repas reste affiché
+
+
 def test_forecast_and_model_card(client):
     headers = auth(register(client, "karim@test.fr"))
     points = client.post("/api/v1/coach/forecast", headers=headers,
