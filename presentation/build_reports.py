@@ -15,9 +15,10 @@ from datetime import date
 from pathlib import Path
 
 import markdown
+from pypdf import PdfReader
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from build_deck import to_pdf  # noqa: E402  (même impression PDF que le diaporama)
+from build_deck import save_outline, to_pdf  # noqa: E402  (même impression PDF que le diaporama)
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -417,6 +418,10 @@ def main() -> int:
         page = OUT / f"NutriPredict-{ep}.html"
         page.write_text(render(ep), encoding="utf-8")
         to_pdf(page, OUT / f"NutriPredict-{ep}.pdf")
+        pdf = PdfReader(OUT / f"NutriPredict-{ep}.pdf")
+        _, sections = pdf.outline   # la couverture, puis ses titres de niveau 2 : le sommaire et les sections
+        save_outline(ep, len(pdf.pages), [(item.title, pdf.get_destination_page_number(item) + 1)
+                                          for item in sections[1:] if not isinstance(item, list)])
         print(f"{ep} -> presentation/rapports/NutriPredict-{ep}.pdf")
     return 0
 

@@ -16,13 +16,13 @@ Aucun blocage. Défauts corrigés :
 | Critère | Constat | Correction |
 |---|---|---|
 | 2.4.7 | Focus de la vidéo invisible : son contour de 1 px écrasait `:focus-visible` | Contour de 3 px sur `video:focus-visible` |
-| 1.4.11 | Onglet choisi du nuage signalé par un soulignement jaune à 1,77:1, perdu en couleurs forcées | Soulignement vert foncé de 3 px, onglets masqués sans script |
-| 1.4.10 | À 320 px, le tableau du banc d'essai élargissait la ligne du coach (354 px) | Colonne `minmax(0, 1fr)`, tableau défilant dans son cadre |
+| 1.4.11 | Onglet choisi du nuage signalé par un soulignement jaune à 1,77:1, perdu en couleurs forcées | Carré vert plein devant la méthode choisie, bordé dans tous les cas |
+| 1.4.10 | À 320 px, le tableau du banc d'essai élargissait la ligne du coach (354 px) | Trois colonnes courtes, sans défilement |
 | 1.4.1 | Lien « Mentions légales » de la même couleur que le texte, sans soulignement | Lien souligné |
 | 3.3.1 | Calculateur : une saisie hors bornes gardait l'ancien résultat sans rien dire | Champ marqué `aria-invalid`, bornes affichées |
 | 4.1.3 | Le compteur animé du calculateur envoyait 44 annonces au lecteur d'écran | Une seule annonce, 500 ms après la saisie |
 | 1.4.11 | Bordure des champs à 2,69:1, points du nuage à 1,8:1 | Bordure `#737F70` (3,5:1), points à 70 % d'opacité (3,2:1) |
-| 1.3.1 | Quatre en-têtes de ligne vides dans le tableau des preuves | Tableau regroupé par domaine (`scope="rowgroup"`) |
+| 1.3.1 | Quatre en-têtes de ligne vides dans le tableau des preuves | Une ligne par mesure, chacune avec son en-tête (`scope="row"`) |
 | 1.2.1 | Vidéo sans équivalent textuel | « Ce que montre la vidéo », étape par étape |
 | 1.4.10 | Bouton Copier qui masquait une partie de la commande à 320 px | Marge au-dessus du code |
 | 1.4.13 | Étiquette du nuage impossible à fermer au clavier | Échap la ferme |
@@ -36,6 +36,13 @@ Corrigé aussi :
 - ordre de lecture du haut de page ;
 - logo du pied de page décoratif ;
 - échec de la copie annoncé.
+
+Refonte du 22 décembre 2026, revérifiée dans Chrome de 320 à 1 920 px, en français et en anglais, sur l'accueil, les mentions légales et le lecteur de rapports :
+
+- barre fixe avec la section en cours (`aria-current`) ; sur téléphone, un `popover` natif qu'Échap ferme et qui marche sans script ;
+- aucun texte sous 16 px (hors figures), aucun défilement horizontal ;
+- contraste mesuré sur les pixels, dégradés compris : 4,5:1 au moins ;
+- rapports lus dans le lecteur PDF du navigateur, avec un sommaire en liens ; sur téléphone, le PDF s'ouvre dans le lecteur de l'appareil.
 
 Le chiffre affiché sans script (2 290) ne correspondait pas au calcul (2 302). Il est désormais calculé par `app/science.py`.
 

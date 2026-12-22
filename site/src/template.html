@@ -37,55 +37,45 @@
   </div>
   <a class="skip" href="#main">$skip</a>
 
-  <header class="hero" id="top">
-    <a class="wordmark" href="$home"><img src="${root}assets/img/logo-horizontal.svg" alt="NutriPredict" width="206" height="30"></a>
-    <nav class="nav" aria-label="$nav_label">
-      <a href="#methode">$nav_method</a>
-      <a href="#modele">$nav_model</a>
-      <a href="#coach">$nav_coach</a>
-      <a href="#installer">$nav_install</a>
-      <a href="$nav_github_href">$nav_github</a>
-      <a class="lang" href="$other_href" hreflang="$other_lang" lang="$other_lang">$other_name</a>
-    </nav>
-    <h1 class="hero-title"><span class="line"><span>$h1_a</span></span><span class="line"><span>$h1_b</span></span></h1>
-    <div class="hero-talk">
-      <p class="hero-lede">$hero_lede</p>
-      <a class="button" href="#installer">$hero_cta</a>
-    </div>
-    <figure class="hero-picture">
-      <div class="figure-block"><strong data-from="2890" data-to="2630">$hero_number</strong><span>$hero_figure</span></div>
-      <img src="${root}assets/img/chou.webp" alt="$hero_alt" width="1200" height="978">
-    </figure>
-  </header>
+  $bar
 
   <main id="main">
-    <section class="demo" aria-label="$demo_label">
-      <figure>
-        <video controls muted playsinline preload="none" poster="${root}assets/video/demo-poster.webp" width="960" height="600">
-          <source src="${root}assets/video/demo.webm" type="video/webm">
-          <source src="${root}assets/video/demo.mp4" type="video/mp4">
-        </video>
-        <figcaption>$demo_caption</figcaption>
-      </figure>
-      <details class="demo-text"><summary>$demo_summary</summary><ol>$demo_steps</ol></details>
+    <section class="hero light" id="top" aria-labelledby="hero-title">
+      <img class="hero-picture" src="${root}assets/img/chou.webp" alt="$hero_alt" width="1200" height="978" fetchpriority="high">
+      <div class="hero-talk">
+        <h1 class="hero-title" id="hero-title"><span class="line"><span>$h1_a</span></span><span class="line"><span>$h1_b</span></span></h1>
+        <p class="hero-lede">$hero_lede</p>
+        <p class="hero-note">$hero_title_note</p>
+        <p class="hero-actions"><a class="button" href="#dossier">$hero_reports</a> <a class="quiet" href="#installer">$hero_cta</a></p>
+      </div>
+      <p class="figure-block"><strong data-from="2890" data-to="2630">$hero_number</strong><span>$hero_figure</span></p>
+    </section>
+
+    <section class="demo" aria-labelledby="demo-title">
+      <div>
+        <h2 id="demo-title">$demo_title</h2>
+        <p>$demo_caption</p>
+        <details><summary>$demo_summary</summary><ol>$demo_steps</ol></details>
+      </div>
+      <video controls muted playsinline preload="none" poster="${root}assets/video/demo-poster.webp" width="960" height="600" aria-labelledby="demo-title">
+        <source src="${root}assets/video/demo.webm" type="video/webm">
+        <source src="${root}assets/video/demo.mp4" type="video/mp4">
+      </video>
     </section>
 
     <section class="method" id="methode" aria-labelledby="methode-title">
-      <div class="method-head" data-reveal>
-        <h2 id="methode-title">$method_title</h2>
-        <p>$method_text</p>
-      </div>
+      <div class="head"><h2 id="methode-title">$method_title</h2><p>$method_text</p></div>
       $diagram
-      <div class="method-steps" data-reveal>$steps</div>
+      <div class="method-steps">$steps</div>
     </section>
 
-    <section class="calc" aria-labelledby="calc-title">
-      <div class="calc-text" data-reveal>
+    <section class="calc" id="calcul" aria-labelledby="calc-title">
+      <div class="calc-text">
         <h2 id="calc-title">$calc_title</h2>
         <p>$calc_text</p>
-        <p class="note">$calc_private</p>
+        $hall
       </div>
-      <form class="calc-form" id="calc" data-ui data-reveal>
+      <form class="calc-form" id="calc" data-ui>
         <fieldset class="sex">
           <legend>$calc_sex</legend>
           <label><input type="radio" name="sex" value="F" checked> $calc_f</label>
@@ -104,79 +94,65 @@
         </label>
         <output class="calc-result" for="calc" aria-live="off" data-template-formula="$calc_formula" data-template-range="$calc_range">
           <span class="calc-figure">$calc_default</span>
+          <span class="calc-spread" aria-hidden="true"></span>
           <span class="calc-line">$calc_noscript</span>
         </output>
         <p class="sr" role="status" id="calc-status"></p>
+        <p class="note">$calc_private</p>
       </form>
-      $hall
     </section>
 
     <section class="model" id="modele" aria-labelledby="modele-title">
-      <div class="model-plate" id="nuage" role="tabpanel" tabindex="0" aria-labelledby="tab-modele" data-reveal><figure>
+      <figure id="nuage" role="tabpanel" tabindex="0" aria-labelledby="tab-modele">
         $scatter
         <figcaption>$scatter_caption</figcaption>
-      </figure></div>
-      <div class="model-text" data-reveal>
-        <div class="tabs" role="tablist" aria-label="$tabs_label">$tabs</div>
-        <div>
-          <h2 id="modele-title">$model_title</h2>
-          <p>$model_text</p>
-          <p class="model-mae" aria-live="polite" aria-atomic="true"><strong id="mae">$mae_value</strong> $model_mae</p>
-        </div>
-        <div class="model-actions">
-          <a class="cell cell-ink" href="$model_report">$model_action_a</a>
-          <a class="cell" href="https://github.com/Rateur/nutri-predict/blob/main/ml/train_bodyfat.py">$model_action_b</a>
-        </div>
+      </figure>
+      <div class="model-text">
+        <h2 id="modele-title">$model_title</h2>
+        <p>$model_text</p>
+        <p class="tabs-label" id="tabs-label">$tabs_label</p>
+        <div class="tabs" role="tablist" aria-labelledby="tabs-label">$tabs</div>
+        <p class="links"><a href="$model_report">$model_action_a</a> <a href="https://github.com/Rateur/nutri-predict/blob/main/ml/train_bodyfat.py">$model_action_b</a></p>
       </div>
     </section>
 
-    <section class="coach" id="coach" aria-labelledby="coach-title">
-      <h2 id="coach-title" data-reveal>$coach_title</h2>
+    <section class="coach light" id="coach" aria-labelledby="coach-title">
+      <div class="head"><h2 id="coach-title">$coach_title</h2><p>$route_text</p></div>
       $route
-      $rows
+    </section>
+    <section class="models" aria-labelledby="models-title">
+      <div class="head"><h2 id="models-title">$models_title</h2><p>$models_text <a class="source" href="https://github.com/Rateur/nutri-predict/blob/main/docs/veille/modeles-locaux.md">$source</a></p></div>
+      $models
     </section>
 
-    <section class="proof" aria-labelledby="proof-title">
-      <h2 id="proof-title" data-reveal><span>$proof_a</span> <span class="indent">$proof_b</span></h2>
-      <div class="table-wrap">$table</div>
-      <div class="stack" data-reveal><h3>$stack_title</h3>$stack</div>
+    <section class="proof" id="resultats" aria-labelledby="proof-title">
+      <div class="head"><h2 id="proof-title">$proof_title</h2><p>$proof_text</p></div>
+      $table
+    </section>
+    <section class="stack" aria-labelledby="stack-title" data-reveal>
+      <h2 id="stack-title">$stack_title</h2>
+      <div class="layers">$stack</div>
     </section>
 
-    <section class="about" aria-labelledby="about-title">
-      <ul class="about-facts" data-reveal>$facts</ul>
-      <div class="about-text" data-reveal>
-        <h2 id="about-title">$about_title</h2>
-        <p class="statement"><img class="portrait" src="${root}assets/img/portrait.webp" alt="$portrait_alt" width="320" height="320">$about_a</p>
-        <p class="soft">$about_b</p>
-        <p class="soft">$about_c</p>
-      </div>
+    <section class="file light" id="dossier" aria-labelledby="file-title">
+      <div class="head"><h2 id="file-title">$file_title</h2><p>$file_text</p></div>
+      <ul class="reports">$reports</ul>
+      <ul class="links">$file_links</ul>
+      <p class="author"><img src="${root}assets/img/portrait.webp" alt="$portrait_alt" width="320" height="320" loading="lazy"><span>$file_about <a href="https://valentinperies.fr">$file_portfolio</a></span></p>
     </section>
 
-    <section class="install" aria-labelledby="install-title">
-      <div class="strip" aria-hidden="true">
-        <div><img src="${root}assets/img/haricot.webp" alt="" width="1200" height="1112" loading="lazy"></div>
-        <div><img src="${root}assets/img/navets.webp" alt="" width="1200" height="860" loading="lazy"></div>
-        <div><img src="${root}assets/img/carottes.webp" alt="" width="1200" height="771" loading="lazy"></div>
-      </div>
-      <div class="band" id="installer">
-        <div class="band-text" data-reveal>
-          <h2 id="install-title">$install_title</h2>
-          <p class="band-statement">$install_statement</p>
-          <p>$install_text</p>
-          <div class="commands">$install_code</div>
-          <p class="needs">$install_needs</p>
-        </div>
-      </div>
+    <section class="install" id="installer" aria-labelledby="install-title">
+      <img class="install-picture" src="${root}assets/img/carottes.webp" alt="" width="1200" height="771" loading="lazy">
+      <div class="head"><h2 id="install-title">$install_title</h2><p>$install_text</p></div>
+      <div class="commands">$install_code</div>
+      <p class="needs">$install_needs</p>
     </section>
   </main>
 
   <footer class="footer">
     <div class="footer-cols">$footer_cols</div>
-    <div class="footer-mark"><img src="${root}assets/img/logo-horizontal-dark.svg" alt="" width="411" height="60" loading="lazy"></div>
+    <img class="footer-mark" src="${root}assets/img/logo-horizontal-dark.svg" alt="" width="411" height="60" loading="lazy">
     <p class="legal">$legal <a href="$legal_href">$legal_link</a></p>
   </footer>
-  <dialog class="lightbox" aria-label="$zoom_label">
-    <button type="button" class="lightbox-close" autofocus>$zoom_close</button>
-  </dialog>
 </body>
 </html>

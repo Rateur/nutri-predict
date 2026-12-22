@@ -926,7 +926,16 @@ def to_pdf(html_path: Path, pdf_path: Path) -> None:
         return
     subprocess.run([browser, "--headless=new", "--disable-gpu", "--no-pdf-header-footer", "--allow-file-access-from-files",
                     "--virtual-time-budget=15000",  # laisse les scripts (Mermaid) dessiner avant l'impression
+                    "--generate-pdf-document-outline",   # signets : un titre, une page
                     f"--print-to-pdf={pdf_path}", html_path.as_uri()], check=True, capture_output=True, timeout=180)
+
+
+def save_outline(name: str, pages: int, chapters: list[tuple[str, int]]) -> None:
+    """Page de chaque chapitre d'un PDF, pour le lecteur du site (site/build.py, sans dépendance, ne lit pas les PDF)."""
+    path = HERE / "rapports" / "sommaire.json"
+    outline = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    outline[name] = {"pages": pages, "chapitres": chapters}
+    path.write_text(json.dumps(dict(sorted(outline.items())), ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
 
 
 def main() -> int:
@@ -936,6 +945,7 @@ def main() -> int:
     notes.write_text(render_notes(), encoding="utf-8")
     to_pdf(deck, HERE / "NutriPredict-soutenance.pdf")
     to_pdf(notes, HERE / "NutriPredict-notes-orateur.pdf")
+    save_outline("diaporama", len(S), [(TITLES[ep], next(i for i, s in enumerate(S, start=1) if s["ep"] == ep)) for ep in DURATIONS])
     per_ep = ", ".join(f"{ep} {sum(s['sec'] for s in S if s['ep'] == ep) // 60} min" for ep in DURATIONS)
     print(f"{len(S)} diapositives ({per_ep}) -> presentation/*.pdf")
     return 0

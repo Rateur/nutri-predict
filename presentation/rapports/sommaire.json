@@ -1,0 +1,208 @@
+{
+ "E1": {
+  "pages": 14,
+  "chapitres": [
+   [
+    "Présentation du projet",
+    3
+   ],
+   [
+    "C1 — Extraction automatisée des données",
+    4
+   ],
+   [
+    "C2 — Requêtes SQL",
+    5
+   ],
+   [
+    "C3 — Agrégation et nettoyage",
+    5
+   ],
+   [
+    "C4 — Base de données conforme au RGPD",
+    6
+   ],
+   [
+    "C5 — API REST de mise à disposition des données",
+    8
+   ],
+   [
+    "Annexe A — Modélisation Merise et installation de la base",
+    9
+   ],
+   [
+    "Annexe B — Registre des activités de traitement",
+    12
+   ]
+  ]
+ },
+ "E2": {
+  "pages": 30,
+  "chapitres": [
+   [
+    "Le besoin",
+    3
+   ],
+   [
+    "C6 — Organisation de la veille",
+    3
+   ],
+   [
+    "C6 — Synthèse réglementaire",
+    5
+   ],
+   [
+    "C6 — Synthèse technique",
+    7
+   ],
+   [
+    "C7 — Benchmark des services d'IA",
+    8
+   ],
+   [
+    "C7 — Veille et banc d'essai des modèles locaux",
+    10
+   ],
+   [
+    "C8 — Paramétrage du service d'IA",
+    15
+   ],
+   [
+    "Annexe A — Synthèse de veille de la semaine 49, annotée",
+    21
+   ],
+   [
+    "Annexe B — Banc d'essai : résultats bruts",
+    30
+   ]
+  ]
+ },
+ "E3": {
+  "pages": 20,
+  "chapitres": [
+   [
+    "Le modèle fourni à l'application",
+    3
+   ],
+   [
+    "Paramètres pris en compte",
+    5
+   ],
+   [
+    "C9 — API REST exposant le modèle",
+    7
+   ],
+   [
+    "C10 — Intégration dans l'application",
+    8
+   ],
+   [
+    "C11 — Monitoring du modèle",
+    9
+   ],
+   [
+    "C12 — Tests automatisés du modèle",
+    14
+   ],
+   [
+    "C13 — Chaîne de livraison continue du modèle (MLOps)",
+    18
+   ],
+   [
+    "Annexe A — Chaîne MLOps (.github/workflows/mlops.yml)",
+    19
+   ]
+  ]
+ },
+ "E4": {
+  "pages": 22,
+  "chapitres": [
+   [
+    "C14 — Analyse du besoin",
+    3
+   ],
+   [
+    "C15 — Cadre technique et preuve de concept",
+    6
+   ],
+   [
+    "C16 — Coordination agile",
+    9
+   ],
+   [
+    "C17 — Développement des composants et des interfaces",
+    10
+   ],
+   [
+    "C18 — Intégration continue",
+    14
+   ],
+   [
+    "C19 — Livraison continue",
+    15
+   ],
+   [
+    "Annexe A — Intégration continue(.github/workflows/ci.yml)",
+    16
+   ],
+   [
+    "Annexe B — Livraison continue (.github/workflows/cd.yml)",
+    20
+   ],
+   [
+    "Annexe C — Image Docker (Dockerfile)",
+    22
+   ]
+  ]
+ },
+ "E5": {
+  "pages": 12,
+  "chapitres": [
+   [
+    "C20 — Surveillance de l'application",
+    3
+   ],
+   [
+    "C21 — Résolution d'un incident",
+    5
+   ],
+   [
+    "Autres incidents traités avec la même méthode",
+    7
+   ],
+   [
+    "Annexe A — Installation et test de la supervision",
+    8
+   ],
+   [
+    "Annexe B — Incident : l'alerte sur les erreurs du LLM",
+    11
+   ]
+  ]
+ },
+ "diaporama": {
+  "pages": 63,
+  "chapitres": [
+   [
+    "E1 — Collecte, stockage et mise à disposition des données",
+    1
+   ],
+   [
+    "E2 — Veille, benchmark et paramétrage d'un service d'IA",
+    15
+   ],
+   [
+    "E3 — Exposer, intégrer, monitorer et livrer le modèle",
+    27
+   ],
+   [
+    "E4 — Concevoir et réaliser l'application",
+    41
+   ],
+   [
+    "E5 — Surveiller l'application et résoudre un incident",
+    55
+   ]
+  ]
+ }
+}

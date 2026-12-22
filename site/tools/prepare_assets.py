@@ -32,10 +32,6 @@ ENGRAVINGS = {   # fichier original -> nom publié
 }
 CAPTURES = {     # capture -> (nom publié, recadrage gauche, haut, droite, bas)
     "04-coach.png": ("coach", 140, 205, 985, 945),
-    "04-coach.png#calcule": ("coach-calcule", 140, 205, 985, 575),     # dépense réelle, chiffre de l'outil
-    "04-coach.png#sources": ("coach-sources", 140, 578, 985, 945),     # page de Santé publique France citée
-    "04-coach.png#garde-fou": ("coach-garde-fou", 140, 950, 985, 1230),  # garde-fou avant le modèle de langage
-    "06-profil-antecedents.png": ("antecedents", 130, 625, 890, 875),
     "02-bilan.png": ("bilan", 130, 100, 1300, 500),
     "03-journal.png": ("journal", 630, 180, 1300, 760),
 }
