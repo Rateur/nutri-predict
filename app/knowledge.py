@@ -14,6 +14,10 @@ c d j l m n s t y est sont ete etre avoir fait plus moins comme si tout tous tou
 quoi quel quelle quels quelles combien comment pourquoi faut dois peux puis""".split())
 
 
+# Mots de la question qui n'apparaissent pas sous cette forme dans le document : « boire » y est dit « boisson ».
+SYNONYMS = {"boire": ("boisson", "boissons"), "bois": ("boisson", "boissons")}
+
+
 def tokenize(text: str) -> list[str]:
     text = unicodedata.normalize("NFKD", text.lower())
     text = "".join(c for c in text if not unicodedata.combining(c))
@@ -31,7 +35,7 @@ class BM25Index:
         self.idf = {term: math.log(1 + (n - df + 0.5) / (df + 0.5)) for term, df in frequency.items()}
 
     def search(self, query: str, k: int = 3) -> list[dict]:
-        terms = tokenize(query)
+        terms = [term for word in tokenize(query) for term in SYNONYMS.get(word, (word,))]
         scored = []
         for index, doc in enumerate(self.docs):
             score = 0.0
@@ -44,3 +48,12 @@ class BM25Index:
                 scored.append((score, index))
         scored.sort(reverse=True)
         return [{**self.passages[i], "score": round(s, 2)} for s, i in scored[:k]]
+
+    def excerpt(self, query: str, text: str, size: int = 450) -> str:
+        """Le début du passage, ou la phrase qui parle de la question si elle vient plus loin."""
+        terms = {term for word in tokenize(query) for term in SYNONYMS.get(word, (word,)) if term in self.idf}
+        rarest = max(terms, key=self.idf.get, default=None)
+        if rarest is None or rarest in tokenize(text[:size]):
+            return text[:size]
+        starts = [0, *(m.end() for m in re.finditer(r"[.;:!?•\uf020]\s+", text))]
+        return text[max((s for s in starts if rarest in tokenize(text[s:s + size])), default=0):][:size]

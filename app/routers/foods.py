@@ -4,7 +4,7 @@ from typing import Annotated
 
 import httpx
 from fastapi import APIRouter, HTTPException, Path, Query, status
-from sqlalchemy import and_, case, select
+from sqlalchemy import and_, case, func, select
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
@@ -27,7 +27,8 @@ def search_foods(session: Session, q: str, limit: int) -> list[Food]:
     key = " ".join(words)
     # D'abord l'aliment de base (« banane, crue » avant « banane plantain »), puis les noms qui commencent par la
     # recherche, puis par son premier mot, puis les autres ; Ciqual (aliments génériques) avant les produits de marque.
-    rank = case((Food.name_search.like(f"{key},%"), 0), (Food.name_search.like(f"{key}%"), 1),
+    plain = func.replace(Food.name_search, ",", "")   # « riz blanc cuit » vise « riz blanc, cuit », pas « riz blanc étuvé, cuit »
+    rank = case((Food.name_search.like(f"{key},%"), 0), (plain.like(f"{key}%"), 1),
                 (Food.name_search.like(f"{words[0]}%"), 2), else_=3)
     return session.scalars(select(Food).where(and_(*(Food.name_search.like(f"%{w}%") for w in words)))
                            .order_by(rank, case((Food.source == "ciqual", 0), else_=1), Food.name).limit(limit)).all()

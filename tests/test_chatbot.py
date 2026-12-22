@@ -1,5 +1,6 @@
 """Tests du chatbot : recherche BM25, garde-fous, mode de secours, LLM simulé avec appels d'outils."""
 import json
+import re
 from datetime import date, timedelta
 
 import httpx
@@ -189,6 +190,55 @@ def test_fallback_answers_with_the_coach_numbers(client, headers):
     assert "visez environ" in target["answer"] and "sans" not in target["disclaimer"]
 
 
+# QA du 21/12 et démo du 22/12 : le mode secours répondait à côté à des questions courantes.
+@pytest.mark.parametrize("question, expected, unexpected", [
+    ("Combien de calories pour perdre 0,5 kg par semaine ?", r"visez environ .*kcal par jour.*kg par semaine", "pas trouvé"),
+    ("Combien manger pour maigrir ?", r"visez environ .*kcal par jour", "Santé publique"),
+    ("Quand vais-je atteindre mon objectif ?", r"Poids tendance actuel : \d+,\d+ kg.*kg", "visez"),
+    ("Combien je pèserai dans 3 mois ?", r"Poids tendance actuel", "visez"),
+    ("Combien dois-je manger par jour pour atteindre mon objectif ?", r"visez environ", "Poids tendance"),
+    ("calories pomme", r"^Pomme.*\d+ kcal pour 100 g \(protéines \d+,\d g", "pas trouvé"),
+    ("Combien de calories dans 150 g de pomme ?", r"52 kcal pour 100 g.*Pour 150 g : 78 kcal", "pas trouvé"),
+    ("Quelle est ma masse grasse ?", r"estimée à \d+,\d %", r"\d\.\d"),
+    ("Quel est mon IMC ?", r"Votre IMC est de \d+,\d \(corpulence normale\)", "Santé publique"),
+    ("Bonjour !", r"^Bonjour.*votre dépense", "pas trouvé"),
+    ("Combien d'eau boire par jour ?", r"seule boisson recommandée", "alcool"),
+    ("Combien de sel par jour ?", r"\bsel\b", "jambon"),
+])
+def test_fallback_answers_the_question_asked(client, headers, question, expected, unexpected):
+    reply = client.post("/api/v1/chat", headers=headers, json={"message": question}).json()
+    assert reply["mode"] == "secours" and re.search(expected, reply["answer"], re.S), reply["answer"]
+    assert not re.search(unexpected, reply["answer"]), reply["answer"]
+
+
+def test_fallback_shows_only_the_page_it_quotes(client, headers):
+    """Trois extraits sont lus, un seul est cité : les deux autres pages apparaissaient quand même dans les sources."""
+    reply = client.post("/api/v1/chat", headers=headers, json={"message": "Combien de poisson par semaine ?"}).json()
+    assert {source["page"] for source in reply["sources"]} == {int(re.search(r"\[p\. (\d+)\]", reply["answer"])[1])}
+
+
+@pytest.mark.parametrize("message, history, joined", [
+    ("Combien de calories pour perdre 0,5 kg par semaine ?", [], True),       # Gemma demandait la dépense au lieu de la lire
+    ("Quelle est ma dépense réelle ?", [], True),
+    ("Donne-moi une idée de dîner", [], True),
+    ("Et pour deux fois moins ?", [{"role": "user", "content": "Combien dois-je manger ?"}], True),
+    ("Combien de calories dans une pomme ?", [], False),                      # minimisation : aucune donnée de santé jointe
+    ("Combien de fois par semaine faut-il manger du poisson ?", [], False),
+    ("Quelle est la capitale de l'Australie ?", [], False),
+])
+def test_summary_is_joined_when_the_question_is_about_the_person(client, headers, monkeypatch, message, history, joined):
+    sent = []
+
+    def handler(request: httpx.Request):
+        sent.append(json.loads(request.content)["messages"])
+        return httpx.Response(200, json={"choices": [{"message": {"role": "assistant", "content": "Voilà."}}]})
+
+    _mock_llm(monkeypatch, handler)
+    reply = client.post("/api/v1/chat", headers=headers, json={"message": message, "history": history}).json()
+    system = " ".join(m["content"] for m in sent[0] if m["role"] == "system")
+    assert ("objectif_calorique" in system) is joined and ("get_user_summary" in reply["tools"]) is joined
+
+
 def _mock_llm(monkeypatch, handler):
     real_client = httpx.Client
     monkeypatch.setattr("app.chatbot.httpx.Client", lambda *a, **k: real_client(transport=httpx.MockTransport(handler)))
@@ -217,8 +267,9 @@ def test_llm_tool_calling_loop(client, headers, monkeypatch):
     _mock_llm(monkeypatch, handler)
     reply = client.post("/api/v1/chat", headers=headers, json={"message": "Que dois-je manger ?",
                                                                "history": [{"role": "user", "content": "Bonjour"}]}).json()
-    # extraits officiels toujours fournis d'abord, puis les outils choisis par le modèle
-    assert reply["mode"] == "llm" and reply["tools"] == ["search_guidelines", "get_user_summary", "search_guidelines"]
+    # extraits officiels et bilan fournis d'abord (la question parle de la personne), puis les outils choisis par le modèle
+    assert reply["mode"] == "llm"
+    assert reply["tools"] == ["search_guidelines", "get_user_summary", "get_user_summary", "search_guidelines"]
     assert "kcal par jour" in reply["answer"] and reply["sources"]
     assert requests[0]["tools"] and requests[0]["messages"][0]["role"] == "system"
     assert "chat@test.fr" not in json.dumps(requests)            # aucune identité envoyée au fournisseur
