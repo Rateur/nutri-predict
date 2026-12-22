@@ -49,7 +49,7 @@ async function api(path, { method = "GET", body, retry = true } = {}) {
   const response = await fetch(path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
   if (response.status === 401 && retry && state.refresh && !path.startsWith("/api/v1/auth/")) {
     if (await refreshTokens()) return api(path, { method, body, retry: false });
-    endSession("Votre session a expiré. Reconnectez-vous.");
+    endSession("Votre session a expiré. Reconnectez-vous.", true);
   }
   if (response.status === 204) return null;
   const payload = await response.json().catch(() => null);
@@ -104,10 +104,12 @@ function refreshTokens() {
 }
 
 // Fin de session : la page est rechargée, pour que rien du compte (conversation, bilan, journal) ne reste à l'écran ni
-// ne parte avec la première question du compte suivant. Le message est affiché après le rechargement.
-function endSession(notice = "") {
+// ne parte avec la première question du compte suivant. Les formulaires sont vidés avant : Firefox garde leur contenu
+// d'un chargement à l'autre. Le message est affiché après le rechargement.
+function endSession(notice = "", expired = false) {
   sessionStorage.removeItem("np_refresh");
-  sessionStorage.setItem("np_notice", notice);
+  sessionStorage.setItem(expired ? "np_expired" : "np_notice", notice);
+  for (const form of document.forms) form.reset();
   location.reload();
 }
 
@@ -583,7 +585,10 @@ $("#export-btn").addEventListener("click", async () => {
   toast("Données téléchargées");
 });
 
-$("#delete-btn").addEventListener("click", () => $("#confirm-dialog").showModal());
+$("#delete-btn").addEventListener("click", () => {
+  $("#confirm-dialog").returnValue = "";   // Échap ne la change pas : sans cela, « confirm » d'un essai raté resterait
+  $("#confirm-dialog").showModal();
+});
 $("#confirm-dialog").addEventListener("close", async () => {
   if ($("#confirm-dialog").returnValue !== "confirm") return;
   await api("/api/v1/me", { method: "DELETE" });
@@ -627,9 +632,9 @@ $("#toggle-auth").addEventListener("click", () => {
 window.addEventListener("hashchange", () => { if (state.access) route(); });
 
 (async function start() {
-  const notice = sessionStorage.getItem("np_notice");
-  sessionStorage.removeItem("np_notice");
+  if (state.refresh && !(await refreshTokens())) return endSession("Votre session a expiré. Reconnectez-vous.", true);
+  const [notice, expired] = ["np_notice", "np_expired"].map((key) => { const text = sessionStorage.getItem(key); sessionStorage.removeItem(key); return text; });
+  if (state.access) await showApp(); else showAuth();
   if (notice) toast(notice);
-  if (state.refresh && await refreshTokens()) await showApp();
-  else showAuth();
+  if (expired) $("#login-error").textContent = expired;   // reste affiché, et le champ qui a le focus le cite
 })();

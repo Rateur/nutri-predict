@@ -79,6 +79,15 @@ def test_badges_and_chart_marks_are_contrasted():
     assert contrast(css_color(".series-band", "stroke"), VARS["fond"]) >= 3
 
 
+def test_account_deletion_needs_a_fresh_confirmation():
+    """Après une suppression en échec, returnValue restait à « confirm » : rouvrir la fenêtre puis Échap relançait la
+    suppression (MDN, HTMLDialogElement.returnValue : Échap ne change pas la valeur de retour)."""
+    script = (STATIC / "app.js").read_text(encoding="utf-8")
+    opening = re.search(r'\$\("#delete-btn"\).*?showModal\(\)', script, re.S).group(0)
+    assert 'returnValue = ""' in opening
+    assert next(attrs for tag, attrs in TAGS if tag == "dialog")["role"] == "alertdialog"
+
+
 def test_parallel_calls_share_one_token_refresh():
     """Le Journal lance deux appels ensemble : avec un jeton d'accès expiré, chacun renouvelait avec le même jeton de
     renouvellement ; le serveur voyait le second comme une réutilisation, révoquait toutes les sessions et déconnectait
@@ -95,4 +104,5 @@ def test_every_end_of_session_reloads_the_page():
     end = re.search(r"function endSession\(.*?\n\}", script, re.S).group(0)
     assert 'sessionStorage.removeItem("np_refresh")' in end and "location.reload()" in end
     assert script.count('sessionStorage.removeItem("np_refresh")') == 1
-    assert script.count("endSession(") == 4                 # la fonction, déconnexion, suppression, session expirée
+    assert script.count("endSession(") == 5                 # la fonction, déconnexion, suppression, session expirée (deux fois)
+    assert "form.reset()" in end                            # Firefox garde le contenu des champs d'un chargement à l'autre
