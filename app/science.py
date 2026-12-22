@@ -75,7 +75,7 @@ CONDITIONS = {
     "medicament_poids": "traitement qui peut influencer le poids",
 }
 BMI_UNDERWEIGHT = 18.5
-UNDERWEIGHT_ADVICE = ("IMC inférieur à 18,5 : le coach ne propose pas de perte de poids, l'objectif est ramené au maintien. "
+UNDERWEIGHT_ADVICE = ("IMC inférieur à 18,5 : le coach ne propose pas de perte de poids. "
                       "Parlez-en à un professionnel de santé.")
 NO_DEFICIT = {"tca", "grossesse_allaitement"}       # aucun déficit calorique proposé
 CAPPED_DEFICIT = {"diabete", "renale", "cardiaque"}  # déficit plafonné, avec suivi médical

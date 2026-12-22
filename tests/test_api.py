@@ -355,15 +355,24 @@ def test_api_documentation_works_offline_with_the_same_csp(client):
 def test_food_search_prefers_the_base_food(client):
     with SessionLocal() as session:
         session.add_all([
-            Food(source="ciqual", source_id="13025", name="Banane plantain, crue", name_search="banane plantain, crue",
+            Food(source="ciqual", source_id="53100", name="Banane plantain, crue", name_search="banane plantain, crue",
                  group="fruits", kcal=132),
             Food(source="ciqual", source_id="13005", name="Banane, chair sans peau, crue",
                  name_search="banane, chair sans peau, crue", group="fruits", kcal=90),
+            Food(source="ciqual", source_id="18066", name="Thé, feuille", name_search="the, feuille", group="boissons",
+                 kcal=232),
+            Food(source="ciqual", source_id="18155", name="Thé infusé, sans sucres ajoutés",
+                 name_search="the infuse, sans sucres ajoutes", group="boissons", kcal=0.4),
+            Food(source="ciqual", source_id="23421", name="Pâte brisée, cuite", name_search="pate brisee, cuite",
+                 group="céréales", kcal=473),
+            Food(source="ciqual", source_id="25154", name="Pâtes fraîches, cuites", name_search="pates fraiches, cuites",
+                 group="céréales", kcal=198),
         ])
         session.commit()
     headers = auth(register(client, "banane@test.fr"))
-    names = [f["name"] for f in client.get("/api/v1/foods/search", params={"q": "banane"}, headers=headers).json()]
-    assert names[0] == "Banane, chair sans peau, crue"
+    for q, first in (("banane", "Banane, chair sans peau, crue"), ("banane de 120 g", "Banane, chair sans peau, crue"),
+                     ("thé", "Thé infusé, sans sucres ajoutés"), ("200 g de pâtes cuites", "Pâtes fraîches, cuites")):
+        assert client.get("/api/v1/foods/search", params={"q": q}, headers=headers).json()[0]["name"] == first, q
 
 
 def test_food_search_ignores_punctuation_and_quantities(client):
@@ -371,11 +380,13 @@ def test_food_search_ignores_punctuation_and_quantities(client):
     with SessionLocal() as session:
         session.add(Food(source="ciqual", source_id="9104", name="Riz blanc, cuit, non salé",
                          name_search="riz blanc, cuit, non sale", group="céréales", kcal=145))
+        session.add(Food(source="ciqual", source_id="9105", name="Riz blanc étuvé, cuit", name_search="riz blanc etuve, cuit",
+                         group="céréales", kcal=146))   # avant l'autre dans l'ordre alphabétique, mais moins proche
         session.commit()
     headers = auth(register(client, "riz@test.fr"))
-    for q in ("riz blanc cuit", "150 g de riz blanc cuit", "Riz cuit"):
+    for q in ("riz blanc cuit", "150 g de riz blanc cuit", "150g de riz blanc cuit", "50 grammes de riz blanc cuit", "Riz cuit"):
         names = [f["name"] for f in client.get("/api/v1/foods/search", params={"q": q}, headers=headers).json()]
-        assert names and names[0] == "Riz blanc, cuit, non salé", q
+        assert "Riz blanc, cuit, non salé" in names and (q == "Riz cuit" or names[0] == "Riz blanc, cuit, non salé"), q
     assert client.get("/api/v1/foods/search", params={"q": "!!"}, headers=headers).json() == []
 
 

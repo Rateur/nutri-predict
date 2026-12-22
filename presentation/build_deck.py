@@ -26,6 +26,7 @@ def local_rows() -> list[list[str]]:
     out = []
     for r in sorted(rows, key=score, reverse=True):
         name = r["modele"] if r["modele"] != "gemma4:26b" else "<strong>gemma4:26b</strong>"
+        name += f" (coach {r['coach']})" if "coach" in r else ""
         out.append([name, f"{str(r['taille_disque_go']).replace('.', ',')} Go", r["bon_outil"], r["exactes"],
                     f"{str(r['latence_mediane_s']).replace('.', ',')} s"])
     return out
@@ -342,7 +343,7 @@ slide("E2", "C6", "Synthèse réglementaire", 120, cols(
 
 slide("E2", "C6", "Synthèse technique", 90, cols(
     ul("<strong>Appel d'outils</strong> : format commun Mistral, OpenAI, Ollama → client unique, aucun enfermement",
-       "<strong>BM25</strong> pour 102 passages : &lt; 1 ms, explicable, rien à héberger",
+       "<strong>BM25</strong> sur les pages de recommandations : &lt; 1 ms, explicable, rien à héberger",
        "MCP : surdimensionné pour 5 outils internes, piste pour plus tard"),
     table(["OWASP LLM 2025", "Mesure"], [["LLM01 Injection", "résultats d'outils = données, outils en lecture seule"],
                                         ["LLM02 Fuite", "ni nom ni e-mail envoyés"], ["LLM06 Agentivité", "5 outils, 4 tours, 5 appels/tour"],
@@ -380,15 +381,15 @@ slide("E2", "C7", "Services écartés et conclusion", 75, cols(
 slide("E2", "C7", "Banc d'essai : 7 modèles locaux dans le vrai chatbot", 105, cols(
     table(["Modèle", "Taille", "Bons outils", "Réponses conformes", "Latence"], LOCAL_ROWS, cls="dense"),
     "<h2>Retenu : Gemma 4 26B</h2>" + ul("Mélange d'experts : 26 Md de paramètres, 3,8 Md actifs",
-                                         "Seul avec Gemma 4 12B à répondre juste partout, et plus rapide",
-                                         "Plus gros n'est pas mieux : Qwen 3.6 35B saute les outils",
+                                         "8/8 dans les deux séries, coach 2.3.3 puis 2.4.0",
+                                         "Plus gros n'est pas mieux : Ministral 8B fait 8/8, gpt-oss 20B 6/8",
                                          "Plan B : Gemma 4 12B ; plan C : mode secours") +
     note("Le chiffre attendu est comparé au <strong>calcul de l'application</strong> (5 questions sur 8)."), ratio="1.5fr 1fr"),
       "Sept modèles ouverts, présélectionnés par la veille, ont répondu aux huit questions de la démonstration en passant "
       "par le vrai chatbot, avec ses outils et ses garde-fous. Je mesure le bon outil, la réponse comparée au calcul de "
-      "l'application, les pages inventées et la latence. Les deux Gemma 4 sont les seuls à répondre juste partout, et le 26B est "
-      "le plus rapide des deux : 10 secondes de médiane. Plus gros n'est pas mieux : Qwen 3.6, 35 milliards de paramètres, saute les "
-      "outils. La mesure est exigeante : le chiffre attendu est comparé au calcul de l'application, et une page citée "
+      "l'application, les pages inventées et la latence. Trois modèles répondent juste partout. J'ai retenu Gemma 4 "
+      "26B : 8 sur 8 dans les deux séries, en 8 secondes de médiane. Ministral 3 8B l'égale dans la seconde, trois fois plus léger : "
+      "plus gros n'est pas mieux. La mesure est exigeante : le chiffre attendu est comparé au calcul de l'application, et une page citée "
       "doit exister dans le document. Le banc se rejoue en une commande, donc si un meilleur modèle sort, je le mesure dans les "
       "mêmes conditions avant de changer.")
 
@@ -413,11 +414,12 @@ slide("E2", "C8", "Monitoring du service et données", 45, cols(
        "<code>nutripredict_llm_errors_total{reason}</code>", "<code>nutripredict_guardrail_triggers_total</code>") +
     note("Alertes : chatbot en mode secours &gt; 30 %, plus de 5 erreurs en 10 min, plus de 500 000 jetons par heure."),
     table(["Envoyé au modèle", "Jamais envoyé"], [["la question, 6 derniers messages", "nom, e-mail, identifiant"],
-                                                ["chiffres du bilan, aliments, extraits", "historique brut des pesées"]]) +
+                                                ["le bilan, si la question parle de la personne", "historique brut des pesées"],
+                                                ["aliments et extraits officiels utiles", "journal alimentaire brut"]]) +
     ul("En local, <strong>aucune donnée de santé ne sort du PC</strong> ; hébergé, Mistral (UE) reçoit des données pseudonymisées",
        "Texte des échanges et garde-fou déclenché <strong>non stockés</strong> ; métadonnées techniques, 12 mois")),
       "Le service est monitoré : nombre de réponses par mode, jetons, erreurs, garde-fous, avec trois alertes. Et la "
-      "minimisation des données : le modèle reçoit la question et des chiffres, jamais d'identité ; en local, aucune donnée de santé ne sort du PC. Un test vérifie que l'e-mail "
+      "minimisation des données : le bilan n'accompagne la question que si elle parle de la personne, et toujours sans identité ; en local, aucune donnée de santé ne sort du PC. Un test vérifie que l'e-mail "
       "n'apparaît dans aucune requête envoyée au fournisseur.")
 
 slide("E2", "", "Bilan E2", 30, table(["Compétence", "Preuve"], [
@@ -507,12 +509,12 @@ slide("E3", "C9", "L'API du modèle et du coach", 90, cols(
       "famille est révoquée. Les entrées sont validées strictement, et la connexion ne permet pas de savoir si un e-mail existe.")
 
 slide("E3", "C9", "Tests de tous les points d'accès", 60, cols(
-    stats(("252", "tests automatisés"), ("88 %", "de couverture"), ("80 %", "seuil bloquant")),
+    stats(("478", "tests automatisés"), ("90 %", "de couverture"), ("80 %", "seuil bloquant")),
     ul("Authentification : consentement, rotation, réutilisation, jetons expirés ou forgés",
        "Droits : contrôle par objet (BOLA), clé partenaire, rôle admin",
        "Métier : bilan, journal, export, effacement, code-barres (cache, service en panne)",
        "Exécutés sur <strong>PostgreSQL</strong> en CI")),
-      "Tous les points d'accès sont testés : 252 tests, 88 % de couverture avec un seuil bloquant à 80 %. Pour chaque règle "
+      "Tous les points d'accès sont testés : 478 tests, 90 % de couverture avec un seuil bloquant à 80 %. Pour chaque règle "
       "d'accès, je teste le cas autorisé et le cas refusé, par exemple qu'un utilisateur ne peut pas supprimer le repas d'un autre.")
 
 slide("E3", "C10", "Intégration dans l'application", 60, cols(
@@ -579,7 +581,7 @@ slide("E3", "C13", "Chaîne MLOps", 90, flow(
       "s'arrête. La comparaison porte sur la formule, pas sur le modèle en service. Puis elle publie ce rapport d'évaluation en commentaire de la pull request.")
 
 slide("E3", "", "Bilan E3", 30, table(["Compétence", "Preuve"], [
-    ["C9 API du modèle", "JWT + rotation, OWASP, 252 tests"], ["C10 Intégration", "renouvellement automatique, interface complète"],
+    ["C9 API du modèle", "JWT + rotation, OWASP, 478 tests"], ["C10 Intégration", "renouvellement automatique, interface complète"],
     ["C11 Monitoring", "dérive, hors domaine, Grafana, bac à sable"], ["C12 Tests", "données, qualité, comportement, 80 % mini"],
     ["C13 MLOps", "données → entraînement → validation → rapport"]]),
       "En résumé : un modèle qui bat la science publiée, exposé de façon sécurisée, intégré, monitoré, testé et livré par une "
@@ -637,7 +639,7 @@ slide("E4", "C15", "Architecture", 90, flow(
 slide("E4", "C15", "Flux de données et éco-conception", 90, cols(
     ul("Utilisateur → API : HTTPS", "API → base : valeurs <strong>chiffrées</strong>",
        "Modèle → journal : entrées <strong>arrondies, sans identifiant</strong>",
-       "API → LLM : question + chiffres, <strong>pseudonymisés</strong> (local : rien ne sort)",
+       "API → LLM : question, bilan <strong>pseudonymisé</strong> si elle parle de la personne (local : rien ne sort)",
        "API → Prometheus : métriques <strong>agrégées</strong>"),
     "<h2>Éco-conception</h2>" + ul("Polices système, aucun framework JS, graphiques SVG", "Interface &lt; 100 Ko",
                                    "Inférence CPU &lt; 10 ms", "LLM local sans datacenter, 600 jetons, réponses sans LLM quand c'est possible",
@@ -925,7 +927,16 @@ def to_pdf(html_path: Path, pdf_path: Path) -> None:
         return
     subprocess.run([browser, "--headless=new", "--disable-gpu", "--no-pdf-header-footer", "--allow-file-access-from-files",
                     "--virtual-time-budget=15000",  # laisse les scripts (Mermaid) dessiner avant l'impression
+                    "--generate-pdf-document-outline",   # signets : un titre, une page
                     f"--print-to-pdf={pdf_path}", html_path.as_uri()], check=True, capture_output=True, timeout=180)
+
+
+def save_outline(name: str, pages: int, chapters: list[tuple[str, int]]) -> None:
+    """Page de chaque chapitre d'un PDF, pour le lecteur du site (site/build.py, sans dépendance, ne lit pas les PDF)."""
+    path = HERE / "rapports" / "sommaire.json"
+    outline = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    outline[name] = {"pages": pages, "chapitres": chapters}
+    path.write_text(json.dumps(dict(sorted(outline.items())), ensure_ascii=False, indent=1) + "\n", encoding="utf-8", newline="\n")
 
 
 def main() -> int:
@@ -935,6 +946,7 @@ def main() -> int:
     notes.write_text(render_notes(), encoding="utf-8")
     to_pdf(deck, HERE / "NutriPredict-soutenance.pdf")
     to_pdf(notes, HERE / "NutriPredict-notes-orateur.pdf")
+    save_outline("diaporama", len(S), [(TITLES[ep], next(i for i, s in enumerate(S, start=1) if s["ep"] == ep)) for ep in DURATIONS])
     per_ep = ", ".join(f"{ep} {sum(s['sec'] for s in S if s['ep'] == ep) // 60} min" for ep in DURATIONS)
     print(f"{len(S)} diapositives ({per_ep}) -> presentation/*.pdf")
     return 0

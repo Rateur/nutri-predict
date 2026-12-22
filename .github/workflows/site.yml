@@ -5,7 +5,8 @@ name: Site
 on:
   push:
     branches: [main]
-    paths: ["site/**", "docs/brand/**", "docs/veille/benchmark-llm-local.json", "app/science.py", ".github/workflows/site.yml"]
+    paths: ["site/**", "docs/brand/**", "docs/veille/benchmark-llm-local.json", "app/science.py",
+            "presentation/**", ".github/workflows/site.yml"]
   workflow_dispatch:
 
 permissions:

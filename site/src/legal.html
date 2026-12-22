@@ -14,13 +14,11 @@
   <link rel="preload" href="${root}assets/fonts/luciole-regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="${root}assets/fonts/sprat-black.otf" as="font" type="font/otf" crossorigin>
   <link rel="stylesheet" href="${root}assets/style.css">
+  <script src="${root}assets/main.js" defer></script>
 </head>
 <body>
   <a class="skip" href="#main">$skip</a>
-  <header class="page-head">
-    <a class="wordmark" href="$home"><img src="${root}assets/img/logo-horizontal.svg" alt="NutriPredict" width="206" height="30"></a>
-    <a class="lang" href="$other_href" hreflang="$other_lang" lang="$other_lang">$other_name</a>
-  </header>
+  $bar
   <main id="main" class="legal-page">
     <h1>$heading</h1>
     $sections

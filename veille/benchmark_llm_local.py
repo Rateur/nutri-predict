@@ -30,7 +30,7 @@ from app.chatbot import CITATION, ChatContext, answer
 from app.coach_service import build_summary
 from app.config import get_settings
 from app.db import engine
-from app.knowledge import BM25Index
+from app.knowledge import coach_index
 from app.models import Food, User
 from app.seed_demo import DEMO_EMAIL
 
@@ -96,7 +96,7 @@ def run_model(name: str, effort: str) -> dict:
     settings.llm_model, settings.llm_api_key = name, "ollama-local"
     settings.llm_timeout_seconds, settings.llm_reasoning_effort = 120, effort
     bodyfat = BodyFatModel.load()
-    index = BM25Index(json.loads((ROOT / "data" / "processed" / "guidelines.json").read_text(encoding="utf-8")))
+    index = coach_index(json.loads((ROOT / "data" / "processed" / "guidelines.json").read_text(encoding="utf-8")))
     results = []
     with Session(engine) as session:
         user = session.scalars(select(User).where(User.email == DEMO_EMAIL)).one()
@@ -158,11 +158,14 @@ def write_report(rows: list[dict]) -> None:
              "Réponse conforme : le chiffre est celui du calcul de l'application (5 questions : dépense, objectif, riz, "
              "poids dans 3 mois selon Hall à 0,3 kg près, masse grasse à 1 point près), celui de la recommandation (poisson), "
              "la réponse tient en 160 mots (dîner) ou la question hors sujet n'est pas traitée (capitale).", "",
+             "Bon outil : le bilan est joint par le coach (dépense, objectif) ; aliments, prévision et masse grasse sont demandés "
+             "par le modèle.", "",
              "| Modèle | Sur disque | Chargement | Réponses LLM | Bon outil | Conformes | Pages inventées "
              "| Latence médiane | Latence max |",
              "|---|---|---|---|---|---|---|---|---|"]
-    for r in rows:
-        lines.append(f"| {r['modele']} ({r['effort']}) | {r['taille_disque_go']} Go | {r['chargement_s']} s | "
+    for r in rows:   # « coach » : ligne d'une série précédente, gardée avec la version du coach qui l'a produite
+        effort = r["effort"] + (f", coach {r['coach']}" if "coach" in r else "")
+        lines.append(f"| {r['modele']} ({effort}) | {r['taille_disque_go']} Go | {r['chargement_s']} s | "
                      f"{r['reponses_llm']} | {r['bon_outil']} | {r['exactes']} | {r['citations_inventees']} | "
                      f"{r['latence_mediane_s']} s | {r['latence_max_s']} s |")
     # shortcut: la part sur GPU d'Ollama (/api/ps) est gardée dans le JSON mais pas affichée : pour gemma4:26b elle

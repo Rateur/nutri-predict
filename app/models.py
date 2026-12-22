@@ -16,7 +16,7 @@ from app.security import EncryptedFloat, EncryptedText
 
 def search_key(text: str) -> str:
     """Minuscules sans accents : « Pâtes complètes » -> « pates completes »."""
-    normalized = unicodedata.normalize("NFKD", text.lower())
+    normalized = unicodedata.normalize("NFKD", text.lower().replace("œ", "oe").replace("æ", "ae"))
     return "".join(c for c in normalized if not unicodedata.combining(c))[:300]
 
 
