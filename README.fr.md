@@ -20,7 +20,7 @@ Les applications de nutrition fixent votre objectif avec une formule, et même l
 
 ## Ce qu'il fait
 
-- **Votre vraie dépense.** Un filtre de Kalman part de la formule et la corrige à chaque pesée, avec une marge d'erreur qui se resserre au fil des jours.
+- **Votre vraie dépense.** Un filtre de Kalman part de la formule et la corrige avec vos pesées et vos repas, avec une marge d'erreur qui se resserre au fil des jours.
 - **La masse grasse au mètre ruban.** Un modèle entraîné sur 9 281 adultes dont la masse grasse a été mesurée par DXA, puis testé sur 2 426 autres : 15 % plus précis que la formule publiée RFM.
 - **Un objectif sans danger.** Jamais sous 1 200 / 1 500 kcal, au plus 1 % du poids perdu par semaine, et des conseils adaptés au diabète, à l'hypertension, à la thyroïde, à la grossesse ou à un trouble alimentaire passé.
 - **Une prévision réaliste.** Le modèle dynamique de Hall (NIH) : la perte ralentit à mesure que le corps s'adapte, contrairement à la règle des 7 700 kcal.

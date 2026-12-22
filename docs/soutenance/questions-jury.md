@@ -77,10 +77,12 @@ Réponses courtes (30 secondes), suivies de la preuve à montrer. Règle d'or : 
 26. **Injection de prompt ?** Outils en lecture seule, liés au compte côté serveur, résultats présentés comme des données,
     4 tours et 5 appels par tour au maximum, garde-fous déterministes avant et après le LLM, historique compris : une phrase
     bloquée n'est jamais renvoyée au modèle au message suivant.
-27. **Que voit le modèle de l'utilisateur ?** La question et des chiffres, jamais le nom ni l'e-mail. En local, aucune donnée
-    de santé ne sort du PC (seul un code-barres inconnu est cherché sur Open Food Facts) ; en version hébergée, Mistral (UE) reçoit ces données pseudonymisées. Le texte n'est pas stocké.
-28. **Pourquoi BM25 et pas des embeddings ?** 102 passages : BM25 répond en moins d'une milliseconde, sans modèle à
-    héberger, et on sait pourquoi un passage remonte.
+27. **Que voit le modèle de l'utilisateur ?** La question, et son bilan (antécédents déclarés compris) si la question parle de
+    lui ou si le modèle appelle l'outil ; jamais le nom ni l'e-mail. « Combien de calories dans une pomme ? » part sans le
+    bilan : c'est la minimisation. En local, rien ne sort du PC (seul un code-barres inconnu est cherché sur Open Food Facts) ; en version
+    hébergée, Mistral (UE) reçoit ces données pseudonymisées. Le texte n'est pas stocké.
+28. **Pourquoi BM25 et pas des embeddings ?** Le coach cherche dans les dix pages de recommandations du rapport : 26 passages
+    sur les 102 extraits. BM25 répond en moins d'une milliseconde, sans modèle à héberger, et on sait pourquoi un passage remonte.
 
 ## Application et industrialisation (E3, E4)
 

@@ -26,7 +26,8 @@ Choix du service hébergé : [benchmark de 5 services](veille/benchmark-services
 | `max_tokens` | 600 | Réponses courtes (consigne : 120 mots) et coût borné |
 | `tool_choice` | `auto` | Le modèle décide s'il a besoin d'un outil (champ ignoré par Ollama, où c'est toujours le cas) |
 | Tours d'outils | 4 au maximum, 5 appels par tour | Évite les boucles et borne la latence (OWASP LLM06, LLM10) |
-| Extraits officiels | recherchés avant l'appel et fournis au modèle | Une page citée absente des extraits est retirée de la réponse |
+| Extraits officiels | recherchés avant l'appel, dans les dix pages de recommandations du rapport, et fournis au modèle | Une page citée absente des extraits est retirée de la réponse |
+| Bilan de la personne | joint à la question quand elle parle de la personne (« ma dépense », « perdre 0,5 kg ») | La réponse part toujours des vrais chiffres ; une question générale (« calories d'une pomme ») part sans le bilan |
 | Délai | 20 s hébergé, 90 s local (`LLM_TIMEOUT_SECONDS`) | Au-delà, bascule en mode secours |
 | Historique envoyé | 6 derniers messages | Contexte suffisant, coût maîtrisé |
 | Limite de débit | 20 messages / min / IP | Protection du budget et du service |
@@ -37,7 +38,8 @@ Choix du service hébergé : [benchmark de 5 services](veille/benchmark-services
 | Envoyé au modèle (hébergé : au fournisseur ; local : la question reste sur le poste) | Jamais envoyé |
 |---|---|
 | La question de l'utilisateur et les 6 derniers messages | Nom, e-mail, identifiant du compte |
-| Les résultats des outils : chiffres du bilan (dépense, objectif, IMC…), valeurs d'aliments, extraits officiels | Historique complet des pesées, journal brut |
+| Si la question parle de la personne, ou si le modèle appelle l'outil : son bilan (dépense, objectif, IMC, poids, apport du jour, antécédents déclarés) | Historique complet des pesées, journal brut |
+| Les valeurs d'aliments et les extraits officiels utiles à la question | |
 
 Le texte des échanges n'est pas stocké par l'application ; seules des métadonnées le sont (latence, jetons, outils
 appelés, repli) dans `evenement_chat`, conservées 12 mois. Quand un garde-fou répond, l'échange est enregistré sans
@@ -57,8 +59,10 @@ sequenceDiagram
     alt situation sensible
         G-->>U: réponse d'orientation (sans LLM)
     else
-        A->>L: consigne + outils + question
-        L-->>A: appel d'outil(s)
+        A->>O: extraits officiels, et bilan si la question parle de la personne
+        O-->>A: données
+        A->>L: consigne + données + outils + question
+        L-->>A: appel d'outil(s) si besoin
         A->>O: exécution (lecture seule, compte connecté)
         O-->>A: données
         A->>L: résultats des outils

@@ -20,7 +20,7 @@ Nutrition apps set your calorie target with a formula, and even the most reliabl
 
 ## What it does
 
-- **Your real expenditure.** A Kalman filter starts from the formula and corrects it with every weigh-in, with a confidence band that narrows over time.
+- **Your real expenditure.** A Kalman filter starts from the formula and corrects it with your weigh-ins and meals, with a confidence band that narrows over time.
 - **Body fat from a tape measure.** A model trained on 9,281 adults whose body fat was measured by DXA, then tested on 2,426 others: 15% more accurate than the published RFM formula.
 - **A safe target.** Floors at 1,200 / 1,500 kcal, at most 1% of body weight lost per week, and advice adapted to diabetes, hypertension, thyroid, pregnancy or a past eating disorder.
 - **A realistic forecast.** Hall's dynamic model (NIH): weight loss slows down as the body adapts, unlike the 7,700 kcal rule.

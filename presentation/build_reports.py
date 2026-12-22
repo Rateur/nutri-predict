@@ -183,7 +183,7 @@ def report_e2() -> list[tuple[str, str]]:
         ("C7 — Benchmark des services d'IA", doc("veille/benchmark-services-ia.md", drop=["1. Le besoin"])),
         ("C7 — Veille et banc d'essai des modèles locaux", doc("veille/modeles-locaux.md")),
         ("C8 — Paramétrage du service d'IA", doc("service-ia.md")
-         + "\n### Extraits du code\n\nL'appel au service et la boucle d'outils : extraits officiels fournis d'abord, "
+         + "\n### Extraits du code\n\nL'appel au service et la boucle d'outils : extraits officiels et bilan fournis d'abord, "
            "4 tours et 5 appels par tour au maximum, blocs de réflexion retirés.\n"
          + source("app/chatbot.py", "call_llm", "llm_answer")
          + "\nLes garde-fous déterministes appliqués avant tout appel au modèle :\n"

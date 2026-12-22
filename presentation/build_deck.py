@@ -342,7 +342,7 @@ slide("E2", "C6", "Synthèse réglementaire", 120, cols(
 
 slide("E2", "C6", "Synthèse technique", 90, cols(
     ul("<strong>Appel d'outils</strong> : format commun Mistral, OpenAI, Ollama → client unique, aucun enfermement",
-       "<strong>BM25</strong> pour 102 passages : &lt; 1 ms, explicable, rien à héberger",
+       "<strong>BM25</strong> sur les pages de recommandations : &lt; 1 ms, explicable, rien à héberger",
        "MCP : surdimensionné pour 5 outils internes, piste pour plus tard"),
     table(["OWASP LLM 2025", "Mesure"], [["LLM01 Injection", "résultats d'outils = données, outils en lecture seule"],
                                         ["LLM02 Fuite", "ni nom ni e-mail envoyés"], ["LLM06 Agentivité", "5 outils, 4 tours, 5 appels/tour"],
@@ -413,11 +413,12 @@ slide("E2", "C8", "Monitoring du service et données", 45, cols(
        "<code>nutripredict_llm_errors_total{reason}</code>", "<code>nutripredict_guardrail_triggers_total</code>") +
     note("Alertes : chatbot en mode secours &gt; 30 %, plus de 5 erreurs en 10 min, plus de 500 000 jetons par heure."),
     table(["Envoyé au modèle", "Jamais envoyé"], [["la question, 6 derniers messages", "nom, e-mail, identifiant"],
-                                                ["chiffres du bilan, aliments, extraits", "historique brut des pesées"]]) +
+                                                ["le bilan, si la question parle de la personne", "historique brut des pesées"],
+                                                ["aliments et extraits officiels utiles", "journal alimentaire brut"]]) +
     ul("En local, <strong>aucune donnée de santé ne sort du PC</strong> ; hébergé, Mistral (UE) reçoit des données pseudonymisées",
        "Texte des échanges et garde-fou déclenché <strong>non stockés</strong> ; métadonnées techniques, 12 mois")),
       "Le service est monitoré : nombre de réponses par mode, jetons, erreurs, garde-fous, avec trois alertes. Et la "
-      "minimisation des données : le modèle reçoit la question et des chiffres, jamais d'identité ; en local, aucune donnée de santé ne sort du PC. Un test vérifie que l'e-mail "
+      "minimisation des données : le bilan n'accompagne la question que si elle parle de la personne, et toujours sans identité ; en local, aucune donnée de santé ne sort du PC. Un test vérifie que l'e-mail "
       "n'apparaît dans aucune requête envoyée au fournisseur.")
 
 slide("E2", "", "Bilan E2", 30, table(["Compétence", "Preuve"], [
@@ -637,7 +638,7 @@ slide("E4", "C15", "Architecture", 90, flow(
 slide("E4", "C15", "Flux de données et éco-conception", 90, cols(
     ul("Utilisateur → API : HTTPS", "API → base : valeurs <strong>chiffrées</strong>",
        "Modèle → journal : entrées <strong>arrondies, sans identifiant</strong>",
-       "API → LLM : question + chiffres, <strong>pseudonymisés</strong> (local : rien ne sort)",
+       "API → LLM : question, bilan <strong>pseudonymisé</strong> si elle parle de la personne (local : rien ne sort)",
        "API → Prometheus : métriques <strong>agrégées</strong>"),
     "<h2>Éco-conception</h2>" + ul("Polices système, aucun framework JS, graphiques SVG", "Interface &lt; 100 Ko",
                                    "Inférence CPU &lt; 10 ms", "LLM local sans datacenter, 600 jetons, réponses sans LLM quand c'est possible",
