@@ -68,7 +68,9 @@ async function api(path, { method = "GET", body, retry = true } = {}) {
 
 // Une erreur non traitée sur place (chargement d'une vue, ajout, suppression, export) s'affiche au lieu d'être avalée.
 window.addEventListener("unhandledrejection", (event) => {
-  toast(event.reason instanceof ApiError ? event.reason.message : "Une erreur est survenue. Réessayez dans un instant.", true);
+  const known = event.reason instanceof ApiError;
+  if (known) event.preventDefault();   // dite à l'écran ; seules les vraies erreurs de code vont dans la console
+  toast(known ? event.reason.message : "Une erreur est survenue. Réessayez dans un instant.", true);
 });
 
 // Erreur d'un formulaire (WCAG 3.3.1) : le message va dans .form-error, que les champs citent par aria-describedby ;
@@ -283,18 +285,16 @@ async function loadSummary() {
     state.summary = await api("/api/v1/coach/summary");
   } catch (error) {
     if (error.status !== 409) throw error;
+    // Demandé avant d'afficher quoi que ce soit : un formulaire vide montré à tort effacerait les antécédents enregistrés.
+    const profile = await api("/api/v1/me/profile").catch((e) => { if (e.status !== 404) throw e; });
     $("#bilan-content").hidden = true;
     $("#bilan-empty").hidden = false;
     $("#bilan-empty").append($("#profile-form"));
-    try {
-      await api("/api/v1/me/profile");
-      $("#profile-form").hidden = true;
-      $("#bilan-empty h2").textContent = "Étape 2 sur 2 : votre première pesée";
-      $("#bilan-empty p").textContent = "Votre profil est enregistré. Il ne manque que votre poids du jour pour afficher le bilan.";
-      $("#to-journal").hidden = false;
-    } catch (error) {
-      if (error.status !== 404) throw error;
-      $("#profile-form").hidden = false;
+    $("#profile-form").hidden = Boolean(profile);
+    $("#to-journal").hidden = !profile;
+    if (profile) {
+      $("#bilan-empty h2").textContent = "Étape 2 sur 2 : votre poids du jour";
+      $("#bilan-empty p").textContent = "Votre profil est enregistré. Il ne manque qu'une pesée récente pour afficher le bilan.";
     }
     return;
   }
@@ -309,10 +309,13 @@ function renderSummary(sum) {
   $("#expenditure-value").textContent = fmt(d.retenue);
   const detail = $("#expenditure-detail");
   detail.replaceChildren();
+  const noted = sum.historique.slice(-29, -1).filter((p) => p.apport != null).length;
+  const guided = !sum.profil.antecedents.includes("tca");   // aucune consigne de contrôle quotidien après un tel antécédent
   if (d.fiable) {
     detail.append("La formule annonçait ", h("s", {}, `${fmt(d.theorique)} kcal`), `. Mesurée sur ${d.pesees} pesées en ${d.jours} jours, à ± ${fmt((d.haute - d.basse) / 2)} kcal près.`);
   } else {
-    detail.append(`Calculée par la formule de Mifflin-St Jeor, à ± ${fmt((d.haute - d.basse) / 2)} kcal près. Vos pesées et vos repas resserrent cette marge ; à ± 300 kcal, votre dépense mesurée prend le relais.`);
+    detail.append(`Calculée par la formule de Mifflin-St Jeor. La mesure tirée de vos pesées et de vos repas est encore à ± ${fmt((d.haute - d.basse) / 2)} kcal près ; sous ± 300 kcal, elle prendra le relais.`);
+    if (guided && sum.historique.length > 28 && noted < 24) detail.append(` Vos repas sont notés ${noted} jours sur les 28 derniers : il en faut presque tous.`);
   }
 
   const o = sum.objectif_calorique;
@@ -333,8 +336,9 @@ function renderSummary(sum) {
   const start = new Date(sum.historique[0].jour);
   const dayLabel = (i) => new Date(start.getTime() + i * 864e5).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
   const hist = sum.historique.map((p, i) => ({ ...p, i }));
-  const starting = hist.length < 7;   // moins d'une semaine : une courbe ne dirait rien, les étapes si
-  $("#first-days").hidden = !starting;
+  const weighed = hist.filter((p) => p.poids != null);
+  const starting = hist.length < 7 || weighed.length < 2;   // trop tôt pour une courbe : les étapes à suivre à la place
+  $("#first-days").hidden = !starting || !guided;
   $(".hero-chart").hidden = starting;
   if (!starting) lineChart($("#chart-expenditure"), {
     band: hist.map((p) => [p.i, p.depense - 1.96 * p.depense_sd, p.depense + 1.96 * p.depense_sd]),
@@ -346,7 +350,6 @@ function renderSummary(sum) {
   });
   $("#chart-expenditure").setAttribute("aria-label", `Dépense estimée : ${fmt(d.theorique)} kcal par la formule, ${fmt(d.adaptative)} kcal d'après les pesées.`);
 
-  const weighed = hist.filter((p) => p.poids != null);
   $("#weight-later").hidden = weighed.length > 1;
   $("#weight-figure").classList.toggle("waiting", weighed.length < 2);
   if (weighed.length > 1) lineChart($("#chart-weight"), {
@@ -387,7 +390,7 @@ $("#profile-form").addEventListener("submit", async (event) => {
     toast("Profil enregistré");
     if (state.view !== "compte") {
       const measures = await api("/api/v1/me/measurements?days=730");
-      if (measures.length) loadSummary(); else location.hash = "#journal";
+      if (measures.length) route(); else location.hash = "#journal";
     }
   } catch (error) { formError(form, error); }
 });
@@ -418,6 +421,9 @@ let journalTurn = 0;
 async function loadJournal() {
   const turn = ++journalTurn;
   const dayInput = $("#journal-day");
+  // Onglet resté ouvert depuis la veille : le formulaire suivait « aujourd'hui », il suit encore. Sinon la pesée du matin
+  // remplacerait celle d'hier.
+  if (dayInput.value === dayInput.max && dayInput.max !== today()) { typed.clear(); dayInput.value = today(); }
   // max n'est pas imposé hors d'un formulaire : une date saisie au clavier peut le dépasser.
   dayInput.max = today();
   if (dayInput.value > dayInput.max) toast("Le journal ne peut pas être dans le futur : retour à aujourd'hui.", true);
@@ -426,8 +432,8 @@ async function loadJournal() {
   const [meals, measures] = await Promise.all([
     api(`/api/v1/me/meals?day=${encodeURIComponent(day)}`),
     api("/api/v1/me/measurements?days=730"),
-    // L'objectif du jour vient du bilan : redemandé après une pesée. Sans profil ni pesée, il n'y en a pas encore.
-    state.summary || api("/api/v1/coach/summary").then((sum) => (state.summary = sum)).catch((error) => { if (error.status !== 409) throw error; }),
+    // L'objectif du jour vient du bilan, redemandé après une pesée. S'il manque, le Journal s'affiche quand même.
+    state.summary || api("/api/v1/coach/summary").then((sum) => { state.summary = sum; }).catch(() => {}),
   ]);
   if (turn !== journalTurn) return;   // le jour a changé entre-temps : une réponse plus récente arrive
   state.weighed = measures.length > 0;
@@ -463,25 +469,25 @@ async function removeMeal(id, index) {
   (buttons[Math.min(index, buttons.length - 1)] || $("#food-query")).focus();
 }
 
-$("#journal-day").addEventListener("change", loadJournal);
+// Changer de jour abandonne la saisie : gardée, elle remplacerait la pesée de l'autre jour.
+$("#journal-day").addEventListener("change", () => { typed.clear(); loadJournal(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden && state.access && state.view === "journal") loadJournal(); });
 
 $("#weight-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const form = event.currentTarget;
+  if (state.weighing) return;   // double clic : une seule pesée part
+  state.weighing = true;
   const body = { day: $("#journal-day").value, weight_kg: Number(form.weight_kg.value), waist_cm: form.waist_cm.value ? Number(form.waist_cm.value) : null };
   try {
     await api("/api/v1/me/measurements", { method: "POST", body });
     formError(form, null);
     typed.clear();
     state.summary = null;
-    if (state.weighed === false) {
-      toast("Première pesée enregistrée : voici votre point de départ.");
-      location.hash = "#bilan";
-    } else {
-      toast("Pesée enregistrée");
-      loadJournal();
-    }
-  } catch (error) { formError(form, error); }
+    toast("Pesée enregistrée");
+    if (state.weighed === false) location.hash = "#bilan";   // la première : le bilan, ou le profil s'il manque
+    else loadJournal();
+  } catch (error) { formError(form, error); } finally { state.weighing = false; }
 });
 
 function renderFoods(foods) {
@@ -571,7 +577,8 @@ async function ask(question) {
     state.history.push({ role: "user", content: question }, { role: "assistant", content: reply.answer });
   } catch (error) {
     pending.textContent = error.message;
-    if (!$("#chat-input").value) $("#chat-input").value = question;   // rien à retaper
+    // Rien à retaper, sauf en fin de session : Firefox garderait la question pour le compte suivant.
+    if (error.status !== 401 && !$("#chat-input").value) $("#chat-input").value = question;
   } finally {
     pending.classList.remove("pending");
     state.asking = false;
@@ -670,13 +677,15 @@ $("#toggle-auth").addEventListener("click", () => {
 });
 
 window.addEventListener("hashchange", () => { if (state.access) route(); });
+// Un nouveau clic sur l'onglet affiché relance la vue : c'est le geste naturel après « réessayez ».
+for (const link of document.querySelectorAll(".tabs a")) link.addEventListener("click", () => { if (link.hash === location.hash) route(); });
 
 (async function start() {
   try {
     if (state.refresh && !(await refreshTokens())) return endSession("Votre session a expiré. Reconnectez-vous.", true);
   } catch (error) {
     showAuth();
-    $("#login-error").textContent = error.message;
+    $("#login-error").textContent = `${error.message} Votre session est gardée : rechargez la page.`;
     return;
   }
   const [notice, expired] = ["np_notice", "np_expired"].map((key) => { const text = sessionStorage.getItem(key); sessionStorage.removeItem(key); return text; });

@@ -45,8 +45,8 @@
         <input id="register-password" name="password" type="password" autocomplete="new-password" minlength="10" aria-describedby="register-error" required>
         <div class="consent">
           <input id="register-consent" name="health_consent" type="checkbox" aria-describedby="register-error" required>
-          <label for="register-consent">J'accepte que mon poids, mes mesures et mon journal alimentaire soient
-            traités pour calculer mes recommandations. Je peux exporter ou supprimer ces données à tout moment.</label>
+          <label for="register-consent">J'accepte que mon poids, mes mesures, mon journal alimentaire et les antécédents
+            que je déclare soient traités pour calculer mes recommandations et répondre à mes questions au coach. Je peux exporter ou supprimer ces données à tout moment.</label>
         </div>
         <p class="form-error" id="register-error" role="alert"></p>
         <button type="submit" class="primary">Créer mon compte</button>
@@ -77,8 +77,8 @@
         <h1 id="bilan-title" class="visually-hidden" tabindex="-1">Mon bilan</h1>
         <div id="bilan-empty" class="empty" hidden>
           <h2>Étape 1 sur 2 : votre profil</h2>
-          <p>Il donne votre point de départ, calculé par une formule. L'étape 2 est votre première pesée.</p>
-          <p id="to-journal" hidden><a class="button" href="#journal">Faire ma première pesée</a></p>
+          <p>Il donne votre point de départ, calculé par une formule. Il faut ensuite au moins une pesée.</p>
+          <p id="to-journal" hidden><a class="button" href="#journal">Noter mon poids</a></p>
           <form id="profile-form" class="grid-form">
             <fieldset>
               <legend>Sexe</legend>
@@ -105,8 +105,8 @@
             <label>Poids visé (kg, facultatif) <input name="target_weight_kg" type="number" min="30" max="300" step="0.1" aria-describedby="profile-error"></label>
             <fieldset class="conditions">
               <legend>Antécédents et situations (facultatif)</legend>
-              <p class="hint">Ils adaptent les recommandations du coach. Ces informations sont chiffrées et ne sont jamais
-                transmises au service d'IA avec votre identité.</p>
+              <p class="hint">Ils adaptent les recommandations du coach. Ils sont chiffrés, et transmis au modèle de langage
+                du coach avec vos questions personnelles, sans votre nom ni votre e-mail.</p>
               <label><input type="checkbox" name="conditions" value="diabete"> Diabète</label>
               <label><input type="checkbox" name="conditions" value="hypertension"> Hypertension artérielle</label>
               <label><input type="checkbox" name="conditions" value="cardiaque"> Maladie cardiovasculaire</label>
@@ -132,7 +132,8 @@
               <h2>Votre mesure commence</h2>
               <ol>
                 <li><strong>Pesez-vous chaque matin</strong>, au réveil.</li>
-                <li><strong>Notez vos repas</strong> dans le <a href="#journal">Journal</a> : sans eux, le calcul ne peut pas avancer.</li>
+                <li><strong>Notez tous vos repas</strong> dans le <a href="#journal">Journal</a>, boissons comprises. Une journée notée à
+                  moitié fausse le calcul : mieux vaut la laisser vide.</li>
                 <li><strong>Au bout d'environ 4 semaines</strong> notées chaque jour, votre dépense mesurée remplace la formule.</li>
               </ol>
               <p class="hint">La courbe de votre dépense apparaît ici après une semaine.</p>
@@ -238,7 +239,7 @@
       <section id="view-coach" class="view" aria-labelledby="coach-title" hidden>
         <div class="view-head">
           <h1 id="coach-title" tabindex="-1">Coach</h1>
-          <p class="hint">Les chiffres viennent de votre bilan et des tables Ciqual ; les conseils, de Santé publique France.</p>
+          <p class="hint">Les chiffres viennent de votre bilan, de Ciqual et d'Open Food Facts ; les conseils, de Santé publique France.</p>
         </div>
         <ol id="chat-log" class="chat" aria-live="polite" aria-label="Conversation avec le coach"></ol>
         <div class="suggestions" id="suggestions">

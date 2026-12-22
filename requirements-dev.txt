@@ -8,6 +8,7 @@ mlflow==3.18.0
 matplotlib==3.11.2
 pytest==9.2.0
 httpx2==2.18.1
+playwright==1.65.3
 pytest-cov==7.1.0
 ruff==0.17.6
 markdown==3.9
