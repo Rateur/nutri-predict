@@ -355,7 +355,7 @@ def test_api_documentation_works_offline_with_the_same_csp(client):
 def test_food_search_prefers_the_base_food(client):
     with SessionLocal() as session:
         session.add_all([
-            Food(source="ciqual", source_id="13025", name="Banane plantain, crue", name_search="banane plantain, crue",
+            Food(source="ciqual", source_id="53100", name="Banane plantain, crue", name_search="banane plantain, crue",
                  group="fruits", kcal=132),
             Food(source="ciqual", source_id="13005", name="Banane, chair sans peau, crue",
                  name_search="banane, chair sans peau, crue", group="fruits", kcal=90),

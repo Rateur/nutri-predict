@@ -30,7 +30,7 @@ from app.chatbot import CITATION, ChatContext, answer
 from app.coach_service import build_summary
 from app.config import get_settings
 from app.db import engine
-from app.knowledge import BM25Index
+from app.knowledge import coach_index
 from app.models import Food, User
 from app.seed_demo import DEMO_EMAIL
 
@@ -96,7 +96,7 @@ def run_model(name: str, effort: str) -> dict:
     settings.llm_model, settings.llm_api_key = name, "ollama-local"
     settings.llm_timeout_seconds, settings.llm_reasoning_effort = 120, effort
     bodyfat = BodyFatModel.load()
-    index = BM25Index(json.loads((ROOT / "data" / "processed" / "guidelines.json").read_text(encoding="utf-8")))
+    index = coach_index(json.loads((ROOT / "data" / "processed" / "guidelines.json").read_text(encoding="utf-8")))
     results = []
     with Session(engine) as session:
         user = session.scalars(select(User).where(User.email == DEMO_EMAIL)).one()

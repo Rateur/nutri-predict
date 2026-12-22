@@ -1,6 +1,6 @@
 """Recherche BM25 dans les recommandations officielles (RAG léger, sans modèle d'embeddings à héberger).
 
-102 passages : BM25 suffit à cette échelle, répond en moins d'une milliseconde et reste explicable
+Quelques dizaines de passages : BM25 suffit à cette échelle, répond en moins d'une milliseconde et reste explicable
 (on sait quels mots ont fait remonter un passage). Choix argumenté dans docs/veille/benchmark-services-ia.md.
 """
 import math
@@ -69,3 +69,8 @@ class BM25Index:
         starts = [0, *(m.end() for m in re.finditer(r"[.!?•\uf020]\s+", text)), len(text)]
         sentences = zip(starts, starts[1:], strict=False)
         return text[next((a for a, b in sentences if rarest in tokenize(text[a:b])), 0):][:size]
+
+
+def coach_index(passages: list[dict]) -> BM25Index:
+    """L'index du coach : les pages de recommandations seulement. Le banc d'essai des modèles utilise le même."""
+    return BM25Index([p for p in passages if p["page"] in ADVICE_PAGES])
