@@ -57,7 +57,7 @@ flowchart LR
 
 | Couche | Choix | Raison | Alternative écartée |
 |---|---|---|---|
-| API | FastAPI 0.165, Python 3.12 | OpenAPI généré, validation Pydantic, rapide à tester | Django REST (plus lourd pour une API) |
+| API | FastAPI 0.165, Python 3.13 | OpenAPI généré, validation Pydantic, rapide à tester | Django REST (plus lourd pour une API) |
 | Base | PostgreSQL 16 (SQLite en dev) | Intégrité, ACID, données de santé | MongoDB (données relationnelles) |
 | ORM | SQLAlchemy 2 | Modèle unique pour les deux SGBD, chiffrement par type de colonne | requêtes SQL à la main partout |
 | ML | scikit-learn (HistGradientBoosting) | Données tabulaires de 11 700 lignes, rapide, explicable par permutation | Réseau de neurones (pas de gain sur tabulaire) |
@@ -70,9 +70,9 @@ flowchart LR
 
 ## Environnement d'exécution et dépendances
 
-- Python 3.12, dépendances épinglées dans [`requirements.txt`](../../requirements.txt) (exécution) et
+- Python 3.13, dépendances épinglées dans [`requirements.txt`](../../requirements.txt) (exécution) et
   [`requirements-dev.txt`](../../requirements-dev.txt) (pipeline, entraînement, tests).
-- Conteneur `python:3.12-slim`, utilisateur non root, contrôle de santé `/health`.
+- Conteneur `python:3.13-slim`, utilisateur non root, contrôle de santé `/health`.
 - Configuration par variables d'environnement ([`.env.example`](../../.env.example)), aucun secret dans le dépôt.
 
 ## Éco-conception et services éco-responsables

@@ -1,6 +1,6 @@
 # NutriPredict dans Docker : base PostgreSQL, import des données, API + interface, supervision.
 # Lancement recommandé (vérifie tout et affiche un bilan) :
-#   Windows : .\scripts\start.ps1        Linux, macOS, WSL : bash scripts/start.sh
+#   Windows : .\scripts\start.ps1        Linux, WSL : bash scripts/start.sh
 # Le modèle de langage (Ollama) tourne hors Docker, sur la machine, pour profiter de toute sa mémoire et du GPU.
 # Le service ollama-relais (profil « ia ») le rend joignable depuis l'API ; sans lui, le coach répond en mode secours.
 # Application : http://127.0.0.1:${NUTRI_PORT:-8000}   Grafana : http://127.0.0.1:${GRAFANA_PORT:-3000}
@@ -9,12 +9,13 @@
 x-app: &app
   build: .
   # Par défaut, l'image publiée et testée en CI ; « start.sh --build » construit une image « local ».
-  image: ghcr.io/rateur/nutri-predict:${NUTRI_VERSION:-2.3.2}
+  image: ghcr.io/rateur/nutri-predict:${NUTRI_VERSION:-2.3.3}
   env_file: .env
+  logging: {driver: local}   # journaux tournants, taille bornée par Docker
 
 services:
   db:
-    image: postgres:16.6-alpine
+    image: postgres:16.16-alpine
     environment:
       POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER manquant dans .env}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manquant dans .env}
@@ -75,18 +76,18 @@ services:
     restart: unless-stopped
 
   prometheus:
-    image: prom/prometheus:v3.1.0
+    image: prom/prometheus:v3.13.7
     volumes:
       - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - ./monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
       - prometheus_data:/prometheus
-    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=15d"]
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.path=/prometheus/data"]
     ports:
       - "127.0.0.1:9090:9090"
     restart: unless-stopped
 
   alertmanager:
-    image: prom/alertmanager:v0.28.0
+    image: prom/alertmanager:v0.35.1
     volumes:
       - ./monitoring/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
     secrets:
@@ -99,12 +100,12 @@ services:
   blackbox:
     # Sonde boîte noire : interroge /ready (API + base) comme un client, sans identifiant ni accès à la base.
     # Pas de port publié : Prometheus la lit sur le réseau interne (blackbox:9115). Configuration intégrée (http_2xx).
-    image: prom/blackbox-exporter:v0.29.1
+    image: prom/blackbox-exporter:v0.30.0
     user: "65534:65534"   # l'image n'a pas d'utilisateur : nobody plutôt que root
     restart: unless-stopped
 
   grafana:
-    image: grafana/grafana:11.4.0
+    image: grafana/grafana:12.4.18
     environment:
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?GRAFANA_PASSWORD manquant dans .env}
       GF_USERS_ALLOW_SIGN_UP: "false"

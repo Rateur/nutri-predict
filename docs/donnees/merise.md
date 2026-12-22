@@ -8,12 +8,13 @@ Les prédictions du modèle sont journalisées **sans lien avec l'utilisateur** 
 
 ```mermaid
 erDiagram
+    direction LR
     UTILISATEUR ||--o| PROFIL : "possède (0,1 — 1,1)"
     UTILISATEUR ||--o{ MESURE : "se pèse (0,n — 1,1)"
-    UTILISATEUR ||--o{ ENTREE_JOURNAL : "consigne (0,n — 1,1)"
-    ALIMENT |o--o{ ENTREE_JOURNAL : "correspond à (0,n — 0,1)"
     UTILISATEUR ||--o{ JETON_RENOUVELLEMENT : "détient (0,n — 1,1)"
     UTILISATEUR |o--o{ EVENEMENT_CHAT : "déclenche (0,n — 0,1)"
+    UTILISATEUR ||--o{ ENTREE_JOURNAL : "consigne (0,n — 1,1)"
+    ALIMENT |o--o{ ENTREE_JOURNAL : "correspond à (0,n — 0,1)"
 
     UTILISATEUR {
         int id PK
@@ -98,7 +99,7 @@ erDiagram
 - **aliment** (<u>id</u>, source, source_id, name, name_search, brand, groupe, kcal, protein_g, carbs_g, fat_g, sugars_g, fiber_g, sat_fat_g, salt_g, nutriscore) — unique (source, source_id)
 - **entree_journal** (<u>id</u>, #user_id, #food_id, day, label, quantity_g, kcal, protein_g, carbs_g, fat_g, created_at)
 - **jeton_renouvellement** (<u>jti</u>, #user_id, expires_at, revoked)
-- **evenement_chat** (<u>id</u>, #user_id, created_at, provider, latency_ms, prompt_tokens, completion_tokens, tools, fallback, guardrail)
+- **evenement_chat** (<u>id</u>, #user_id, created_at, provider, latency_ms, prompt_tokens, completion_tokens, tools, fallback)
 - **journal_prediction** (<u>id</u>, created_at, model_version, sex, age, weight_kg, height_cm, waist_cm, body_fat_pct, latency_ms)
 
 Clés étrangères : `ON DELETE CASCADE` depuis utilisateur (droit à l'effacement en une requête),
@@ -112,7 +113,8 @@ Le MPD est le code SQLAlchemy de `app/models.py`. Le script PostgreSQL correspon
 
 Contraintes portées par la base (et pas seulement par l'API) : unicités, `CHECK` sur sexe / activité /
 objectif / source / énergie (0–900 kcal) / quantité (0–3 kg), clés étrangères.
-Index : `ix_aliment_name_search` (recherche d'aliment), `ix_journal_user_day` (journal d'un utilisateur sur une période).
+Index : `ix_aliment_name_search` (nom exact ou début du nom ; la recherche par mots, `LIKE '%mot%'`, lit les 30 222 lignes), `ix_journal_user_day` (journal d'un utilisateur sur une période),
+`ix_entree_journal_day` (extraction de tous les comptes depuis une date).
 
 ## Choix du SGBD
 
@@ -134,8 +136,11 @@ Une base documentaire (MongoDB) a été écartée : les données sont fortement 
 ## Sécurité et RGPD dans le modèle
 
 - **Chiffrement applicatif AES-256-GCM** des données de santé (taille, poids, tour de taille, poids cible, antécédents)
-  via les types `EncryptedFloat` et `EncryptedText` : un vol de la base ne révèle pas ces valeurs. La clé est fournie par l'environnement, jamais versionnée.
-- **Mots de passe** hachés avec scrypt (sel aléatoire, comparaison en temps constant).
+  via les types `EncryptedFloat` et `EncryptedText` : un vol de la base ne donne pas ces valeurs dans les tables du compte.
+  Le journal des prédictions garde, lui, des mesures arrondies en clair, sans identifiant : avec très peu de comptes, sexe et âge
+  permettraient de recouper. La clé est fournie par l'environnement, jamais versionnée.
+- **Mots de passe** hachés avec scrypt (n = 2^14, r = 8, p = 5, un des réglages minimaux de l'OWASP ; paramètres gardés avec le
+  hachage, sel aléatoire, comparaison en temps constant).
 - **Minimisation** : année de naissance plutôt que date ; journal des prédictions sans identifiant et arrondi ;
   événements de chat sans le texte des messages.
 - Registre et durées de conservation : [`../rgpd/registre-des-traitements.md`](../rgpd/registre-des-traitements.md).
@@ -153,6 +158,8 @@ python -m pipeline.purge --dry-run   # simulation de la procédure de tri RGPD
 | Date | Changement | Script pour une base existante (PostgreSQL) |
 |---|---|---|
 | 05/12/2026 | Antécédents déclarés, chiffrés, dans `profil` | `ALTER TABLE profil ADD COLUMN antecedents VARCHAR(400);` |
+| 22/12/2026 | Garde-fou retiré d'`evenement_chat` (donnée de santé reliée au compte), table réécrite pour effacer les valeurs du disque ; index sur `entree_journal.day` | Appliqué au démarrage par `init_db` (`app/db.py`), relançable et testé |
 
-`create_all` crée les tables manquantes mais ne modifie pas une table existante : au-delà de ce projet, ces évolutions
-seraient gérées par un outil de migration (Alembic).
+`create_all` crée les tables manquantes mais ne modifie pas une table existante : `init_db` applique donc lui-même ces deux
+changements. Il n'y a pas de retour arrière : une version antérieure à la 2.3.3 attend la colonne supprimée. Au-delà de ce
+projet, ces évolutions seraient gérées par un outil de migration (Alembic).

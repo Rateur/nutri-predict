@@ -100,10 +100,10 @@
     </section>
 
     <section class="model" id="modele" aria-labelledby="modele-title">
-      <figure class="model-plate" id="nuage" role="tabpanel" tabindex="0" aria-labelledby="tab-modele" data-reveal>
+      <div class="model-plate" id="nuage" role="tabpanel" tabindex="0" aria-labelledby="tab-modele" data-reveal><figure>
         $scatter
         <figcaption>$scatter_caption</figcaption>
-      </figure>
+      </figure></div>
       <div class="model-text" data-reveal>
         <div class="tabs" role="tablist" aria-label="$tabs_label">$tabs</div>
         <div>
@@ -151,7 +151,7 @@
           <h2 id="install-title">$install_title</h2>
           <p class="band-statement">$install_statement</p>
           <p>$install_text</p>
-          <pre><code>$install_code</code></pre>
+          <div class="commands">$install_code</div>
           <p class="needs">$install_needs</p>
         </div>
       </div>

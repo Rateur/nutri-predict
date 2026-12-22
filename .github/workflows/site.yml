@@ -5,7 +5,7 @@ name: Site
 on:
   push:
     branches: [main]
-    paths: ["site/**", "docs/brand/**", ".github/workflows/site.yml"]
+    paths: ["site/**", "docs/brand/**", "docs/veille/benchmark-llm-local.json", "app/science.py", ".github/workflows/site.yml"]
   workflow_dispatch:
 
 permissions:
@@ -13,7 +13,7 @@ permissions:
 
 concurrency:
   group: site
-  cancel-in-progress: true
+  cancel-in-progress: false   # une publication commencée va au bout
 
 jobs:
   build:

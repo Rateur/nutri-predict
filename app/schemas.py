@@ -3,11 +3,14 @@
 OWASP API3 (exposition excessive / affectation de masse) : `extra="forbid"` en entrée, modèles de
 réponse dédiés qui ne contiennent jamais le hachage du mot de passe ni un identifiant d'un autre compte.
 """
+import math
 import re
 from datetime import date, timedelta
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validator, model_validator
+
+from app.science import BMI_UNDERWEIGHT
 
 Sex = Literal["F", "M"]
 Activity = Literal["sedentaire", "peu_actif", "actif", "tres_actif"]
@@ -75,7 +78,7 @@ class UserOut(BaseModel):
 
 # ----------------------------------------------------------------------------- Profil et journaux
 
-class ProfileIn(Strict):
+class ProfileFields(Strict):
     sex: Sex
     birth_year: int = Field(ge=1925, le=date.today().year - 18)
     height_cm: float = Field(ge=120, le=230)
@@ -86,7 +89,21 @@ class ProfileIn(Strict):
                                         description="Antécédents et situations déclarés (facultatif, donnée de santé chiffrée)")
 
 
-class ProfileOut(ProfileIn):
+class ProfileIn(ProfileFields):
+    """Contrôle à la saisie seulement : un profil déjà enregistré doit rester lisible (ProfileOut)."""
+    @field_validator("target_weight_kg")
+    @classmethod
+    def _no_underweight_target(cls, value: float | None, info: ValidationInfo) -> float | None:
+        height, goal = info.data.get("height_cm"), info.data.get("goal")
+        if value and height and goal == "perte":
+            lowest = math.ceil(BMI_UNDERWEIGHT * (height / 100) ** 2 * 10) / 10
+            if value < lowest:
+                raise ValueError("ce poids donnerait un IMC inférieur à 18,5 : pour votre taille, visez "
+                                 f"{str(lowest).replace('.', ',')} kg ou plus")
+        return value
+
+
+class ProfileOut(ProfileFields):
     model_config = ConfigDict(from_attributes=True)
 
 

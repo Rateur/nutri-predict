@@ -1,15 +1,15 @@
 """Recherche d'aliments pour le journal, et code-barres via Open Food Facts avec mise en cache en base."""
 import re
+from typing import Annotated
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, Path, Query, status
+from fastapi import APIRouter, HTTPException, Path, Query, status
 from sqlalchemy import and_, case, select
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
-from app.db import get_session
-from app.deps import get_current_user
-from app.models import Food, User, search_key
+from app.deps import CurrentUser, DbSession
+from app.models import Food, search_key
 from app.monitoring import EXTERNAL_ERRORS
 from app.off_client import fetch_product
 from app.schemas import FoodOut
@@ -34,14 +34,13 @@ def search_foods(session: Session, q: str, limit: int) -> list[Food]:
 
 
 @router.get("/search", response_model=list[FoodOut], summary="Rechercher un aliment")
-def search(q: str = Query(min_length=2, max_length=80), limit: int = Query(15, ge=1, le=50),
-           user: User = Depends(get_current_user), session: Session = Depends(get_session)):
+def search(user: CurrentUser, session: DbSession, q: Annotated[str, Query(min_length=2, max_length=80)],
+           limit: Annotated[int, Query(ge=1, le=50)] = 15):
     return search_foods(session, q, limit)
 
 
 @router.get("/barcode/{code}", response_model=FoodOut, summary="Trouver un produit par code-barres")
-def by_barcode(code: str = Path(pattern=r"^\d{8,14}$"), user: User = Depends(get_current_user),
-               session: Session = Depends(get_session)):
+def by_barcode(user: CurrentUser, session: DbSession, code: Annotated[str, Path(pattern=r"^\d{8,14}$")]):
     food = session.scalar(select(Food).where(Food.source == "off", Food.source_id == code))
     if food:
         return food
@@ -65,7 +64,7 @@ def by_barcode(code: str = Path(pattern=r"^\d{8,14}$"), user: User = Depends(get
 
 
 @router.get("/{food_id}", response_model=FoodOut, summary="Détail d'un aliment")
-def get_food(food_id: int, user: User = Depends(get_current_user), session: Session = Depends(get_session)):
+def get_food(food_id: int, user: CurrentUser, session: DbSession):
     food = session.get(Food, food_id)
     if food is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "aliment inconnu")

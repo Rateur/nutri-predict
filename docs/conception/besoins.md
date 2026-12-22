@@ -35,7 +35,7 @@ grasse avec un modèle entraîné sur des **mesures DXA** et répond à ses ques
   (0 €, hors ligne) ; environ 5 € de crédits Mistral et un VPS européen d'environ 5 € par mois pour une démonstration hébergée **sans données
   réelles**. Une production avec de vraies données demanderait un hébergeur certifié HDS et une analyse d'impact
   préalable, non chiffrées à ce stade.
-- **Temps** : 6 sprints d'une semaine, de décembre 2026 à la soutenance de janvier 2027.
+- **Temps** : six lots, de la refonte de décembre 2026 à la soutenance du 8 janvier 2027.
 - **Équipe** : une personne (rôles de product owner et de développeur), formateur et jury comme parties prenantes.
 - **Réglementaire** : RGPD (données de santé, art. 9), AI Act (transparence, art. 50).
 - **Accessibilité** : RGAA 4.1 niveau AA visé pour l'interface.

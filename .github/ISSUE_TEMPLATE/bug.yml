@@ -33,7 +33,7 @@ body:
     id: version
     attributes:
       label: Version or commit
-      placeholder: v2.3.2
+      placeholder: v2.3.3
   - type: textarea
     id: logs
     attributes:

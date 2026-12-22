@@ -74,6 +74,9 @@ CONDITIONS = {
     "thyroide": "trouble de la thyroïde",
     "medicament_poids": "traitement qui peut influencer le poids",
 }
+BMI_UNDERWEIGHT = 18.5
+UNDERWEIGHT_ADVICE = ("IMC inférieur à 18,5 : le coach ne propose pas de perte de poids, l'objectif est ramené au maintien. "
+                      "Parlez-en à un professionnel de santé.")
 NO_DEFICIT = {"tca", "grossesse_allaitement"}       # aucun déficit calorique proposé
 CAPPED_DEFICIT = {"diabete", "renale", "cardiaque"}  # déficit plafonné, avec suivi médical
 CAPPED_DEFICIT_KCAL = 300
@@ -95,10 +98,20 @@ ADVICE = {
 }
 
 
-def calorie_target(sex: Sex, weight: float, expenditure: float, goal: str, conditions: tuple[str, ...] = ()) -> dict:
+def deficit_refusal(conditions: tuple[str, ...], bmi: float | None) -> str | None:
+    """Pourquoi aucun déficit ne doit être proposé à cette personne (maigreur, antécédent), ou None."""
+    if bmi is not None and bmi < BMI_UNDERWEIGHT:
+        return UNDERWEIGHT_ADVICE
+    return next((ADVICE[c] for c in CONDITIONS if c in NO_DEFICIT & set(conditions)), None)
+
+
+def calorie_target(sex: Sex, weight: float, expenditure: float, goal: str, conditions: tuple[str, ...] = (),
+                   bmi: float | None = None) -> dict:
     """Apport conseillé selon l'objectif, avec des garde-fous :
-    perte limitée à 1 % du poids par semaine, jamais sous le plancher calorique, et adaptée aux antécédents."""
-    adapted_goal = "maintien" if goal == "perte" and NO_DEFICIT & set(conditions) else goal
+    perte limitée à 1 % du poids par semaine, jamais sous le plancher calorique, adaptée aux antécédents,
+    et aucune perte sous un IMC de 18,5 (seuil de maigreur de l'OMS)."""
+    underweight = goal == "perte" and bmi is not None and bmi < BMI_UNDERWEIGHT
+    adapted_goal = "maintien" if goal == "perte" and deficit_refusal(conditions, bmi) else goal
     max_deficit = 0.01 * weight * RHO_KCAL_PER_KG / 7
     if CAPPED_DEFICIT & set(conditions):
         max_deficit = min(max_deficit, CAPPED_DEFICIT_KCAL)
@@ -107,7 +120,7 @@ def calorie_target(sex: Sex, weight: float, expenditure: float, goal: str, condi
     return {"kcal": round(target), "ecart_kcal": round(target - expenditure),
             "plancher_applique": target == CALORIE_FLOOR[sex] and expenditure + change < CALORIE_FLOOR[sex],
             "objectif_applique": adapted_goal,
-            "adaptations": [ADVICE[c] for c in CONDITIONS if c in conditions]}
+            "adaptations": [UNDERWEIGHT_ADVICE] * underweight + [ADVICE[c] for c in CONDITIONS if c in conditions]}
 
 
 def forecast_weight(weight: float, energy_gap: float, days: int) -> list[dict]:
@@ -118,7 +131,8 @@ def forecast_weight(weight: float, energy_gap: float, days: int) -> list[dict]:
     """
     tau = RHO_KCAL_PER_KG / EPSILON_KCAL_PER_KG_DAY
     points = []
-    for day in range(0, days + 1, 7 if days > 60 else 1):
+    step = 7 if days > 60 else 1
+    for day in [*range(0, days, step), days]:  # le dernier jour demandé, même entre deux semaines
         hall = energy_gap / EPSILON_KCAL_PER_KG_DAY * (1 - math.exp(-day / tau))
         points.append({"jour": day, "hall": round(weight + hall, 2),
                        "regle_7700": round(weight + energy_gap * day / STATIC_KCAL_PER_KG, 2)})

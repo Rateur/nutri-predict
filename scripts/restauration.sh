@@ -49,6 +49,7 @@ if [ "$REEFFACER" -eq 1 ] && [ -n "$empreintes" ]; then
 fi
 echo "delete from jeton_renouvellement;" | sql   # un jeton révoqué depuis la sauvegarde ne doit pas revivre
 trap - EXIT
+echo "analyze;" | sql   # statistiques de l'optimiseur : pg_restore ne les restaure pas (documentation PostgreSQL)
 docker compose start api >/dev/null              # start et non up : up recréerait l'API sans les réglages LLM de start.sh
 # (start relance aussi init, dont l'API dépend : import idempotent, purge, profil de démo recréé du jour)
 for _ in $(seq 1 60); do [ "$(docker compose ps api --format '{{.Health}}')" = healthy ] && break; sleep 2; done

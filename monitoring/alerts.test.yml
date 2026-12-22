@@ -67,3 +67,19 @@ tests:
       - eval_time: 15m
         alertname: TauxErreursServeurEleve
         exp_alerts: []
+
+  # La dérive nomme la variable en cause : sans « by (feature) », le message était « sur la variable  ; ».
+  - interval: 1m
+    input_series:
+      - series: 'nutripredict_input_drift_score{feature="weight_kg"}'
+        values: '0.8x40'
+      - series: 'nutripredict_input_drift_score{feature="age"}'
+        values: '0.1x40'
+    alert_rule_test:
+      - eval_time: 35m
+        alertname: DeriveDesEntrees
+        exp_alerts:
+          - exp_labels: {severity: warning, feature: weight_kg}
+            exp_annotations:
+              summary: "Les profils reçus s'éloignent des données d'entraînement"
+              description: "Écart de 0.8 écart-type sur la variable weight_kg ; analyser l'export et envisager un réentraînement."

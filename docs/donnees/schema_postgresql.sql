@@ -69,6 +69,7 @@ CREATE TABLE entree_journal (
 	FOREIGN KEY(user_id) REFERENCES utilisateur (id) ON DELETE CASCADE, 
 	FOREIGN KEY(food_id) REFERENCES aliment (id) ON DELETE SET NULL
 );
+CREATE INDEX ix_entree_journal_day ON entree_journal (day);
 CREATE INDEX ix_journal_user_day ON entree_journal (user_id, day);
 
 CREATE TABLE evenement_chat (
@@ -81,7 +82,6 @@ CREATE TABLE evenement_chat (
 	completion_tokens INTEGER NOT NULL, 
 	tools VARCHAR(200) NOT NULL, 
 	fallback BOOLEAN NOT NULL, 
-	guardrail VARCHAR(40), 
 	PRIMARY KEY (id), 
 	FOREIGN KEY(user_id) REFERENCES utilisateur (id) ON DELETE SET NULL
 );

@@ -1,14 +1,15 @@
 """Tests de la base : chiffrement, contraintes, import idempotent, purge RGPD, extraction SQL."""
+import hashlib
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import pandas as pd
 import pytest
-from sqlalchemy import select, text
+from sqlalchemy import func, inspect, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.db import engine, init_db
+from app.db import engine, init_db, make_engine
 from app.models import ChatEvent, Food, Measurement, PredictionLog, Profile, RefreshToken, User
 from app.security import hash_password, verify_password
 from pipeline import extract_app_db
@@ -53,11 +54,30 @@ def test_health_data_is_encrypted_at_rest(session):
     assert session.scalars(select(Measurement)).one().weight_kg == 64.2  # lisible dans l'application
 
 
+def test_account_is_deleted_by_the_database_even_with_unreadable_data(session):
+    """L'effacement (RGPD, art. 17) ne lit ni ne déchiffre les données : la base supprime les lignes liées."""
+    user = _user()
+    user.profile = Profile(sex="F", birth_year=1990, height_cm=165.0, activity="actif", goal="perte")
+    user.measurements = [Measurement(day=date(2026, 12, 1), weight_kg=64.2)]
+    session.add(user)
+    session.commit()
+    session.execute(text("UPDATE mesure SET weight_kg = 'illisible'"))
+    session.commit()
+    session.delete(user)
+    session.commit()
+    assert [session.execute(text(f"SELECT count(*) FROM {t}")).scalar_one()  # noqa: S608 (noms de tables fixes)
+            for t in ("utilisateur", "profil", "mesure")] == [0, 0, 0]
+
+
 def test_password_hashing():
     stored = hash_password("motdepasse-solide")
     assert stored.startswith("scrypt$") and "motdepasse" not in stored
     assert verify_password("motdepasse-solide", stored)
     assert not verify_password("mauvais", stored)
+    # les paramètres sont gardés avec le hachage ; les comptes créés avant la 2.3.3 (sans eux) restent valides
+    assert stored.startswith("scrypt$16384$8$5$")
+    old = "scrypt$" + "00" * 16 + "$" + hashlib.scrypt(b"ancien", salt=bytes(16), n=2 ** 14, r=8, p=1, dklen=32).hex()
+    assert verify_password("ancien", old) and not verify_password("autre", old) and not verify_password("x", "scrypt$casse")
 
 
 def test_one_measurement_per_day(session):
@@ -76,6 +96,36 @@ def test_check_constraint_on_profile(session):
     session.add(user)
     with pytest.raises(IntegrityError):
         session.commit()
+
+
+def test_existing_database_is_upgraded(tmp_path):
+    """Une base créée avant la 2.3.3 perd la colonne qui reliait un garde-fou de santé au compte, et gagne l'index."""
+    old = make_engine(f"sqlite:///{tmp_path / 'ancienne.db'}")
+    init_db(old)
+    with old.begin() as connection:
+        connection.execute(text("ALTER TABLE evenement_chat ADD COLUMN guardrail VARCHAR(40)"))
+        connection.execute(text("DROP INDEX ix_entree_journal_day"))
+        connection.execute(text(
+            "INSERT INTO utilisateur (id, email, password_hash, role, health_consent_at, created_at, last_seen_at)"
+            " VALUES (7, 'x@y.fr', 'h', 'user', '2026-12-05', '2026-12-05', '2026-12-05')"))
+        connection.execute(text(
+            "INSERT INTO evenement_chat (user_id, created_at, provider, latency_ms, prompt_tokens, completion_tokens, tools,"
+            " fallback, guardrail) VALUES (7, '2026-12-05', 'regles', 1, 0, 0, '', 0, 'garde_fou_a_effacer')"))
+    init_db(old)
+    init_db(old)                                                      # relançable
+    assert "guardrail" not in {column["name"] for column in inspect(old).get_columns("evenement_chat")}
+    assert "ix_entree_journal_day" in {index["name"] for index in inspect(old).get_indexes("entree_journal")}
+    with old.connect() as connection:
+        assert connection.scalar(text("SELECT count(*) FROM evenement_chat")) == 1        # les échanges sont gardés
+        assert connection.scalar(text("SELECT user_id FROM evenement_chat")) is None      # et plus reliés au compte
+    old.dispose()
+    assert b"garde_fou_a_effacer" not in (tmp_path / "ancienne.db").read_bytes()          # ni dans les pages libérées du fichier
+
+
+def test_daily_extraction_filter_has_its_own_index(session):
+    """Le filtre porte sur la date seule : un index qui commence par le compte, (user_id, day), ne peut pas le servir."""
+    assert "WHERE j.day >= :since" in extract_app_db.DAILY_INTAKE.text
+    assert "day" in {index["column_names"][0] for index in inspect(engine).get_indexes("entree_journal")}
 
 
 def test_import_foods_is_idempotent(session):
@@ -109,9 +159,10 @@ def test_purge_applies_retention(session):
         RefreshToken(jti="b" * 32, user_id=active_user.id, expires_at=now + timedelta(days=1)),
     ])
     session.commit()
-    assert purge(session, now, dry_run=True)["predictions"] == 0
-    result = purge(session, now)
-    assert result == {"predictions": 1, "evenements_chat": 1, "jetons": 1, "comptes_inactifs": 1}
+    expected = {"predictions": 1, "evenements_chat": 1, "jetons": 1, "comptes_inactifs": 1}
+    assert purge(session, now, dry_run=True) == expected              # la simulation affichait 0 pour trois tables
+    assert session.scalar(select(func.count()).select_from(PredictionLog)) == 2       # et n'a rien supprimé
+    assert purge(session, now) == expected
     assert [u.email for u in session.scalars(select(User))] == ["actif@b.fr"]
 
 

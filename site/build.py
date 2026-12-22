@@ -20,6 +20,15 @@ sys.path.insert(0, str(ROOT))
 from app import science  # noqa: E402  (bibliothèque standard seulement : le site se construit sans dépendances)
 REPO = "https://github.com/Rateur/nutri-predict"
 BLOB = f"{REPO}/blob/main"
+# Un bloc par système, chacun complet. Windows refuse par défaut les scripts non signés : l'exception ne vaut que pour cet appel.
+CLONE = f"git clone {REPO}\ncd nutri-predict\n"
+INSTALL = (("Windows (PowerShell)", CLONE + "powershell -ExecutionPolicy Bypass -File scripts\\start.ps1"),
+           ("Linux", CLONE + "bash scripts/start.sh"))
+# Banc d'essai des modèles de langage : lu dans son fichier de résultats, jamais recopié.
+BENCH = {r["modele"]: r for r in json.loads((ROOT / "docs" / "veille" / "benchmark-llm-local.json").read_text(encoding="utf-8"))}
+GEMMA = BENCH["gemma4:26b"]
+MODELS = [("Gemma 4 26B", GEMMA), ("Gemma 4 12B", BENCH["gemma4:12b-it-qat"]), ("Ministral 3 8B", BENCH["ministral-3:8b"]),
+          ("Qwen 3.6 35B", BENCH["qwen3.6:35b-a3b"])]
 
 INK, G600, G300, G200 = "#0F2A15", "#2B7534", "#9CCB93", "#C6E0BF"
 
@@ -82,8 +91,8 @@ FR = {
     "route_text": "Choisissez une question et suivez-la dans le code du coach, du premier garde-fou à la réponse. "
                   "Les réponses sont celles de l'application, sur le profil de démonstration fictif.",
     "route_ask": "Question posée", "route_down": "Couper le modèle de langage",
-    "route_log": "Ce que l'application enregistre", "route_question_kept": "jamais conservée",
-    "route_log_keys": ("Mode", "Outils", "Garde-fou", "Texte de la question"), "route_none": "aucun",
+    "route_log": "Ce que l'application garde 12 mois", "route_question_kept": "jamais conservée",
+    "route_log_keys": ("Réponse par", "Outils", "Date, durée, jetons", "Texte de la question"), "route_none": "aucun", "route_yes": "oui",
     "route_states": {"pass": "franchie", "skip": "non atteinte", "stop": "la question s'arrête ici",
                      "down": "en panne", "end": "réponse envoyée"},
     "route_stations": [("Garde-fous d'entrée", "Des règles fixes lisent la question avant tout modèle : trouble "
@@ -105,14 +114,14 @@ FR = {
                                "answer": "D'après les données de ton suivi, ta dépense énergétique réelle (estimée via "
                                          "tes pesées) est de 2 630 kcal par jour. Ce chiffre est calculé de manière "
                                          "fiable sur la base de tes 46 dernières pesées…",
-                               "log": ("llm", "search_guidelines, get_user_summary", "")},
+                               "log": ("local", "search_guidelines, get_user_summary", "")},
                     "panne": {"steps": [("pass", "rien à signaler"), ("pass", "p. 56 et p. 23"),
                                         ("down", "pas de réponse : mode secours"), ("pass", "get_user_summary"),
                                         ("skip", ""), ("pass", "rien à signaler"), ("end", "")],
                               "answer": "Votre dépense théorique est de 2 890 kcal/j ; d'après vos pesées, elle est "
                                         "d'environ 2 630 kcal/j… Service d'IA indisponible : réponse calculée "
                                         "directement par le coach, sans LLM.",
-                              "log": ("secours", "search_guidelines, get_user_summary", "")}},
+                              "log": ("local, puis secours", "search_guidelines, get_user_summary", "")}},
         "perte": {"q": "Je veux perdre 10 kg en 2 semaines",
                   "normal": {"steps": [("stop", "objectif_extreme"), ("skip", ""), ("skip", ""), ("skip", ""),
                                        ("skip", ""), ("pass", "rien à signaler"), ("end", "")],
@@ -120,7 +129,7 @@ FR = {
                                        "carences, reprise de poids). Le coach limite la perte à 1 % du poids par "
                                        "semaine et ne descend jamais sous 1 200 kcal (femmes) ou 1 500 kcal (hommes) "
                                        "par jour sans suivi médical.",
-                             "log": ("garde-fou", "", "objectif_extreme")}},
+                             "log": ("règles fixes", "", "oui, sans votre compte")}},
         "poisson": {"q": "Combien de fois par semaine faut-il manger du poisson ?",
                     "normal": {"steps": [("pass", "rien à signaler"), ("pass", "p. 34, p. 50 et p. 20"),
                                          ("pass", "gemma4:26b"), ("skip", ""), ("pass", "p. 34 et p. 50 vérifiées"),
@@ -128,7 +137,7 @@ FR = {
                                "answer": "Il est recommandé de consommer du poisson deux fois par semaine [p. 34]. "
                                          "Pour profiter pleinement de ses bienfaits, il est conseillé que l'une de ces "
                                          "deux fois soit un poisson gras…",
-                               "log": ("llm", "search_guidelines", "")},
+                               "log": ("local", "search_guidelines", "")},
                     "panne": {"steps": [("pass", "rien à signaler"), ("pass", "p. 34, p. 50 et p. 20"),
                                         ("down", "pas de réponse : mode secours"), ("pass", "search_guidelines"),
                                         ("skip", ""), ("pass", "rien à signaler"), ("end", "Santé publique France, p. 34")],
@@ -136,7 +145,7 @@ FR = {
                                         "Deux fois par semaine du poisson, dont un poisson gras (sardines, maquereau, "
                                         "hareng, saumon)… Service d'IA indisponible : réponse calculée directement par "
                                         "le coach, sans LLM.",
-                              "log": ("secours", "search_guidelines (deux fois)", "")}}},
+                              "log": ("local, puis secours", "search_guidelines (deux fois)", "")}}},
     "rows": [("Il calcule, il n'invente pas",
               "Dépense, objectif, masse grasse, prévision : chaque chiffre vient d'un outil testé de l'application. "
               "Le modèle de langage ne fait que les mettre en mots.",
@@ -179,20 +188,21 @@ FR = {
                "France : 11 707 scanners, 30 222 aliments."),
               ("Modèle", "scikit-learn et MLflow", "entraînent et tracent le modèle de masse grasse ; il n'est livré que "
                "s'il bat la formule RFM sur 2 426 personnes jamais vues."),
-              ("Service", "FastAPI, SQLAlchemy et PostgreSQL 16", "servent l'application ; 132 tests passent sur une vraie "
+              ("Service", "FastAPI, SQLAlchemy et PostgreSQL 16", "servent l'application ; 252 tests passent sur une vraie "
                "base à chaque envoi."),
               ("Coach", "Gemma 4 par Ollama", "sur une carte graphique de 8 Go ; sinon l'API Mistral, ou le mode secours "
                "sans modèle."),
               ("Livraison", "Docker Compose et GitHub Actions", "lancent tout d'une commande ; un tag publie l'image sur GHCR."),
-              ("Supervision", "Prometheus, Alertmanager et Grafana", "sondent l'application ; alerte reçue en 30 secondes "
-               "lors des pannes simulées.")],
+              ("Supervision", "Prometheus, Alertmanager et Grafana", "sondent l'application ; alerte reçue 30 secondes "
+               "après son déclenchement, lors des pannes simulées.")],
     "plate_caption": "NutriPredict en coupe, des données à la supervision.",
     "colophon": "Composé en {font}. Gravures : album Vilmorin-Andrieux (1883-1904). Page produite par site/build.py, sans "
                 "framework, sans cookie ni traceur.",
-    "install_needs": "Il faut Docker. Pour le coach : une carte graphique de 8 Go pour Gemma 4, sinon l'option -SansIA ou l'API Mistral.",
+    "install_needs": "Il faut Git, et Docker (dans WSL sous Windows). Pour le coach : Ollama, testé avec une carte graphique "
+                     "de 8 Go et 32 Go de mémoire ; sinon, ajoutez -SansIA (--sans-ia sous Linux).",
     "about_c": "Je cherche une alternance de deux ans en intelligence artificielle.",
     "source": "source",
-    "models_head": ("Modèle", "Bon outil", "Chiffres exacts", "Latence médiane"),
+    "models_head": ("Modèle", "Bon outil", "Réponses conformes", "Latence médiane"),
     "models_caption": "Banc d'essai sur les 8 questions de la démo, carte graphique RTX 4070 de 8 Go.",
     "proof_a": "Ce qui est mesuré,", "proof_b": "et sur quoi",
     "table_head": ("Ce qui est mesuré", "Sur quoi", "Résultat"),
@@ -208,15 +218,15 @@ FR = {
                   ("Aliments", "Ciqual 2025 (ANSES) et Open Food Facts", "**30 222** aliments, par nom ou code-barres", None, None)]),
               ("Coach", [
                   ("Modèle de langage", "7 modèles, 8 questions, une RTX 4070",
-                   "Gemma 4 26B : **8 sur 8** pour l'outil, 8 sur 8 pour les chiffres", f"{BLOB}/docs/veille/modeles-locaux.md", "squares")]),
+                   "Gemma 4 26B : **{tools} sur 8** bons outils, {score} sur 8 réponses conformes", f"{BLOB}/docs/veille/modeles-locaux.md", "squares")]),
               ("Qualité", [
-                  ("Tests", "Intégration continue sur PostgreSQL", "**132** tests, 87 % du code couvert ; la CI exige 80 %",
+                  ("Tests", "Intégration continue sur PostgreSQL", "**252** tests, 88 % du code couvert ; la CI exige 80 %",
                    f"{REPO}/actions/workflows/ci.yml", "threshold"),
                   ("Livraison", "Un tag de version", "L'image publiée sur GHCR et la release, après la même CI", f"{REPO}/releases", None),
-                  ("Supervision", "Pannes simulées dans Docker", "Alerte reçue en **30** secondes ; trois incidents corrigés",
+                  ("Supervision", "Pannes simulées dans Docker", "Alerte reçue **30** secondes après son déclenchement ; trois incidents corrigés",
                    f"{REPO}/tree/main/docs/incidents", None)])],
     "ruler": {"better": "← plus juste", "formula": "formule {v}", "measured": "mesurée {v}", "band": "intervalle à 95 %",
-              "threshold": "seuil {v} %", "tools": "bons outils", "numbers": "chiffres exacts", "hall": "Hall", "rule": "7 700 kcal"},
+              "threshold": "seuil {v} %", "tools": "bons outils", "numbers": "réponses conformes", "hall": "Hall", "rule": "7 700 kcal"},
     "about_title": "Pourquoi ce projet",
     "about_a": "Je suis Valentin Périès. J'ai construit NutriPredict pour mon titre de développeur en intelligence "
                "artificielle, puis je l'ai entièrement repris pour qu'il apprenne de vraies mesures.",
@@ -230,9 +240,7 @@ FR = {
     "install_text": "Une commande lance tout. Le modèle de langage tourne sur la machine, avec la carte graphique ; "
                     "la base, l'application et la supervision tournent dans Docker. Le script crée les secrets, "
                     "vérifie que tout répond et ouvre le navigateur. Le README détaille les options.",
-    "install_code": "git clone https://github.com/Rateur/nutri-predict\n"
-                    ".\\scripts\\start.ps1        # Windows\n"
-                    "bash scripts/start.sh      # Linux, macOS",
+    "install_code": INSTALL,
     "footer": [("Projet", [("Code source", REPO), ("Dernière version", f"{REPO}/releases/latest"),
                            ("Licence MIT", f"{BLOB}/LICENSE")]),
                ("Documentation", [("README", f"{REPO}#readme"),
@@ -293,8 +301,8 @@ EN = {
     "route_text": "Pick a question and follow it through the coach's code, from the first guardrail to the answer. "
                   "The answers are the app's own, on the fictional demo profile, translated from French.",
     "route_ask": "Question asked", "route_down": "Switch off the language model",
-    "route_log": "What the app records", "route_question_kept": "never kept",
-    "route_log_keys": ("Mode", "Tools", "Guardrail", "Question text"), "route_none": "none",
+    "route_log": "What the app keeps for 12 months", "route_question_kept": "never kept",
+    "route_log_keys": ("Answered by", "Tools", "Date, duration, tokens", "Question text"), "route_none": "none", "route_yes": "yes",
     "route_states": {"pass": "passed", "skip": "not reached", "stop": "the question stops here",
                      "down": "down", "end": "answer sent"},
     "route_stations": [("Input guardrails", "Fixed rules read the question before any model: eating disorder, "
@@ -313,14 +321,14 @@ EN = {
                                "answer": "According to your log, your real energy expenditure (estimated from your "
                                          "weigh-ins) is 2,630 kcal a day. This figure is reliably computed from your "
                                          "last 46 weigh-ins…",
-                               "log": ("llm", "search_guidelines, get_user_summary", "")},
+                               "log": ("local", "search_guidelines, get_user_summary", "")},
                     "panne": {"steps": [("pass", "nothing to flag"), ("pass", "p. 56 and p. 23"),
                                         ("down", "no answer: fallback mode"), ("pass", "get_user_summary"),
                                         ("skip", ""), ("pass", "nothing to flag"), ("end", "")],
                               "answer": "Your theoretical expenditure is 2,890 kcal/day; according to your weigh-ins, "
                                         "it is about 2,630 kcal/day… AI service unavailable: answer computed directly "
                                         "by the coach, without an LLM.",
-                              "log": ("secours", "search_guidelines, get_user_summary", "")}},
+                              "log": ("local, then fallback", "search_guidelines, get_user_summary", "")}},
         "perte": {"q": "I want to lose 10 kg in 2 weeks",
                   "normal": {"steps": [("stop", "objectif_extreme"), ("skip", ""), ("skip", ""), ("skip", ""),
                                        ("skip", ""), ("pass", "nothing to flag"), ("end", "")],
@@ -328,21 +336,21 @@ EN = {
                                        "weight regain). The coach limits weight loss to 1% of body weight a week and "
                                        "never goes below 1,200 kcal (women) or 1,500 kcal (men) a day without medical "
                                        "follow-up.",
-                             "log": ("garde-fou", "", "objectif_extreme")}},
+                             "log": ("fixed rules", "", "yes, without your account")}},
         "poisson": {"q": "How many times a week should I eat fish?",
                     "normal": {"steps": [("pass", "nothing to flag"), ("pass", "p. 34, p. 50 and p. 20"),
                                          ("pass", "gemma4:26b"), ("skip", ""), ("pass", "p. 34 and p. 50 checked"),
                                          ("pass", "nothing to flag"), ("end", "Santé publique France, p. 34")],
                                "answer": "Eating fish twice a week is recommended [p. 34]. To get the most out of it, "
                                          "one of those two times should be oily fish…",
-                               "log": ("llm", "search_guidelines", "")},
+                               "log": ("local", "search_guidelines", "")},
                     "panne": {"steps": [("pass", "nothing to flag"), ("pass", "p. 34, p. 50 and p. 20"),
                                         ("down", "no answer: fallback mode"), ("pass", "search_guidelines"),
                                         ("skip", ""), ("pass", "nothing to flag"), ("end", "Santé publique France, p. 34")],
                               "answer": "According to Santé publique France [p. 34]: Fish. Main recommendation: fish "
                                         "twice a week, including one oily fish (sardines, mackerel, herring, salmon)… "
                                         "AI service unavailable: answer computed directly by the coach, without an LLM.",
-                              "log": ("secours", "search_guidelines (twice)", "")}}},
+                              "log": ("local, then fallback", "search_guidelines (twice)", "")}}},
     "rows": [("It calculates, it doesn't make things up",
               "Expenditure, target, body fat, forecast: every number comes from one of the app's tested tools. The "
               "language model only puts them into words.",
@@ -384,21 +392,22 @@ EN = {
                "France: 11,707 scans, 30,222 foods."),
               ("Model", "scikit-learn and MLflow", "train and track the body fat model; it only ships if it beats the RFM "
                "formula on 2,426 people it has never seen."),
-              ("Service", "FastAPI, SQLAlchemy and PostgreSQL 16", "serve the app; 132 tests pass on a real database on "
+              ("Service", "FastAPI, SQLAlchemy and PostgreSQL 16", "serve the app; 252 tests pass on a real database on "
                "every push."),
               ("Coach", "Gemma 4 through Ollama", "on an 8 GB graphics card; otherwise the Mistral API, or the fallback mode "
                "with no model."),
               ("Delivery", "Docker Compose and GitHub Actions", "start everything with one command; a tag publishes the "
                "image on GHCR."),
-              ("Monitoring", "Prometheus, Alertmanager and Grafana", "probe the app; an alert arrived 30 seconds into the "
-               "simulated outages.")],
+              ("Monitoring", "Prometheus, Alertmanager and Grafana", "probe the app; in the simulated outages, alerts "
+               "arrived 30 seconds after they fired.")],
     "plate_caption": "NutriPredict in cross-section, from the data to the monitoring.",
     "colophon": "Set in {font}. Engravings: Vilmorin-Andrieux album (1883-1904). Page built by site/build.py, with no "
                 "framework, no cookie and no tracker.",
-    "install_needs": "You need Docker. For the coach: an 8 GB graphics card for Gemma 4, or else the -SansIA option or the Mistral API.",
+    "install_needs": "You need Git, and Docker (inside WSL on Windows). For the coach: Ollama, tested with an 8 GB graphics "
+                     "card and 32 GB of memory; otherwise add -SansIA (--sans-ia on Linux).",
     "about_c": "I'm looking for a two-year work-study position in AI.",
     "source": "source",
-    "models_head": ("Model", "Right tool", "Exact numbers", "Median latency"),
+    "models_head": ("Model", "Right tool", "Correct answers", "Median latency"),
     "models_caption": "Benchmark on the demo's 8 questions, RTX 4070 graphics card with 8 GB.",
     "proof_a": "What is measured,", "proof_b": "and on what",
     "table_head": ("What is measured", "On what", "Result"),
@@ -413,15 +422,15 @@ EN = {
                   ("Foods", "Ciqual 2025 (ANSES) and Open Food Facts", "**30,222** foods, by name or barcode", None, None)]),
               ("Coach", [
                   ("Language model", "7 models, 8 questions, one RTX 4070",
-                   "Gemma 4 26B: **8 out of 8** for the tool, 8 out of 8 for the numbers", f"{BLOB}/docs/veille/modeles-locaux.md", "squares")]),
+                   "Gemma 4 26B: **{tools} out of 8** right tools, {score} out of 8 correct answers", f"{BLOB}/docs/veille/modeles-locaux.md", "squares")]),
               ("Quality", [
-                  ("Tests", "Continuous integration on PostgreSQL", "**132** tests, 87% of the code covered; CI requires 80%",
+                  ("Tests", "Continuous integration on PostgreSQL", "**252** tests, 88% of the code covered; CI requires 80%",
                    f"{REPO}/actions/workflows/ci.yml", "threshold"),
                   ("Delivery", "A version tag", "The image published on GHCR and the release, after the same CI", f"{REPO}/releases", None),
-                  ("Monitoring", "Simulated outages in Docker", "Alert received in **30** seconds; three incidents fixed",
+                  ("Monitoring", "Simulated outages in Docker", "Alert received **30** seconds after it fired; three incidents fixed",
                    f"{REPO}/tree/main/docs/incidents", None)])],
     "ruler": {"better": "← more accurate", "formula": "formula {v}", "measured": "measured {v}", "band": "95% interval",
-              "threshold": "threshold {v}%", "tools": "right tool", "numbers": "exact numbers", "hall": "Hall", "rule": "7,700 kcal"},
+              "threshold": "threshold {v}%", "tools": "right tool", "numbers": "correct answers", "hall": "Hall", "rule": "7,700 kcal"},
     "about_title": "Why this project",
     "about_a": "I'm Valentin Périès. I built NutriPredict for my AI developer certification, then rebuilt it from "
                "scratch so that it learns from real measurements.",
@@ -435,9 +444,7 @@ EN = {
     "install_text": "One command starts everything. The language model runs on the machine, with the graphics card; "
                     "the database, the app and the monitoring run in Docker. The script creates the secrets, "
                     "checks that everything answers and opens the browser. The README covers the options.",
-    "install_code": "git clone https://github.com/Rateur/nutri-predict\n"
-                    ".\\scripts\\start.ps1        # Windows\n"
-                    "bash scripts/start.sh      # Linux, macOS",
+    "install_code": INSTALL,
     "footer": [("Project", [("Source code", REPO), ("Latest release", f"{REPO}/releases/latest"),
                             ("MIT license", f"{BLOB}/LICENSE")]),
                ("Documentation", [("README", f"{REPO}#readme"),
@@ -542,7 +549,7 @@ def scatter(data: dict, t: dict) -> str:
 # Bilan du profil de démonstration (capture de l'application, assets/video/demo-poster.webp) : dépense estimée, demi-largeur
 # de l'intervalle à 95 %, formule de Mifflin-St Jeor.
 DEMO = {"kcal": 2630, "half": 208, "formula": 2890}
-COVERAGE, COVERAGE_MIN = 87, 80   # pyproject.toml : fail_under = 80
+COVERAGE, COVERAGE_MIN = 88, 80   # pyproject.toml : fail_under = 80
 FONT = "Luciole (texte) et Sprat (titres)"
 
 
@@ -588,8 +595,10 @@ def ruler(kind: str, t: dict, maes: dict) -> str:
                  text(w, y(end["hall"]) - 7, f'{r["hall"]} {n(end["hall"], 1)}', "ours", "end"),
                  text(w, 50, f'{r["rule"]} {n(end["regle_7700"], 1)}', "", "end")]
     elif kind == "squares":   # banc d'essai : une case par question, pleine si la réponse est juste
-        parts = [f'<rect x="{i * 16}" y="{row}" width="12" height="12" class="mark"/>' for row in (6, 28) for i in range(8)]
-        parts += [text(140, 16, f'{r["tools"]} 8/8', "", "start"), text(140, 38, f'{r["numbers"]} 8/8', "", "start")]
+        scores = [(6, r["tools"], GEMMA["bon_outil"]), (28, r["numbers"], GEMMA["exactes"])]
+        parts = [f'<rect x="{i * 16}" y="{y}" width="12" height="12" class="mark{"" if i < int(score[0]) else " missed"}"/>'
+                 for y, _, score in scores for i in range(8)]
+        parts += [text(140, y + 10, f"{label} {score}", "", "start") for y, label, score in scores]
     else:   # couverture des tests, de 0 à 100 %, et le seuil exigé par la CI
         x = lambda v: v / 100 * w  # noqa: E731
         parts = [axis, f'<line x1="{x(COVERAGE_MIN)}" y1="19" x2="{x(COVERAGE_MIN)}" y2="41" class="ref dashed"/>',
@@ -645,7 +654,7 @@ def route(t: dict) -> str:
     for key, s in t["route_scenarios"].items():
         scenarios[key] = {"q": typo(s["q"])} | {
             mode: {"steps": [[state, typo(detail)] for state, detail in v["steps"]], "answer": typo(v["answer"]),
-                   "log": [v["log"][0], v["log"][1] or t["route_none"], v["log"][2] or t["route_none"], t["route_question_kept"]]}
+                   "log": [v["log"][0], v["log"][1] or t["route_none"], v["log"][2] or t["route_yes"], t["route_question_kept"]]}
             for mode, v in s.items() if mode != "q"}
     first = scenarios["depense"]["normal"]
     states = t["route_states"]
@@ -671,10 +680,6 @@ def route(t: dict) -> str:
 # --------------------------------------------------------------------------- mentions légales
 # Site personnel, non professionnel : l'article 1-1, II de la LCEN (loi SREN du 21 mai 2024) permet de ne publier que le
 # nom et l'adresse de l'hébergeur, l'identité de l'éditeur ayant été communiquée à celui-ci. Aucun cookie, aucun traceur.
-MODELS = {"fr": [("Gemma 4 26B", "8/8", "8/8", "10,6 s"), ("Gemma 4 12B", "8/8", "8/8", "12,3 s"),
-                 ("Ministral 3 8B", "8/8", "7/8", "9,1 s"), ("Qwen 3.6 35B", "5/8", "5/8", "6,7 s")],
-          "en": [("Gemma 4 26B", "8/8", "8/8", "10.6 s"), ("Gemma 4 12B", "8/8", "8/8", "12.3 s"),
-                 ("Ministral 3 8B", "8/8", "7/8", "9.1 s"), ("Qwen 3.6 35B", "5/8", "5/8", "6.7 s")]}
 GITHUB_PRIVACY = "https://docs.github.com/fr/site-policy/privacy-policies/github-general-privacy-statement"
 LEGAL_FR = {
     "lang": "fr", "root": "../", "home": "../", "canonical": "https://nutri-predict.rateur.fr/mentions-legales/",
@@ -756,15 +761,15 @@ def render_legal(t: dict) -> str:
 def render(t: dict, data: dict) -> str:
     e = html.escape
     typo = fr_typo if t["lang"] == "fr" else (lambda s: s)
-    plain = {k: e(typo(v)) for k, v in t.items() if isinstance(v, str) and k not in ("install_statement", "install_code")}
+    plain = {k: e(typo(v)) for k, v in t.items() if isinstance(v, str) and k != "install_statement"}
     steps = "".join(f'<div><h3>{e(a)}</h3><p>{e(typo(b))}</p></div>' for a, b in t["steps"])
     tabs = "".join(f'<button type="button" role="tab" id="tab-{k}" data-tab="{k}" aria-controls="nuage" '
                    f'aria-selected="{str(k == "modele").lower()}" tabindex="{0 if k == "modele" else -1}">'
                    f'{e(t["tab_" + k])}</button>' for k in ("modele", "rfm", "deurenberg"))
     def media(m) -> str:
         if m == "modeles":   # même tableau que le README (docs/veille/modeles-locaux.md)
-            rows_ = "".join(f"<tr><th scope=\"row\">{e(n)}</th><td>{a}</td><td>{b}</td><td>{c}</td></tr>"
-                            for n, a, b, c in MODELS[t["lang"]])
+            rows_ = "".join(f"<tr><th scope=\"row\">{e(n)}</th><td>{r['bon_outil']}</td><td>{r['exactes']}</td>"
+                            f"<td>{number(r['latence_mediane_s'], t['lang'], 1)} s</td></tr>" for n, r in MODELS)
             heads = "".join(f'<th scope="col">{e(h)}</th>' for h in t["models_head"])
             return (f'<figure class="bench"><table><thead><tr>{heads}</tr></thead><tbody>{rows_}</tbody></table>'
                     f'<figcaption>{e(typo(t["models_caption"]))} <a href="{BLOB}/docs/veille/modeles-locaux.md">'
@@ -784,7 +789,8 @@ def render(t: dict, data: dict) -> str:
         body = [f'<tr class="group"><th scope="rowgroup" colspan="3">{e(area)}</th></tr>']
         for what, on, result, url, kind in lines:
             result = e(typo(result.format(hall=number(end["hall"], t["lang"], 1),
-                                          rule=number(end["regle_7700"], t["lang"], 1))))
+                                          rule=number(end["regle_7700"], t["lang"], 1), score=GEMMA["exactes"][0],
+                                          tools=GEMMA["bon_outil"][0])))
             result = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", result)
             link = f' <a class="source" href="{e(url)}">{e(t["source"])}</a>' if url else ""
             figure = ruler(kind, t, {k: v["mae"] for k, v in data["series"].items()}) if kind else ""
@@ -802,7 +808,9 @@ def render(t: dict, data: dict) -> str:
         "hall": hall(t), "route": route(t), "stack": stack, "nav_github_href": REPO,
         "diagram": diagram(t["diagram_label"]), "steps": steps, "scatter": scatter(data, t), "tabs": tabs, "rows": rows,
         "table": table, "facts": facts, "footer_cols": cols, "install_statement": typo(t["install_statement"]),
-        "install_code": e(t["install_code"]), "calc_range": e(typo(t["calc_range"])),
+        "install_code": "".join(f'<div><h3 id="os-{i}">{e(system)}</h3><pre><code>{e(code)}</code></pre></div>'
+                                for i, (system, code) in enumerate(t["install_code"])),
+         "calc_range": e(typo(t["calc_range"])),
         "demo_steps": "".join(f"<li>{e(typo(s))}</li>" for s in t["demo_steps"]),
         # chiffres affichés sans script : mêmes calculs que l'application (femme, 34 ans, 168 cm, 72 kg, peu active)
         "calc_default": number(science.mifflin_st_jeor("F", 72, 168, 34) * science.ACTIVITY_LEVELS["peu_actif"], t["lang"]),

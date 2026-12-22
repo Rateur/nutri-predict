@@ -74,7 +74,8 @@ if (form) {
     const age = v("age"), height = v("height"), weight = v("weight"), activity = v("activity");
     // Saisie hors bornes : on le dit (champ marqué invalide, bornes lues dans min et max) au lieu de garder l'ancien chiffre.
     const wrong = ["age", "height", "weight"].find((name) => !form.elements[name].checkValidity() || form.elements[name].value === "");
-    ["age", "height", "weight"].forEach((name) => form.elements[name].toggleAttribute("aria-invalid", name === wrong));
+    ["age", "height", "weight"].forEach((name) => form.elements[name].setAttribute("aria-invalid", String(name === wrong)));
+    clearTimeout(pending);
     if (wrong) {
       const field = form.elements[wrong];
       const text = `${field.labels[0].firstChild.textContent.trim()}${lang === "fr" ? " :" : ":"} ${field.min}–${field.max}`;
@@ -93,7 +94,6 @@ if (form) {
       { textContent: number(total * 0.85) }), text[1], Object.assign(document.createElement("b"),
       { textContent: number(total * 1.15) }), text[2]);
     // Lecteurs d'écran : une seule annonce, une fois la saisie posée, plutôt que chaque image du compteur.
-    clearTimeout(pending);
     if (ready) pending = setTimeout(() => { status.textContent = `${number(total)} ${line.textContent}`; }, 500);
   };
   // Le chiffre glisse vers sa nouvelle valeur (un quart de seconde), sans bouger la mise en page.
@@ -299,13 +299,13 @@ if (routeBox) {
   }
 }
 
-// Installation : copier les commandes, avec une confirmation lisible par les lecteurs d'écran.
-const code = document.querySelector(".band pre");
-if (code && navigator.clipboard) {
+// Installation : un bouton Copier par système, avec une confirmation lisible par les lecteurs d'écran.
+for (const code of navigator.clipboard ? document.querySelectorAll(".band pre") : []) {
   const fr = lang === "fr";
   const button = Object.assign(document.createElement("button"), { type: "button", className: "copy", textContent: fr ? "Copier" : "Copy" });
   const said = Object.assign(document.createElement("span"), { className: "sr" });
   said.setAttribute("role", "status");
+  button.setAttribute("aria-describedby", code.previousElementSibling.id);   // Windows, ou Linux et macOS
   button.addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText(code.querySelector("code").textContent.trim());
@@ -315,7 +315,7 @@ if (code && navigator.clipboard) {
     }
     setTimeout(() => { button.textContent = fr ? "Copier" : "Copy"; }, 1800);
   });
-  code.append(button, said);
+  code.after(button, said);
 }
 
 // Captures : un clic les ouvre en taille réelle dans une fenêtre modale (Échap ou Fermer) ; sans script, le lien

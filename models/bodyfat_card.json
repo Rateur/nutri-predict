@@ -1,5 +1,5 @@
 {
-  "version": "bodyfat-20261205-534fb15",
+  "version": "bodyfat-20261222-534fb15",
   "modele": "gradient_boosting",
   "parametres": {
     "l2_regularization": 1.0,
@@ -24,18 +24,14 @@
   },
   "validation_croisee": {
     "regression_lineaire": {
-      "mae": 2.71955779585203,
-      "rmse": 3.4486636868711367,
-      "r2": 0.8418648146078902,
-      "biais": -0.0005509878825631456,
-      "part_erreur_moins_3pts": 0.6266566102790647
+      "mae": 2.719566425821016,
+      "rmse": 3.448046733001081,
+      "r2": 0.8417753384415683
     },
     "gradient_boosting": {
-      "mae": 2.598407336899185,
-      "rmse": 3.292890131775493,
-      "r2": 0.8558278732291471,
-      "biais": -0.0025079112186851904,
-      "part_erreur_moins_3pts": 0.6535933627841828
+      "mae": 2.5984158781598823,
+      "rmse": 3.292156168430803,
+      "r2": 0.8557433718150073
     }
   },
   "test": {
@@ -203,7 +199,7 @@
     },
     "part_femmes": 0.49423553496390477
   },
-  "entraine_le": "2026-12-05T00:37:32+00:00",
+  "entraine_le": "2026-12-22T11:46:45+00:00",
   "scikit_learn": "1.9.1",
   "limites": [
     "Population américaine 18-59 ans : à valider sur une population française.",
