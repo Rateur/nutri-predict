@@ -22,9 +22,9 @@ from pipeline.common import RAW, get_logger
 log = get_logger("extract_app_db")
 
 # Apports par utilisateur et par jour.
-# - La jointure sur utilisateur exclut les lignes orphelines (compte supprimé en cours de purge).
-# - Le filtre sur la date s'appuie sur l'index composite ix_journal_user_day (user_id, day) :
-#   pas de parcours complet de la table quand l'historique grossit.
+# - La jointure sur utilisateur ne garde que des comptes existants (la clé étrangère le garantit déjà).
+# - Le filtre porte sur la date seule : il s'appuie sur l'index ix_entree_journal_day. L'index composite (user_id, day),
+#   qui commence par le compte, sert les écrans de l'application, pas cette extraction.
 # - L'agrégation est faite par le SGBD : seules les lignes agrégées transitent vers Python.
 DAILY_INTAKE = text("""
     SELECT j.user_id                AS user_id,

@@ -11,10 +11,10 @@ raccourcir les exemples des diapositives suivantes, **jamais** les bilans.
 | Épreuve | Diapositives | Début dans la séance | Diapositive de mi-parcours | Doit commencer à (dans l'épreuve) |
 |---|---|---|---|---|
 | E1 Données | 1 → 14 | 0:00 | 8 « Big data » | 6:45 |
-| E2 Veille, service d'IA | 15 → 25 | 15:00 | 20 « Synthèse technique » | 6:30 |
-| E3 Modèle et MLOps | 26 → 39 | 30:00 | 33 « Tests de tous les points d'accès » | 9:20 |
-| E4 Application | 40 → 53 | 50:00 | 47 « Coordination agile » | 9:30 |
-| E5 Monitoring, incident | 54 → 62 | 70:00 | 58 « Diagnostic et reproduction » | 4:15 |
+| E2 Veille, service d'IA | 15 → 26 | 15:00 | 20 « Synthèse technique » | 5:45 |
+| E3 Modèle et MLOps | 27 → 40 | 30:00 | 34 « Tests de tous les points d'accès » | 9:20 |
+| E4 Application | 41 → 54 | 50:00 | 48 « Coordination agile » | 9:30 |
+| E5 Monitoring, incident | 55 → 63 | 70:00 | 59 « Diagnostic et reproduction » | 4:00 |
 
 Les durées de chaque diapositive et le texte à dire sont dans `presentation/NutriPredict-notes-orateur.pdf`.
 
@@ -30,33 +30,34 @@ Trois messages à faire passer, les chiffres à connaître par cœur, la phrase 
 - **Transition** : « Ces données alimentent un coach qui parle : comment l'ai-je choisi et paramétré ? »
 
 ### E2 — Veille, benchmark, service d'IA (C6 → C8)
-- **Messages** : 1) une veille d'une heure par semaine qui a produit des décisions ; 2) un benchmark avec des critères,
+- **Messages** : 1) une veille organisée (1 h par semaine prévue, dire combien de sessions ont été tenues) qui a
+  produit des décisions ; 2) un benchmark avec des critères,
   y compris les services écartés ; 3) un service paramétré, sécurisé et monitoré.
 - **Chiffres** : 8 flux, 32 articles la semaine 49 ; AI Act art. 50 applicable depuis le 2 août 2026 ; 5 services cloud
-  comparés ; 7 modèles locaux mesurés sur les 8 questions de la démo, Gemma 4 26B retenu (8/8 outils, 8/8 exactes,
-  10,6 s de médiane) ; le banc d'essai a trouvé 3 défauts de mon code, corrigés avec un test chacun.
+  comparés ; 7 modèles locaux mesurés sur les 8 questions de la démo, Gemma 4 26B retenu (8/8 outils, 8/8 conformes,
+  10,2 s de médiane) ; le chiffre attendu est comparé au calcul de l'application.
 - **Transition** : « Le service d'IA s'appuie sur un modèle maison : voyons comment il est exposé et surveillé. »
 
 ### E3 — Modèle, exposition, MLOps (C9 → C13)
 - **Messages** : 1) le modèle bat la science publiée sur des personnes jamais vues ; 2) chaque paramètre est justifié,
-  les antécédents adaptent les conseils ; 3) une chaîne MLOps qui refuse de livrer un modèle moins bon.
+  les antécédents adaptent les conseils ; 3) une chaîne MLOps qui s'arrête si le modèle ne bat plus la formule.
 - **Chiffres** : MAE 2,68 contre 3,16 pour RFM (−15 %), R² 0,84 ; intervalle à 90 % couvert à 89 % ; + diabète = 0,008
-  point de gain ; dépense démo 2 890 → 2 630 ± 208 kcal ; 132 tests, 87 % de couverture.
+  point de gain ; dépense démo 2 890 → 2 630 ± 208 kcal ; 252 tests, 88 % de couverture.
 - **Transition** : « Ce modèle vit dans une application : de l'analyse du besoin à la livraison. »
 
 ### E4 — Application (C14 → C19)
 - **Messages** : 1) l'accessibilité est dans les critères d'acceptation ; 2) une architecture sobre validée par une
   preuve de concept, avec un avis ; 3) un pilotage agile tracé jusque dans Git.
-- **Chiffres** : 10 user stories ; contrastes de 6,5:1 à 13,5:1 ; 62 cartes Kanban dont 53 faites et 6 abandons motivés ;
-  27 branches fusionnées ; interface sans framework < 100 Ko.
+- **Chiffres** : 10 user stories ; tous les textes à 5,2:1 ou plus (seuil 4,5) ; plus de 75 cartes Kanban, dont 6 pistes écartées, raison écrite ;
+  plus de 50 branches fusionnées ; interface sans framework < 100 Ko.
 - **Transition** : « Une application en production doit être surveillée : voici un incident réel. »
 
 ### E5 — Monitoring et incident (C20 → C21)
 - **Messages** : 1) des seuils justifiés, une chaîne d'alerte testée de bout en bout ; 2) un incident détecté en bac à
   sable, reproduit par un test, corrigé et versionné ; 3) ce que j'en retiens.
 - **Chiffres** : 12 règles d'alerte, dont une sonde boîte noire de `/ready` (API + base) ; seuil de dérive 0,5 écart-type (effet moyen de Cohen) ; 40 prédictions fantômes,
-  46 lignes pour 1 profil ; branche `fix/derive-faux-positif` ; second incident trouvé en testant la pile Docker :
-  alerte `ErreursLLM` muette (série née à 8 entre deux collectes), corrigée, alerte reçue en 30 s.
+  46 lignes pour 1 profil ; branche `fix/derive-faux-positif` ; chaîne d'alerte testée dans Docker : panne du LLM simulée,
+  alerte reçue 30 s après son déclenchement.
 
 ## 3. Répondre aux questions
 

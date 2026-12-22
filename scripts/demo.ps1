@@ -26,10 +26,11 @@ Etape "Vérifications"
 if (-not (Test-Path $Python)) { throw "Environnement Python absent : python -m venv .venv puis pip install -r requirements-dev.txt" }
 if (-not (Test-Path ".env")) { throw "Fichier .env absent : copier .env.example en .env et remplir les secrets" }
 if (-not (Test-Path "nutripredict.db")) {
-    Etape "Première utilisation : création de la base et du profil de démonstration"
+    Etape "Première utilisation : création de la base"
     & $Python -m pipeline.import_db
-    & $Python -m app.seed_demo
 }
+# À chaque lancement, comme le service init de Docker : le profil est daté du jour, l'écran montre les chiffres des documents.
+& $Python -m app.seed_demo
 
 if (-not $SansIA) {
     Etape "Modèle local $Modele sur la carte graphique"
@@ -69,4 +70,5 @@ $env:ALLOWED_ORIGINS = "http://localhost:$Port"
 Start-Job -ScriptBlock { param($p) Start-Sleep 4; Start-Process "http://localhost:$p" } -ArgumentList $Port | Out-Null
 Write-Host "Compte de démonstration : demo@nutripredict.local (mot de passe : DEMO_PASSWORD dans .env)"
 Write-Host "Arrêt : Ctrl+C dans cette fenêtre.`n"
+$env:OMP_NUM_THREADS = "1"  # une prédiction = une personne : un fil par cœur la ralentit quand la machine est chargée
 & $Python -m uvicorn app.main:app --port $Port

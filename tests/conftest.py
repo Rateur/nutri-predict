@@ -14,4 +14,5 @@ os.environ.setdefault("ENCRYPTION_KEY", base64.urlsafe_b64encode(os.urandom(32))
 os.environ.setdefault("JWT_SECRET", base64.urlsafe_b64encode(os.urandom(32)).decode())
 os.environ.setdefault("DATA_API_KEYS", "cle-partenaire-test")
 os.environ.setdefault("LLM_API_KEY", "")
+os.environ.setdefault("OMP_NUM_THREADS", "1")  # comme dans l'image Docker : un fil par cœur bloque sur une machine chargée
 os.environ.setdefault("ALERT_WEBHOOK_TOKEN", "jeton-webhook-test")

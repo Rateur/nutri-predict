@@ -1,4 +1,5 @@
 """Tests d'intégration de l'API : tous les endpoints, l'authentification et les protections OWASP (C9, C17)."""
+import re
 from datetime import UTC, date, datetime, timedelta
 
 import httpx
@@ -126,6 +127,28 @@ def test_profile_and_measurements(client):
     assert client.post("/api/v1/me/measurements", headers=headers, json={"day": future, "weight_kg": 80}).status_code == 422
 
 
+def test_underweight_goals_are_refused_or_adapted(client):
+    headers = auth(register(client, "maigreur@test.fr"))
+    small = {**PROFILE, "sex": "F", "height_cm": 165, "target_weight_kg": 40}          # IMC visé : 14,7
+    refused = client.put("/api/v1/me/profile", headers=headers, json=small)
+    assert refused.status_code == 422 and "18,5" in refused.json()["detail"][0]["msg"]
+    assert refused.json()["detail"][0]["loc"][-1] == "target_weight_kg"                 # l'interface désigne le champ
+    just_above = {**small, "target_weight_kg": 50.5}                                    # IMC 18,55
+    assert client.put("/api/v1/me/profile", headers=headers, json=just_above).status_code == 200
+    # reprendre du poids en partant de très bas reste possible
+    assert client.put("/api/v1/me/profile", headers=headers, json={**small, "goal": "prise"}).status_code == 200
+    client.put("/api/v1/me/profile", headers=headers, json={**small, "target_weight_kg": None})
+    client.post("/api/v1/me/measurements", headers=headers, json={"day": date.today().isoformat(), "weight_kg": 46})
+    summary = client.get("/api/v1/coach/summary", headers=headers).json()
+    assert summary["profil"]["imc"] == 16.9 and summary["objectif_calorique"]["ecart_kcal"] == 0
+    assert sum("18,5" in warning for warning in summary["avertissements"]) == 1          # dit une fois, pas deux
+    # juste au-dessus du seuil : la prévision s'arrête au poids d'un IMC de 18,5 au lieu d'annoncer 45,8 kg
+    client.post("/api/v1/me/measurements", headers=headers, json={"day": date.today().isoformat(), "weight_kg": 50.8})
+    summary = client.get("/api/v1/coach/summary", headers=headers).json()
+    assert summary["objectif_calorique"]["ecart_kcal"] < 0 and min(point["hall"] for point in summary["prevision"]) >= 50.36
+    assert any("18,5" in warning for warning in summary["avertissements"])
+
+
 def test_meals_journal_and_object_level_authorization(client):
     alice, mallory = auth(register(client, "gina@test.fr")), auth(register(client, "mallory@test.fr"))
     with SessionLocal() as session:
@@ -193,6 +216,31 @@ def test_summary_requires_profile_then_learns_from_logs(client):
     assert len(summary["prevision"]) > 10 and len(summary["historique"]) == 36
 
 
+@pytest.mark.parametrize("route", ["foods/1", "guidelines", "bodyfat"])
+def test_every_data_route_is_rate_limited(client, route):
+    headers = {"X-API-Key": "cle-partenaire-test"}
+    statuses = [client.get(f"/api/v1/data/{route}?page_size=1", headers=headers).status_code for _ in range(61)]
+    assert statuses[0] != 429 and statuses[-1] == 429
+
+
+def test_a_day_in_progress_does_not_change_the_summary(client):
+    # une banane au petit-déjeuner comptait comme l'apport de toute la journée : le poids tendance baissait de 0,28 kg
+    headers = auth(register(client, "petit-dejeuner@test.fr"))
+    client.put("/api/v1/me/profile", headers=headers, json=PROFILE)
+    for offset in range(20, 0, -1):
+        day = (date.today() - timedelta(days=offset)).isoformat()
+        client.post("/api/v1/me/measurements", headers=headers, json={"day": day, "weight_kg": 84})
+        meal = {"day": day, "label": "Repas", "quantity_g": 1000, "kcal_100g": 220}
+        client.post("/api/v1/me/meals", headers=headers, json=meal)
+    before = client.get("/api/v1/coach/summary", headers=headers).json()
+    client.post("/api/v1/me/meals", headers=headers, json={**meal, "day": date.today().isoformat(), "label": "Banane",
+                                                           "quantity_g": 120, "kcal_100g": 90})
+    after = client.get("/api/v1/coach/summary", headers=headers).json()
+    for key in ("depense", "tendance", "apport_moyen_14j"):
+        assert after[key] == before[key], key
+    assert after["historique"][-1]["apport"] == 108                                     # le repas reste affiché
+
+
 def test_forecast_and_model_card(client):
     headers = auth(register(client, "karim@test.fr"))
     points = client.post("/api/v1/coach/forecast", headers=headers,
@@ -209,6 +257,14 @@ def test_food_search_ranks_prefix_matches_first(client):
     names = [f["name"] for f in client.get("/api/v1/foods/search", params={"q": "Pomme"}, headers=headers).json()]
     assert names == ["Pomme, crue", "Compote de pomme"]
     assert client.get("/api/v1/foods/search", params={"q": "p"}, headers=headers).status_code == 422
+
+
+def test_food_by_id(client):
+    headers = auth(register(client, "nora@test.fr"))
+    found = client.get("/api/v1/foods/search", params={"q": "Pomme"}, headers=headers).json()[0]
+    assert client.get(f"/api/v1/foods/{found['id']}", headers=headers).json() == found
+    assert client.get("/api/v1/foods/999999", headers=headers).status_code == 404
+    assert client.get(f"/api/v1/foods/{found['id']}").status_code == 401
 
 
 def test_barcode_lookup_cache_and_external_errors(client, monkeypatch):
@@ -253,6 +309,14 @@ def test_data_api_access_control(client):
     assert client.get("/api/v1/data/foods", headers=admin).status_code == 200
 
 
+def test_non_ascii_keys_are_refused_not_a_server_error(client):
+    # compare_digest refuse les chaînes non ASCII : une clé avec un accent donnait une erreur 500
+    for path, headers in (("/api/v1/data/foods", {"X-API-Key": "clé".encode()}),
+                          ("/api/v1/ops/alerts", {"Authorization": "Bearer jétôn".encode()})):
+        response = client.request("POST" if "ops" in path else "GET", path, headers=headers, json={} if "ops" in path else None)
+        assert response.status_code == 401 and response.headers["WWW-Authenticate"], path
+
+
 def test_data_api_datasets(client):
     partner = {"X-API-Key": "cle-partenaire-test"}
     guidelines = client.get("/api/v1/data/guidelines", headers=partner).json()
@@ -275,6 +339,17 @@ def test_health_ready_metrics_and_security_headers(client):
     metrics = client.get("/metrics").text
     assert "nutripredict_predictions_total" in metrics and "http_requests_total" in metrics
     assert client.get("/openapi.json").json()["info"]["title"] == "NutriPredict API"
+
+
+def test_api_documentation_works_offline_with_the_same_csp(client):
+    # /docs chargeait Swagger depuis cdn.jsdelivr.net : page blanche sans internet, et seule page sans CSP
+    page = client.get("/docs")
+    assets = re.findall(r'(?:src|href)="([^"]+)"', page.text)
+    assert page.status_code == 200 and len(assets) >= 3
+    assert all(url.startswith("/static/") and client.get(url).status_code == 200 for url in assets)
+    assert page.headers["Content-Security-Policy"] == client.get("/health").headers["Content-Security-Policy"]
+    assert not re.search(r"<script(?![^>]*src=)", page.text)                             # aucun script en ligne
+    assert client.get("/redoc").status_code == 404
 
 
 def test_food_search_prefers_the_base_food(client):

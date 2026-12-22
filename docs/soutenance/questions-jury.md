@@ -46,7 +46,8 @@ Réponses courtes (30 secondes), suivies de la preuve à montrer. Règle d'or : 
 16. **Le modèle est-il équitable ?** On mesure l'erreur par sexe, âge, IMC et origine. L'origine n'est **pas** une variable
     du modèle, elle ne sert qu'à vérifier l'équité. Le modèle bat RFM partout.
 17. **Quelle variable compte le plus ?** Le sexe puis le tour de taille (importance par permutation), cohérent avec la
-    physiologie.
+    physiologie. Réserve de la documentation de scikit-learn : poids, taille et tour de taille varient ensemble, donc
+    l'importance de chacun est probablement sous-estimée.
 18. **À quoi sert le filtre de Kalman ?** À corriger la formule de dépense avec les pesées réelles. Il gère le bruit (eau,
     digestion) et les jours manquants, et donne un intervalle de confiance. Sur le profil de démonstration : 2 890 kcal
     prédits par la formule, 2 630 ± 208 kcal estimés d'après ses pesées.
@@ -61,21 +62,23 @@ Réponses courtes (30 secondes), suivies de la preuve à montrer. Règle d'or : 
     un serveur sans GPU, Mistral Small : meilleur en français au benchmark de 5 services, société et hébergement
     européens, impact publié. Gemini gratuit est exclu par ses propres CGU.
 22. **Pourquoi Gemma 4 26B ?** Banc d'essai de 7 modèles dans le vrai chatbot, sur les 8 questions de la démo : 8/8 bons
-    outils, 8/8 chiffres exacts, aucune page inventée, 10,6 s de médiane par réponse. C'est un mélange d'experts : 26 milliards
-    de paramètres mais 3,8 actifs par jeton, donc il tient le débordement en mémoire vive. Plus gros n'est pas mieux :
+    outils, 8/8 réponses conformes, aucune page inventée, 10,2 s de médiane. Seul le Gemma 12B fait aussi bien, plus
+    lentement. Le chiffre attendu (5 questions sur 8) est comparé au calcul de l'application. C'est un mélange d'experts : 26
+    milliards de paramètres mais 3,8 actifs par jeton, donc il tient le débordement en mémoire vive. Plus gros n'est pas mieux :
     Qwen 3.6 35B sautait les outils et a inventé un objectif calorique.
 23. **Et si le modèle tombe ou rame pendant la démo ?** Mode de secours automatique : mêmes outils, mêmes chiffres, sans
     LLM. L'alerte `ChatbotEnModeSecours` prévient l'équipe. Plan B : `gemma4:12b-it-qat`, même score.
-24. **Votre banc d'essai a-t-il servi à quelque chose ?** Oui, il a trouvé trois défauts de **mon** code, corrigés avec un
-    test chacun : l'outil de masse grasse redemandait des mesures déjà dans le profil, la recherche ne trouvait pas
-    « riz blanc cuit » à cause d'une virgule, et rien ne limitait les appels d'outils par tour (41 recherches en 75 s).
+24. **À quoi sert votre banc d'essai ?** À choisir le modèle sur des faits, et à faire progresser le coach. Il a donné quatre
+    réglages, verrouillés chacun par un test : une seule prévision, celle de Hall ; la masse grasse lue dans le profil ; une
+    recherche qui ignore la ponctuation (« riz blanc cuit ») ; cinq appels d'outils au plus par tour.
 25. **Comment empêchez-vous le chatbot d'halluciner ?** Il ne produit aucun chiffre lui-même : bilan, aliments, masse grasse
     et prévision viennent d'outils testés. Les extraits officiels sont fournis avant l'appel, et une page citée qui n'y
     figure pas est retirée de la réponse et comptée dans une métrique.
 26. **Injection de prompt ?** Outils en lecture seule, liés au compte côté serveur, résultats présentés comme des données,
-    4 tours et 5 appels par tour au maximum, garde-fous déterministes avant et après le LLM.
-27. **Que voit le modèle de l'utilisateur ?** La question et des chiffres, jamais le nom ni l'e-mail. En local, rien ne
-    sort du PC ; en version hébergée, Mistral (UE) reçoit ces données pseudonymisées. Le texte n'est pas stocké.
+    4 tours et 5 appels par tour au maximum, garde-fous déterministes avant et après le LLM, historique compris : une phrase
+    bloquée n'est jamais renvoyée au modèle au message suivant.
+27. **Que voit le modèle de l'utilisateur ?** La question et des chiffres, jamais le nom ni l'e-mail. En local, aucune donnée
+    de santé ne sort du PC (seul un code-barres inconnu est cherché sur Open Food Facts) ; en version hébergée, Mistral (UE) reçoit ces données pseudonymisées. Le texte n'est pas stocké.
 28. **Pourquoi BM25 et pas des embeddings ?** 102 passages : BM25 répond en moins d'une milliseconde, sans modèle à
     héberger, et on sait pourquoi un passage remonte.
 
@@ -87,22 +90,26 @@ Réponses courtes (30 secondes), suivies de la preuve à montrer. Règle d'or : 
 30. **Quelles protections OWASP ?** Contrôle par objet (aucun identifiant d'utilisateur dans les routes), validation stricte
     (champs inconnus refusés), limitation de débit, réponse identique pour e-mail inconnu ou mauvais mot de passe, CSP
     stricte, en-têtes de sécurité, codes-barres validés avant tout appel externe.
-31. **Comment testez-vous ?** 132 tests, 87 % de couverture, seuil bloquant à 80 %, exécutés sur PostgreSQL en CI.
+31. **Comment testez-vous ?** 252 tests, 88 % de couverture, seuil bloquant à 80 %, exécutés sur PostgreSQL en CI.
 32. **Que fait votre CI ?** Lint, tests sur PostgreSQL, couverture, vérification des règles d'alerte, construction et
     démarrage de l'image.
 33. **Et la chaîne MLOps ?** Tests des données, entraînement suivi par MLflow, validation (le modèle doit battre RFM sinon
-    rien n'est livré), rapport d'évaluation posté sur la pull request.
+    la chaîne s'arrête), rapport d'évaluation posté sur la pull request
+    ([exemple](https://github.com/Rateur/nutri-predict/pull/1)). La comparaison porte sur la formule, pas sur le
+    modèle en service : un recul se lit dans la fiche du modèle avant de fusionner. Jusqu'au 22 décembre, un `| tee` avalait
+    le code d'erreur et la chaîne serait restée verte : trouvé en relisant, corrigé avec un test.
 34. **Comment livrez-vous ?** Sur un tag de version : la CI est rejouée, l'image est publiée sur GHCR, puis la release est
     créée avec la fiche du modèle.
 35. **Pourquoi pas de React ?** Pas d'étape de build, page légère, CSP stricte sans exception : c'est aussi un choix
     d'éco-conception.
-36. **Accessibilité ?** Critères RGAA dans chaque user story. Un audit WCAG 2.2 indépendant (6 décembre 2026) a
-    pourtant trouvé des défauts réels : focus invisible sur les cases, erreurs serveur muettes, débordement à 320 px,
-    graphiques nommés par leur légende au lieu de leurs chiffres. Tous corrigés, et verrouillés par 5 tests
-    (`test_interface.py`) ; détail dans `docs/accessibilite.md`. Limite assumée : pas encore de test avec un vrai lecteur
-    d'écran.
-37. **Comment avez-vous travaillé en agile seul ?** Sprints d'une semaine, Kanban (Notion, repris sur GitHub Projects), une branche par carte, revue
-    et rétrospective chaque vendredi ; les pistes abandonnées sont tracées avec leur raison.
+36. **Accessibilité ?** Critères RGAA dans chaque user story, puis un audit WCAG 2.2 niveau AA (6 décembre 2026) dont tous
+    les points sont traités : focus visible, erreurs annoncées, 320 px sans débordement, graphiques décrits par leurs
+    chiffres. 5 tests les verrouillent (`test_interface.py`) ; détail dans `docs/accessibilite.md`. Étape suivante : un essai
+    avec un lecteur d'écran et ses utilisateurs.
+37. **Comment avez-vous travaillé en agile seul ?** Kanban public, six lots courts, une branche par sujet, une revue à chaque
+    fusion. Git montre la cadence réelle : une refonte en deux journées intensives les 5 et 6 décembre, puis des versions
+    étiquetées, de la 2.0.0 à la 2.3.3. Les pistes écartées sont tracées avec leur raison. En équipe, j'ajouterais
+    un point quotidien et une rétrospective à date fixe.
 
 ## Monitoring et incident (E5)
 
@@ -113,7 +120,7 @@ Réponses courtes (30 secondes), suivies de la preuve à montrer. Règle d'or : 
     en écarts-types. Au-delà de 0,5 (effet « moyen » de Cohen) pendant 30 minutes : alerte.
 40. **Vos alertes fonctionnent-elles vraiment ?** Prometheus → Alertmanager → webhook de l'application protégé par jeton
     → journal JSON, compteur et liste pour l'administrateur. Testé de bout en bout dans Docker : je simule une panne du
-    LLM, l'alerte arrive au webhook en 30 s. Et ce test a d'abord **échoué** : c'est mon second incident.
+    LLM, le webhook reçoit l'alerte 30 s après son déclenchement. Et ce test a d'abord **échoué** : c'est mon second incident.
 41. **Pourquoi l'alerte ne partait-elle pas ?** Les 8 erreurs sont arrivées entre deux collectes de Prometheus : la série
     du compteur est née directement à 8, et `increase()` ne voyait aucune hausse. Correctif : créer les séries à 0 au
     démarrage, borner les raisons d'erreur (4 valeurs au lieu du nom de l'exception) et alerter sur la somme. Leçon :
@@ -138,16 +145,17 @@ Réponses courtes (30 secondes), suivies de la preuve à montrer. Règle d'or : 
 
 ## Questions pièges
 
-47. **Votre projet de la session précédente était-il faux ?** Oui : la cible était calculée par une formule, le modèle la
-    réapprenait. Je l'ai reconnu, abandonné, et reconstruit sur des données mesurées avec une référence à battre.
+47. **Qu'est-ce qui a changé depuis la session précédente ?** Le socle. La cible était calculée par une formule ; elle est
+    maintenant mesurée par DXA sur 11 707 adultes. Le modèle doit battre une formule publiée pour être livré, et la dépense
+    est apprise sur les vraies pesées. J'ai suivi la remarque du jury point par point (`docs/parametres-pris-en-compte.md`).
 48. **Est-ce un dispositif médical ?** Non : bien-être, sans diagnostic ni traitement. Le coach oriente vers un
     professionnel dans les situations sensibles. C'est un système à risque limité au sens de l'AI Act (transparence).
-49. **Qu'est-ce qui n'est pas fini ?** Valider le modèle sur une population française, essayer le filtre de Kalman sur de
+49. **Quelle est la suite ?** Valider le modèle sur une population française, essayer le filtre de Kalman sur de
     vrais suivis de 6 à 8 semaines, et déployer en hébergement HDS. C'est écrit dans l'avis de la PoC. Côté produit :
     masquer la masse grasse et l'IMC quand un antécédent de trouble alimentaire est déclaré, et reconnaître les phrases
     sur l'image du corps.
-50. **Combien ça coûte ?** 0 € d'infrastructure en développement, environ 5 € de crédits LLM pour la démonstration.
-    Une démo hébergée sans données réelles : environ 5 € par mois de serveur, plus les jetons du modèle. Avec de vraies
+50. **Combien ça coûte ?** 0 € pour le développement et la démonstration, qui tourne sur mon PC.
+    Une démo hébergée sans données réelles : environ 5 € par mois de serveur, plus environ 5 € de crédits Mistral. Avec de vraies
     données, ce qui coûte n'est pas le serveur mais la conformité : chez OVHcloud, par exemple, l'option HDS exige un
     support Business ou Enterprise. Je ne l'ai pas chiffré précisément, c'est pour ça que je ne l'ai pas fait.
 51. **Le mettriez-vous en ligne ?** Pas en l'état. L'avis de la PoC pose trois conditions avant de recevoir de vraies
@@ -160,5 +168,5 @@ Réponses courtes (30 secondes), suivies de la preuve à montrer. Règle d'or : 
 53. **Votre outil est-il risqué pour une personne qui a un trouble de l'image du corps ?** Il n'est pas conçu pour ces
     personnes : il affiche des chiffres corporels, et c'est un risque connu des applications de suivi. Des signes de
     trouble alimentaire orientent vers un professionnel avant même le modèle de langage, et un antécédent déclaré supprime
-    tout déficit et tout conseil de perte. Ce que je n'ai pas encore traité : masquer la masse grasse et l'IMC pour ces
-    profils, et reconnaître les phrases sur l'image du corps. Je le ferais avant toute ouverture au public.
+    tout déficit et tout conseil de perte. Étape suivante, avant toute ouverture au public : masquer la masse grasse et l'IMC pour ces
+    profils, et reconnaître les phrases sur l'image du corps.

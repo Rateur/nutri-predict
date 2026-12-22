@@ -34,10 +34,10 @@ class User(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
     last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
-    profile: Mapped["Profile | None"] = relationship(back_populates="user", cascade="all, delete-orphan")
-    measurements: Mapped[list["Measurement"]] = relationship(cascade="all, delete-orphan")
-    meals: Mapped[list["MealEntry"]] = relationship(cascade="all, delete-orphan")
-    refresh_tokens: Mapped[list["RefreshToken"]] = relationship(cascade="all, delete-orphan")
+    profile: Mapped["Profile | None"] = relationship(back_populates="user", cascade="all, delete-orphan", passive_deletes=True)
+    measurements: Mapped[list["Measurement"]] = relationship(cascade="all, delete-orphan", passive_deletes=True)
+    meals: Mapped[list["MealEntry"]] = relationship(cascade="all, delete-orphan", passive_deletes=True)
+    refresh_tokens: Mapped[list["RefreshToken"]] = relationship(cascade="all, delete-orphan", passive_deletes=True)
     __table_args__ = (CheckConstraint("role in ('user', 'admin')", name="ck_utilisateur_role"),)
 
 
@@ -114,7 +114,7 @@ class MealEntry(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("utilisateur.id", ondelete="CASCADE"))
     food_id: Mapped[int | None] = mapped_column(ForeignKey("aliment.id", ondelete="SET NULL"), nullable=True)
-    day: Mapped[date] = mapped_column(Date)
+    day: Mapped[date] = mapped_column(Date, index=True)  # extraction par date, tous comptes (pipeline/extract_app_db.py)
     label: Mapped[str] = mapped_column(String(300))
     quantity_g: Mapped[float] = mapped_column(Float)
     kcal: Mapped[float] = mapped_column(Float)
@@ -152,7 +152,8 @@ class PredictionLog(Base):
 
 
 class ChatEvent(Base):
-    """Métadonnées d'un échange avec le chatbot (jamais le texte) : latence, jetons, outils, repli."""
+    """Métadonnées d'un échange avec le chatbot : latence, jetons, outils, repli. Jamais le texte, ni le garde-fou
+    déclenché : « trouble_alimentaire » relié à un compte serait une donnée de santé (seul Prometheus le compte)."""
     __tablename__ = "evenement_chat"
     id: Mapped[int] = mapped_column(primary_key=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)
@@ -163,4 +164,3 @@ class ChatEvent(Base):
     completion_tokens: Mapped[int] = mapped_column(Integer, default=0)
     tools: Mapped[str] = mapped_column(String(200), default="")
     fallback: Mapped[bool] = mapped_column(Boolean, default=False)
-    guardrail: Mapped[str | None] = mapped_column(String(40), nullable=True)

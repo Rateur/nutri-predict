@@ -17,7 +17,7 @@ INPUT_DRIFT = Gauge("nutripredict_input_drift_score",
 OUT_OF_DOMAIN = Counter("nutripredict_out_of_domain_total", "Entrées hors du domaine d'entraînement", ["feature"])
 CHAT_REQUESTS = Counter("nutripredict_chat_requests_total", "Messages traités par le chatbot", ["provider", "fallback"])
 CHAT_LATENCY = Histogram("nutripredict_chat_latency_seconds", "Temps de réponse du chatbot",
-                         buckets=(0.05, 0.1, 0.25, 0.5, 1, 2, 4, 8, 16, 32))
+                         buckets=(0.05, 0.1, 0.25, 0.5, 1, 2, 4, 8, 16, 32, 64, 128))
 LLM_TOKENS = Counter("nutripredict_llm_tokens_total", "Jetons consommés auprès du LLM", ["kind"])
 LLM_ERRORS = Counter("nutripredict_llm_errors_total", "Erreurs d'appel au LLM", ["reason"])
 GUARDRAILS = Counter("nutripredict_guardrail_triggers_total", "Garde-fous santé déclenchés", ["kind"])
@@ -31,15 +31,20 @@ LLM_ERROR_REASONS = ("connexion", "delai", "http", "reponse_invalide")
 for _reason in LLM_ERROR_REASONS:
     LLM_ERRORS.labels(_reason)
 EXTERNAL_ERRORS.labels("open_food_facts")
-
 NUMERIC_INPUTS = ("age", "weight_kg", "height_cm", "waist_cm")
+GUARDRAIL_KINDS = ("trouble_alimentaire", "grossesse", "mineur", "pathologie", "antecedent_trouble_alimentaire",
+                   "objectif_extreme", "citation_non_verifiee", "sortie_apport_bas")
+for _metric, _labels in ((GUARDRAILS, GUARDRAIL_KINDS), (LLM_TOKENS, ("prompt", "completion")),
+                         (OUT_OF_DOMAIN, (*NUMERIC_INPUTS, "age_hors_18_59"))):
+    for _label in _labels:
+        _metric.labels(_label)
 
 
 class DriftMonitor:
     """Compare une fenêtre glissante des entrées reçues à la distribution d'entraînement (fiche du modèle).
 
     Score = |moyenne récente − moyenne d'entraînement| / écart-type d'entraînement.
-    Au-delà de 0,5 écart-type pendant 30 min, l'alerte InputDrift se déclenche (monitoring/alerts.yml).
+    Au-delà de 0,5 écart-type pendant 30 min, l'alerte DeriveDesEntrees se déclenche (monitoring/alerts.yml).
     """
     MIN_SAMPLES = 30
 

@@ -69,7 +69,7 @@ groups:
           description: "p95 = {{ $value | humanizeDuration }} ; le modèle répond normalement en moins de 10 ms."
 
       - alert: DeriveDesEntrees
-        expr: max(nutripredict_input_drift_score) > 0.5
+        expr: max by (feature) (nutripredict_input_drift_score) > 0.5   # une alerte par variable, qui la nomme
         for: 30m
         labels: {severity: warning}
         annotations:

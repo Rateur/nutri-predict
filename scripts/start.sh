@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # NutriPredict en une commande, dans Docker : vérifie, prépare .env, démarre la pile, contrôle et fait le bilan.
 # Le modèle de langage (Ollama) tourne hors Docker, sur la machine : sous Windows, scripts/start.ps1 le lance
-# puis appelle ce script dans WSL. Sous Linux ou macOS, lancez Ollama vous-même (port OLLAMA_PORT) ou --sans-ia.
+# puis appelle ce script dans WSL. Sous Linux, lancez Ollama vous-même (port OLLAMA_PORT) ou --sans-ia.
 #
 #   bash scripts/start.sh                  image publiée, coach sur le modèle local
 #   bash scripts/start.sh --sans-ia        coach en mode secours, sans modèle de langage
@@ -70,7 +70,7 @@ profils=()
 if [ "$IA" -eq 1 ]; then
     curl -fsS --max-time 3 "http://127.0.0.1:$OLLAMA_PORT/api/version" >/dev/null 2>&1 \
         || erreur "Ollama ne répond pas sur 127.0.0.1:$OLLAMA_PORT. Sous Windows, lancez scripts/start.ps1 ; \
-ailleurs, démarrez Ollama (OLLAMA_HOST=127.0.0.1:$OLLAMA_PORT ollama serve) ou relancez avec --sans-ia."
+ailleurs, démarrez Ollama (OLLAMA_HOST=127.0.0.1:$OLLAMA_PORT OLLAMA_CONTEXT_LENGTH=16384 ollama serve) ou relancez avec --sans-ia."
     # Le relais écoute sur la passerelle du réseau Docker par défaut, jamais sur toutes les interfaces.
     OLLAMA_RELAIS_IP="$(docker network inspect bridge -f '{{(index .IPAM.Config 0).Gateway}}')"
     export OLLAMA_RELAIS_IP
@@ -89,7 +89,7 @@ if [ "$BUILD" -eq 1 ]; then
     docker build --network host -t "ghcr.io/rateur/nutri-predict:local" .
     docker compose "${profils[@]}" up -d --pull missing --no-build --quiet-pull
 else
-    etape "Démarrage avec l'image publiée ghcr.io/rateur/nutri-predict:$(lire_env NUTRI_VERSION 2.3.2)"
+    etape "Démarrage avec l'image publiée ghcr.io/rateur/nutri-predict:$(lire_env NUTRI_VERSION 2.3.3)"
     docker compose "${profils[@]}" up -d --pull missing --no-build --quiet-pull
 fi
 
@@ -108,7 +108,10 @@ for _ in $(seq 1 60); do
 done
 [ "$(docker compose ps api --format '{{.Health}}')" = "healthy" ] || { docker compose logs api | tail -n 20; erreur "l'API n'est pas en bonne santé."; }
 # Règles et cibles sont montées depuis le dépôt : « up » ne recrée pas un conteneur inchangé, SIGHUP les relit.
-docker compose kill -s HUP prometheus alertmanager >/dev/null 2>&1 || true
+# Signal envoyé de l'intérieur : après un « compose … -s HUP », Docker croit le conteneur arrêté à la main et ne le relance plus.
+for service in prometheus alertmanager; do
+    docker compose exec -T $service kill -HUP 1 >/dev/null 2>&1 || true
+done
 
 echec=0
 coach="mode secours, sans modèle de langage"

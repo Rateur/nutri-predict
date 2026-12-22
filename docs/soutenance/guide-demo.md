@@ -2,7 +2,8 @@
 
 Deux démonstrations pendant l'oral : **E3** (5 min : bilan, journal, coach, garde-fou, API) et **E4** (3 min : clavier,
 mobile, page du modèle, export et suppression). Tout tourne sur ce PC, **sans dépendre d'internet** : modèle de langage
-local (Ollama, hors Docker), base PostgreSQL et supervision dans Docker, données déjà nettoyées.
+local (Ollama, hors Docker), base PostgreSQL et supervision dans Docker, données déjà nettoyées, page `/docs` comprise.
+Seule exception, à éviter en démo : un code-barres absent de la base est cherché sur Open Food Facts.
 
 ## Lancer la démo (une commande)
 
@@ -25,6 +26,8 @@ Connexion : `demo@nutripredict.local`, mot de passe = valeur de `DEMO_PASSWORD` 
 script : application sur `NUTRI_PORT` (8000 par défaut), Grafana sur `GRAFANA_PORT` (3000 par défaut).
 
 Préparation, une seule fois sur ce PC :
+- avant de passer à la 2.3.3, faire une sauvegarde (`wsl bash scripts/sauvegarde.sh`) : la base perd une colonne, et une
+  version antérieure ne sait plus s'en servir ;
 - lancer le script une première fois avec internet (téléchargement de l'image) ;
 - poser les deux règles UFW qu'il affiche (navigateur → application, application → relais) ;
 - si les ports 8000 ou 3000 sont pris par un autre projet, régler `NUTRI_PORT` et `GRAFANA_PORT` dans `.env`.
@@ -81,7 +84,7 @@ Dans PowerShell, à la racine du projet. Ce qui est déjà vérifié en CI à ch
 | # | Test | Commande ou action | Attendu |
 |---|---|---|---|
 | 1 | Lancement | `.\scripts\start.ps1` | Bilan avec 8 services, dont `blackbox` et `ollama-relais` ; « Coach : modèle local gemma4:26b » ; « Sauvegarde : sauvegardes/… » ; le navigateur s'ouvre |
-| 2 | Coach | Se connecter, demander « Combien de calories pour perdre 0,5 kg par semaine ? » | Réponse en 7 à 10 s, « Réponse générée par une IA (gemma4:26b) » |
+| 2 | Coach | Se connecter, demander « Combien de calories pour perdre 0,5 kg par semaine ? » | Réponse en une dizaine de secondes, « Réponse générée par une IA (gemma4:26b) » |
 | 3 | Mode secours | `wsl docker compose stop ollama-relais`, reposer une question, puis `wsl docker compose start ollama-relais` | Réponse immédiate avec « Service d'IA indisponible », puis retour du mode IA |
 | 4 | Base arrêtée | `wsl docker compose stop db`, attendre 3 min, puis `wsl docker compose start db` | `ApiNonPrete` seule alerte sur http://127.0.0.1:9090/alerts ; panneau Grafana « API prête » à 0 ; l'alerte disparaît en 1 à 2 min |
 | 5 | Sauvegarde | `wsl bash scripts/sauvegarde.sh` | Un fichier `.dump` d'environ 1,6 Mo dans `sauvegardes/` |

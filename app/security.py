@@ -60,22 +60,27 @@ class EncryptedText(TypeDecorator):
 
 # --------------------------------------------------------------------------- Mots de passe (scrypt)
 
-_SCRYPT = {"n": 2 ** 14, "r": 8, "p": 1, "dklen": 32}
+# Un des réglages minimaux de l'OWASP (Password Storage Cheat Sheet). Gardés avec le hachage : on pourra les augmenter.
+_SCRYPT = (2 ** 14, 8, 5)
+
+
+def _scrypt(password: str, salt: bytes, n: int, r: int, p: int) -> str:
+    return hashlib.scrypt(password.encode(), salt=salt, n=n, r=r, p=p, dklen=32).hex()
 
 
 def hash_password(password: str) -> str:
     salt = os.urandom(16)
-    digest = hashlib.scrypt(password.encode(), salt=salt, **_SCRYPT)
-    return f"scrypt${salt.hex()}${digest.hex()}"
+    return "$".join(["scrypt", *map(str, _SCRYPT), salt.hex(), _scrypt(password, salt, *_SCRYPT)])
 
 
 def verify_password(password: str, stored: str) -> bool:
     try:
-        _, salt, digest = stored.split("$")
+        _, *cost, salt, digest = stored.split("$")
+        n, r, p = map(int, cost or (2 ** 14, 8, 1))  # sans paramètres : compte créé avant la 2.3.3
+        candidate = _scrypt(password, bytes.fromhex(salt), n, r, p)
     except ValueError:
         return False
-    candidate = hashlib.scrypt(password.encode(), salt=bytes.fromhex(salt), **_SCRYPT)
-    return hmac.compare_digest(candidate.hex(), digest)
+    return hmac.compare_digest(candidate, digest)
 
 
 # --------------------------------------------------------------------------- Jetons JWT
@@ -107,4 +112,5 @@ def decode_token(token: str, expected_type: str) -> dict:
 
 
 def constant_time_in(value: str, allowed: set[str]) -> bool:
-    return any(secrets.compare_digest(value, candidate) for candidate in allowed)
+    # En octets : compare_digest n'accepte que des chaînes ASCII, une clé accentuée donnait une erreur 500.
+    return any(secrets.compare_digest(value.encode(), candidate.encode()) for candidate in allowed)

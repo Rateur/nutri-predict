@@ -15,7 +15,7 @@ import numpy as np
 import pandas as pd
 from sklearn.ensemble import HistGradientBoostingRegressor
 from sklearn.metrics import mean_absolute_error
-from sklearn.model_selection import KFold, cross_val_predict
+from sklearn.model_selection import KFold, cross_val_score
 
 from app.bodyfat import make_features
 from pipeline.common import RAW, download
@@ -59,10 +59,11 @@ def main() -> int:
                "part_diabete": round(float(data["diabete"].mean()), 3), "variantes": {}}
     for name, extra in {"variables actuelles": [], "+ diabète": ["diabete"], "+ origine": ["origine"]}.items():
         model = HistGradientBoostingRegressor(random_state=42, **params)
-        oof = cross_val_predict(model, features(train, extra), train["body_fat_pct"], cv=cv, n_jobs=-1)
+        folds = cross_val_score(model, features(train, extra), train["body_fat_pct"], cv=cv, n_jobs=-1,
+                                scoring="neg_mean_absolute_error")
         model.fit(features(train, extra), train["body_fat_pct"])
         results["variantes"][name] = {
-            "mae_validation_croisee": round(float(mean_absolute_error(train["body_fat_pct"], oof)), 3),
+            "mae_validation_croisee": round(-float(folds.mean()), 3),
             "mae_test": round(float(mean_absolute_error(test["body_fat_pct"], model.predict(features(test, extra)))), 3)}
         print(f"{name:20s} {results['variantes'][name]}")
     base = results["variantes"]["variables actuelles"]["mae_validation_croisee"]

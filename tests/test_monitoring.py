@@ -113,6 +113,24 @@ def test_exception_logs_keep_the_stack_trace(capsys):
     line = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
     assert line["exception"][0]["exc_type"] == "ValueError" and line["exception"][0]["frames"]
 
+
+def test_error_logs_never_contain_what_the_person_typed(capsys, monkeypatch):
+    """structlog écrit par défaut les variables locales : une base arrêtée au moment d'une connexion journalisait le mot de
+    passe, et une question au coach se retrouvait en clair (relecture du 22/12)."""
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+    from app.routers import auth
+    monkeypatch.setattr(auth, "verify_password", lambda *a: 1 / 0)
+    account = {"email": "journal@test.fr", "password": "motdepasse-solide-42"}
+    with TestClient(app, raise_server_exceptions=False) as client:
+        client.post("/api/v1/auth/register", json={**account, "health_consent": True})
+        response = client.post("/api/v1/auth/login", json=account)
+    log = capsys.readouterr().out
+    assert response.status_code == 500 and "ZeroDivisionError" in log
+    assert "motdepasse-solide-42" not in log and "journal@test.fr" not in log
+
+
 def test_dashboard_panels_are_described():
     panels = json.loads(DASHBOARD.read_text(encoding="utf-8"))["panels"]
     data_panels = [p for p in panels if p["type"] != "row"]
@@ -166,6 +184,11 @@ def test_alerted_counters_exist_at_zero_before_the_first_error():
     for reason in LLM_ERROR_REASONS:
         assert REGISTRY.get_sample_value("nutripredict_llm_errors_total", {"reason": reason}) is not None, reason
     assert REGISTRY.get_sample_value("nutripredict_external_api_errors_total", {"service": "open_food_facts"}) is not None
+    # même cause, trouvée le 22/12 : le premier garde-fou et la première entrée hors domaine n'apparaissaient pas dans Grafana
+    from app.chatbot import GUARDRAIL_ANSWERS
+    for kind in (*GUARDRAIL_ANSWERS, "citation_non_verifiee", "sortie_apport_bas"):
+        assert REGISTRY.get_sample_value("nutripredict_guardrail_triggers_total", {"kind": kind}) is not None, kind
+    assert REGISTRY.get_sample_value("nutripredict_out_of_domain_total", {"feature": "age_hors_18_59"}) is not None
     request = httpx.Request("POST", "http://llm.test")
     assert llm_error_reason(httpx.ConnectError("refus", request=request)) == "connexion"
     assert llm_error_reason(httpx.ReadTimeout("délai", request=request)) == "delai"

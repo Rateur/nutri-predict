@@ -1,7 +1,6 @@
 # Les paramètres pris en compte, et pourquoi
 
-Retour du jury de la session 2026 : le modèle « ne prenait pas assez en compte les paramètres » (3 variables, cible
-simulée). Voici, paramètre par paramètre, où chacun intervient dans la version actuelle.
+Chaque paramètre demandé à l'utilisateur sert à quelque chose. Voici, un par un, où chacun intervient et pourquoi.
 
 ## Où chaque paramètre agit
 
@@ -10,7 +9,7 @@ simulée). Voici, paramètre par paramètre, où chacun intervient dans la versi
 | Sexe | ✔ variable du modèle | ✔ équations de métabolisme | ✔ plancher calorique (1 200 / 1 500 kcal) |
 | Âge | ✔ | ✔ | avertissement hors domaine (> 59 ans) |
 | Poids | ✔ (dernière pesée) | ✔ **chaque pesée** corrige la dépense | ✔ vitesse de perte ≤ 1 % du poids / semaine |
-| Taille | ✔ (+ IMC, rapport taille / tour de taille) | ✔ | catégorie d'IMC, avertissement si < 18,5 |
+| Taille | ✔ (+ IMC, rapport taille / tour de taille) | ✔ | catégorie d'IMC ; sous 18,5, aucun déficit proposé et poids visé refusé |
 | Tour de taille | ✔ (2e variable la plus utile) | — | — |
 | Niveau d'activité | — | ✔ point de départ (NAP de l'EFSA) | — |
 | Apports réels (journal) | — | ✔ bilan énergétique du filtre de Kalman | apport moyen sur 14 jours |

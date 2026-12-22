@@ -4,33 +4,32 @@ OWASP API1 (BOLA) : aucune route ne prend d'identifiant d'utilisateur, tout est 
 Une entrée du journal d'un autre compte renvoie 404, comme une entrée inexistante.
 """
 from datetime import UTC, date, datetime, timedelta
+from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, HTTPException, Query, status
 from sqlalchemy import select
-from sqlalchemy.orm import Session
 
-from app.db import get_session
-from app.deps import get_current_user
-from app.models import Food, MealEntry, Measurement, Profile, User
+from app.deps import CurrentUser, DbSession
+from app.models import Food, MealEntry, Measurement, Profile
 from app.schemas import MealIn, MealOut, MeasurementIn, MeasurementOut, ProfileIn, ProfileOut, UserOut
 
 router = APIRouter(prefix="/api/v1/me", tags=["Mon compte"])
 
 
 @router.get("", response_model=UserOut, summary="Mon compte")
-def me(user: User = Depends(get_current_user)):
+def me(user: CurrentUser):
     return user
 
 
 @router.get("/profile", response_model=ProfileOut, summary="Mon profil")
-def get_profile(user: User = Depends(get_current_user)):
+def get_profile(user: CurrentUser):
     if user.profile is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "profil non renseigné")
     return user.profile
 
 
 @router.put("/profile", response_model=ProfileOut, summary="Créer ou modifier mon profil")
-def put_profile(body: ProfileIn, user: User = Depends(get_current_user), session: Session = Depends(get_session)):
+def put_profile(body: ProfileIn, user: CurrentUser, session: DbSession):
     if user.profile is None:
         user.profile = Profile(**body.model_dump())
     else:
@@ -42,7 +41,7 @@ def put_profile(body: ProfileIn, user: User = Depends(get_current_user), session
 
 @router.post("/measurements", response_model=MeasurementOut, status_code=status.HTTP_201_CREATED,
              summary="Enregistrer une pesée (remplace celle du même jour)")
-def add_measurement(body: MeasurementIn, user: User = Depends(get_current_user), session: Session = Depends(get_session)):
+def add_measurement(body: MeasurementIn, user: CurrentUser, session: DbSession):
     existing = session.scalar(select(Measurement).where(Measurement.user_id == user.id, Measurement.day == body.day))
     if existing:
         existing.weight_kg, existing.waist_cm = body.weight_kg, body.waist_cm
@@ -55,15 +54,14 @@ def add_measurement(body: MeasurementIn, user: User = Depends(get_current_user),
 
 
 @router.get("/measurements", response_model=list[MeasurementOut], summary="Mes pesées")
-def list_measurements(days: int = Query(90, ge=1, le=730), user: User = Depends(get_current_user),
-                      session: Session = Depends(get_session)):
+def list_measurements(user: CurrentUser, session: DbSession, days: Annotated[int, Query(ge=1, le=730)] = 90):
     since = date.today() - timedelta(days=days)
     return session.scalars(select(Measurement).where(Measurement.user_id == user.id, Measurement.day >= since)
                            .order_by(Measurement.day)).all()
 
 
 @router.post("/meals", response_model=MealOut, status_code=status.HTTP_201_CREATED, summary="Ajouter un aliment au journal")
-def add_meal(body: MealIn, user: User = Depends(get_current_user), session: Session = Depends(get_session)):
+def add_meal(body: MealIn, user: CurrentUser, session: DbSession):
     factor = body.quantity_g / 100
     if body.food_id is not None:
         food = session.get(Food, body.food_id)
@@ -81,14 +79,13 @@ def add_meal(body: MealIn, user: User = Depends(get_current_user), session: Sess
 
 
 @router.get("/meals", response_model=list[MealOut], summary="Mon journal d'une journée")
-def list_meals(day: date = Query(default_factory=date.today), user: User = Depends(get_current_user),
-               session: Session = Depends(get_session)):
+def list_meals(user: CurrentUser, session: DbSession, day: Annotated[date, Query(default_factory=date.today)]):
     return session.scalars(select(MealEntry).where(MealEntry.user_id == user.id, MealEntry.day == day)
                            .order_by(MealEntry.created_at)).all()
 
 
 @router.delete("/meals/{entry_id}", status_code=status.HTTP_204_NO_CONTENT, summary="Supprimer une ligne du journal")
-def delete_meal(entry_id: int, user: User = Depends(get_current_user), session: Session = Depends(get_session)):
+def delete_meal(entry_id: int, user: CurrentUser, session: DbSession):
     entry = session.get(MealEntry, entry_id)
     if entry is None or entry.user_id != user.id:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "entrée introuvable")
@@ -97,7 +94,7 @@ def delete_meal(entry_id: int, user: User = Depends(get_current_user), session: 
 
 
 @router.get("/export", summary="Exporter toutes mes données (droit d'accès et de portabilité)")
-def export(user: User = Depends(get_current_user), session: Session = Depends(get_session)):
+def export(user: CurrentUser, session: DbSession):
     profile = ProfileOut.model_validate(user.profile).model_dump() if user.profile else None
     measures = session.scalars(select(Measurement).where(Measurement.user_id == user.id).order_by(Measurement.day))
     meals = session.scalars(select(MealEntry).where(MealEntry.user_id == user.id).order_by(MealEntry.day))
@@ -110,7 +107,7 @@ def export(user: User = Depends(get_current_user), session: Session = Depends(ge
 
 
 @router.delete("", status_code=status.HTTP_204_NO_CONTENT, summary="Supprimer mon compte et mes données (droit à l'effacement)")
-def delete_account(user: User = Depends(get_current_user), session: Session = Depends(get_session)):
+def delete_account(user: CurrentUser, session: DbSession):
     # Profil, mesures, journal et jetons partent en cascade ; les événements de chat sont anonymisés
     # par la clé étrangère ON DELETE SET NULL (registre RGPD, traitement 4).
     session.delete(user)

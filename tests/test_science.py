@@ -44,10 +44,19 @@ def test_calorie_target_respects_floor_and_rate():
     assert light["ecart_kcal"] == pytest.approx(-0.01 * 38 * science.RHO_KCAL_PER_KG / 7, abs=1)
 
 
+def test_no_deficit_for_an_underweight_person():
+    # QA du 21/12 : IMC 16,9 et objectif « perte » donnaient 500 kcal de moins par jour, à côté d'un avertissement contraire
+    target = science.calorie_target("F", 46, 1900, "perte", bmi=16.9)
+    assert target["ecart_kcal"] == 0 and target["objectif_applique"] == "maintien"
+    assert "18,5" in target["adaptations"][0]
+    assert science.calorie_target("F", 52, 1900, "perte", bmi=18.5)["objectif_applique"] == "perte"
+    assert science.calorie_target("F", 46, 1900, "prise", bmi=16.9)["ecart_kcal"] == 300
+
+
 def test_forecast_hall_slows_down_vs_7700():
     points = science.forecast_weight(90, -500, 365)
     last = points[-1]
-    assert last["jour"] == 364 or last["jour"] == 365
+    assert last["jour"] == 365 and science.forecast_weight(90, -500, 90)[-1]["jour"] == 90   # s'arrêtait au jour 364, ou 84
     assert last["regle_7700"] < last["hall"] < 90          # Hall perd moins que la règle linéaire
     first_month = points[4]["hall"] - points[0]["hall"]
     last_month = points[-1]["hall"] - points[-5]["hall"]
