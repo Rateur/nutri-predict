@@ -112,7 +112,7 @@ def test_benchmark_compares_figures_to_the_coach_calculation():
     # QA du 21/12 : tout poids entre 60 et 90 kg passait pour exact, dont celui de la règle des 7 700 kcal
     init_db()
     with Session(engine) as session:
-        user = session.scalars(select(User).where(User.email == DEMO_EMAIL)).one()
+        user = seed(session, "mot-de-passe-demo", days=40)          # à la date du jour : le bilan ne garde que 120 jours
         model = BodyFatModel.load()
         cases = {case["q"]: case["ok"] for case in build_cases(session, user, model)}
         summary = build_summary(session, user, model)

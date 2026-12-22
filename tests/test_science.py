@@ -56,7 +56,7 @@ def test_no_deficit_for_an_underweight_person():
 def test_forecast_hall_slows_down_vs_7700():
     points = science.forecast_weight(90, -500, 365)
     last = points[-1]
-    assert last["jour"] == 364 or last["jour"] == 365
+    assert last["jour"] == 365 and science.forecast_weight(90, -500, 90)[-1]["jour"] == 90   # s'arrêtait au jour 364, ou 84
     assert last["regle_7700"] < last["hall"] < 90          # Hall perd moins que la règle linéaire
     first_month = points[4]["hall"] - points[0]["hall"]
     last_month = points[-1]["hall"] - points[-5]["hall"]

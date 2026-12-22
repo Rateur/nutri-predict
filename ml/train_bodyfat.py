@@ -33,7 +33,7 @@ from sklearn.ensemble import HistGradientBoostingRegressor
 from sklearn.inspection import permutation_importance
 from sklearn.linear_model import LinearRegression
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
-from sklearn.model_selection import GridSearchCV, KFold, cross_val_predict
+from sklearn.model_selection import GridSearchCV, KFold, cross_val_predict, cross_validate
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import FunctionTransformer, StandardScaler
 
@@ -57,6 +57,14 @@ def metrics(y_true, y_pred) -> dict:
             "r2": float(r2_score(y_true, y_pred)),
             "biais": float(error.mean()),
             "part_erreur_moins_3pts": float((np.abs(error) <= 3).mean())}
+
+
+def cv_scores(estimator, x, y) -> dict:
+    """Moyenne des scores de chaque pli (cross_validate, l'usage conseillé par scikit-learn pour mesurer la généralisation)."""
+    folds = cross_validate(estimator, x, y, cv=CV, n_jobs=-1,
+                           scoring=("neg_mean_absolute_error", "neg_root_mean_squared_error", "r2"))
+    return {"mae": -float(folds["test_neg_mean_absolute_error"].mean()),
+            "rmse": -float(folds["test_neg_root_mean_squared_error"].mean()), "r2": float(folds["test_r2"].mean())}
 
 
 def candidates() -> dict:
@@ -177,8 +185,7 @@ def main() -> int:
             estimator, params = search.best_estimator_, search.best_params_
         else:
             params = {}
-        oof = cross_val_predict(estimator, x_train, y_train, cv=CV, n_jobs=-1)
-        results[name] = {"estimator": estimator, "params": params, "cv": metrics(y_train, oof), "oof": oof}
+        results[name] = {"estimator": estimator, "params": params, "cv": cv_scores(estimator, x_train, y_train)}
         print(f"{name:22s} MAE validation croisée = {results[name]['cv']['mae']:.3f}")
         if not args.no_mlflow:
             with mlflow.start_run(run_name=f"cv-{name}"):
@@ -188,7 +195,8 @@ def main() -> int:
     best_name = min(results, key=lambda n: results[n]["cv"]["mae"])
     best = results[best_name]
     model = best["estimator"].fit(x_train, y_train)
-    interval = float(np.quantile(np.abs(best["oof"] - y_train.to_numpy()), 0.90))
+    oof = cross_val_predict(best["estimator"], x_train, y_train, cv=CV, n_jobs=-1)
+    interval = float(np.quantile(np.abs(oof - y_train.to_numpy()), 0.90))
 
     model_pred = model.predict(x_test)
     rfm_pred, deu_pred = rfm(test).to_numpy(), deurenberg(test).to_numpy()
@@ -246,6 +254,7 @@ def main() -> int:
             # notre fonction de variables et l'arbre de scikit-learn, produits par ce script.
             mlflow.sklearn.log_model(model, name="model", registered_model_name="nutripredict-bodyfat",
                                      input_example=x_test.head(3),
+                                     code_paths=[str(ROOT / "app")],   # le modèle se recharge hors du dépôt
                                      skops_trusted_types=["app.bodyfat.make_features",
                                                           "sklearn.ensemble._hist_gradient_boosting.predictor.TreePredictor"])
     print(f"modèle livré : {card['version']}")
