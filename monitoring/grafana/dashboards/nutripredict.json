@@ -265,9 +265,18 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.95, sum by (le, handler) (rate(http_request_duration_seconds_bucket{handler!~\"/metrics|/ready\"}[5m])))",
+          "expr": "histogram_quantile(0.95, sum by (le, handler) (rate(http_request_duration_seconds_bucket{handler!~\"/metrics|/ready|/api/v1/chat\"}[5m])))",
           "legendFormat": "{{handler}}",
           "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(nutripredict_chat_latency_seconds_bucket[5m])))",
+          "legendFormat": "coach",
+          "refId": "B"
         }
       ],
       "fieldConfig": {
@@ -306,6 +315,21 @@
                 "value": {
                   "mode": "fixed",
                   "fixedColor": "#0072B2"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#E69F00"
                 }
               }
             ]

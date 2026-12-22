@@ -48,7 +48,9 @@ PANELS = [
           [("increase(nutripredict_login_failures_total[5m])", "échecs")], 18, 1, w=6, kind="stat", threshold=30),
     panel(5, "Latence p95 par route", "95e centile du temps de réponse. Alerte au-delà de 500 ms hors chatbot.",
           [("histogram_quantile(0.95, sum by (le, handler) "
-            '(rate(http_request_duration_seconds_bucket{handler!~"/metrics|/ready"}[5m])))', "{{handler}}")],
+            '(rate(http_request_duration_seconds_bucket{handler!~"/metrics|/ready|/api/v1/chat"}[5m])))', "{{handler}}"),
+           # l'histogramme par route s'arrête à 1 s : le coach a le sien, qui va jusqu'à 128 s
+           ("histogram_quantile(0.95, sum by (le) (rate(nutripredict_chat_latency_seconds_bucket[5m])))", "coach")],
           0, 9, w=24, unit="s", threshold=0.5),
     row(6, "Modèle de masse grasse", 17),
     panel(7, "Prédictions par minute", "Nombre d'estimations de masse grasse servies.",
