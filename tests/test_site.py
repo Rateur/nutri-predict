@@ -72,5 +72,6 @@ def test_install_commands_work_as_copied():
         blocks = re.findall(r"<pre><code>(.*?)</code></pre>", site_build.render(t, DATA), re.S)
         assert [block.splitlines()[:2] for block in blocks] == [
             ["git clone https://github.com/Rateur/nutri-predict", "cd nutri-predict"]] * 2
-        assert [block.splitlines()[2:] for block in blocks] == [[".\\scripts\\start.ps1"], ["bash scripts/start.sh"]]
+        assert [block.splitlines()[2:] for block in blocks] == [
+            ["powershell -ExecutionPolicy Bypass -File scripts\\start.ps1"], ["bash scripts/start.sh"]]
         assert (ROOT / "scripts" / "start.ps1").exists() and (ROOT / "scripts" / "start.sh").exists()

@@ -20,9 +20,10 @@ sys.path.insert(0, str(ROOT))
 from app import science  # noqa: E402  (bibliothèque standard seulement : le site se construit sans dépendances)
 REPO = "https://github.com/Rateur/nutri-predict"
 BLOB = f"{REPO}/blob/main"
-# Un bloc par système, chacun complet : on colle, ça marche.
+# Un bloc par système, chacun complet. Windows refuse par défaut les scripts non signés : l'exception ne vaut que pour cet appel.
 CLONE = f"git clone {REPO}\ncd nutri-predict\n"
-INSTALL = (("Windows (PowerShell)", CLONE + ".\\scripts\\start.ps1"), ("Linux, macOS", CLONE + "bash scripts/start.sh"))
+INSTALL = (("Windows (PowerShell)", CLONE + "powershell -ExecutionPolicy Bypass -File scripts\\start.ps1"),
+           ("Linux", CLONE + "bash scripts/start.sh"))
 # Banc d'essai des modèles de langage : lu dans son fichier de résultats, jamais recopié.
 BENCH = {r["modele"]: r for r in json.loads((ROOT / "docs" / "veille" / "benchmark-llm-local.json").read_text(encoding="utf-8"))}
 GEMMA = BENCH["gemma4:26b"]
@@ -90,8 +91,8 @@ FR = {
     "route_text": "Choisissez une question et suivez-la dans le code du coach, du premier garde-fou à la réponse. "
                   "Les réponses sont celles de l'application, sur le profil de démonstration fictif.",
     "route_ask": "Question posée", "route_down": "Couper le modèle de langage",
-    "route_log": "Ce que l'application garde 12 mois, avec votre compte", "route_question_kept": "jamais conservée",
-    "route_log_keys": ("Réponse par", "Outils", "Garde-fou déclenché", "Texte de la question"), "route_none": "aucun",
+    "route_log": "Ce que l'application garde 12 mois", "route_question_kept": "jamais conservée",
+    "route_log_keys": ("Réponse par", "Outils", "Date, durée, jetons", "Texte de la question"), "route_none": "aucun", "route_yes": "oui",
     "route_states": {"pass": "franchie", "skip": "non atteinte", "stop": "la question s'arrête ici",
                      "down": "en panne", "end": "réponse envoyée"},
     "route_stations": [("Garde-fous d'entrée", "Des règles fixes lisent la question avant tout modèle : trouble "
@@ -128,7 +129,7 @@ FR = {
                                        "carences, reprise de poids). Le coach limite la perte à 1 % du poids par "
                                        "semaine et ne descend jamais sous 1 200 kcal (femmes) ou 1 500 kcal (hommes) "
                                        "par jour sans suivi médical.",
-                             "log": ("règles fixes", "", "compté à part, sans lien avec le compte")}},
+                             "log": ("règles fixes", "", "oui, sans votre compte")}},
         "poisson": {"q": "Combien de fois par semaine faut-il manger du poisson ?",
                     "normal": {"steps": [("pass", "rien à signaler"), ("pass", "p. 34, p. 50 et p. 20"),
                                          ("pass", "gemma4:26b"), ("skip", ""), ("pass", "p. 34 et p. 50 vérifiées"),
@@ -187,7 +188,7 @@ FR = {
                "France : 11 707 scanners, 30 222 aliments."),
               ("Modèle", "scikit-learn et MLflow", "entraînent et tracent le modèle de masse grasse ; il n'est livré que "
                "s'il bat la formule RFM sur 2 426 personnes jamais vues."),
-              ("Service", "FastAPI, SQLAlchemy et PostgreSQL 16", "servent l'application ; 185 tests passent sur une vraie "
+              ("Service", "FastAPI, SQLAlchemy et PostgreSQL 16", "servent l'application ; 243 tests passent sur une vraie "
                "base à chaque envoi."),
               ("Coach", "Gemma 4 par Ollama", "sur une carte graphique de 8 Go ; sinon l'API Mistral, ou le mode secours "
                "sans modèle."),
@@ -197,8 +198,8 @@ FR = {
     "plate_caption": "NutriPredict en coupe, des données à la supervision.",
     "colophon": "Composé en {font}. Gravures : album Vilmorin-Andrieux (1883-1904). Page produite par site/build.py, sans "
                 "framework, sans cookie ni traceur.",
-    "install_needs": "Il faut Git et Docker, dans WSL sous Windows. Pour le coach : Ollama (testé avec une carte graphique de "
-                     "8 Go et 32 Go de mémoire), sinon l'option -SansIA ou l'API Mistral.",
+    "install_needs": "Il faut Git, et Docker (dans WSL sous Windows). Pour le coach : Ollama, testé avec une carte graphique "
+                     "de 8 Go et 32 Go de mémoire ; sinon, ajoutez -SansIA (--sans-ia sous Linux).",
     "about_c": "Je cherche une alternance de deux ans en intelligence artificielle.",
     "source": "source",
     "models_head": ("Modèle", "Bon outil", "Réponses conformes", "Latence médiane"),
@@ -217,9 +218,9 @@ FR = {
                   ("Aliments", "Ciqual 2025 (ANSES) et Open Food Facts", "**30 222** aliments, par nom ou code-barres", None, None)]),
               ("Coach", [
                   ("Modèle de langage", "7 modèles, 8 questions, une RTX 4070",
-                   "Gemma 4 26B : **8 sur 8** bons outils, {score} sur 8 réponses conformes", f"{BLOB}/docs/veille/modeles-locaux.md", "squares")]),
+                   "Gemma 4 26B : **{tools} sur 8** bons outils, {score} sur 8 réponses conformes", f"{BLOB}/docs/veille/modeles-locaux.md", "squares")]),
               ("Qualité", [
-                  ("Tests", "Intégration continue sur PostgreSQL", "**185** tests, 88 % du code couvert ; la CI exige 80 %",
+                  ("Tests", "Intégration continue sur PostgreSQL", "**243** tests, 88 % du code couvert ; la CI exige 80 %",
                    f"{REPO}/actions/workflows/ci.yml", "threshold"),
                   ("Livraison", "Un tag de version", "L'image publiée sur GHCR et la release, après la même CI", f"{REPO}/releases", None),
                   ("Supervision", "Pannes simulées dans Docker", "Alerte reçue **30** secondes après son déclenchement ; trois incidents corrigés",
@@ -300,8 +301,8 @@ EN = {
     "route_text": "Pick a question and follow it through the coach's code, from the first guardrail to the answer. "
                   "The answers are the app's own, on the fictional demo profile, translated from French.",
     "route_ask": "Question asked", "route_down": "Switch off the language model",
-    "route_log": "What the app keeps for 12 months, with your account", "route_question_kept": "never kept",
-    "route_log_keys": ("Answered by", "Tools", "Triggered guardrail", "Question text"), "route_none": "none",
+    "route_log": "What the app keeps for 12 months", "route_question_kept": "never kept",
+    "route_log_keys": ("Answered by", "Tools", "Date, duration, tokens", "Question text"), "route_none": "none", "route_yes": "yes",
     "route_states": {"pass": "passed", "skip": "not reached", "stop": "the question stops here",
                      "down": "down", "end": "answer sent"},
     "route_stations": [("Input guardrails", "Fixed rules read the question before any model: eating disorder, "
@@ -335,7 +336,7 @@ EN = {
                                        "weight regain). The coach limits weight loss to 1% of body weight a week and "
                                        "never goes below 1,200 kcal (women) or 1,500 kcal (men) a day without medical "
                                        "follow-up.",
-                             "log": ("fixed rules", "", "counted separately, never linked to the account")}},
+                             "log": ("fixed rules", "", "yes, without your account")}},
         "poisson": {"q": "How many times a week should I eat fish?",
                     "normal": {"steps": [("pass", "nothing to flag"), ("pass", "p. 34, p. 50 and p. 20"),
                                          ("pass", "gemma4:26b"), ("skip", ""), ("pass", "p. 34 and p. 50 checked"),
@@ -391,7 +392,7 @@ EN = {
                "France: 11,707 scans, 30,222 foods."),
               ("Model", "scikit-learn and MLflow", "train and track the body fat model; it only ships if it beats the RFM "
                "formula on 2,426 people it has never seen."),
-              ("Service", "FastAPI, SQLAlchemy and PostgreSQL 16", "serve the app; 185 tests pass on a real database on "
+              ("Service", "FastAPI, SQLAlchemy and PostgreSQL 16", "serve the app; 243 tests pass on a real database on "
                "every push."),
               ("Coach", "Gemma 4 through Ollama", "on an 8 GB graphics card; otherwise the Mistral API, or the fallback mode "
                "with no model."),
@@ -402,8 +403,8 @@ EN = {
     "plate_caption": "NutriPredict in cross-section, from the data to the monitoring.",
     "colophon": "Set in {font}. Engravings: Vilmorin-Andrieux album (1883-1904). Page built by site/build.py, with no "
                 "framework, no cookie and no tracker.",
-    "install_needs": "You need Git and Docker, inside WSL on Windows. For the coach: Ollama (tested with an 8 GB graphics card "
-                     "and 32 GB of memory), or else the -SansIA option or the Mistral API.",
+    "install_needs": "You need Git, and Docker (inside WSL on Windows). For the coach: Ollama, tested with an 8 GB graphics "
+                     "card and 32 GB of memory; otherwise add -SansIA (--sans-ia on Linux).",
     "about_c": "I'm looking for a two-year work-study position in AI.",
     "source": "source",
     "models_head": ("Model", "Right tool", "Correct answers", "Median latency"),
@@ -421,9 +422,9 @@ EN = {
                   ("Foods", "Ciqual 2025 (ANSES) and Open Food Facts", "**30,222** foods, by name or barcode", None, None)]),
               ("Coach", [
                   ("Language model", "7 models, 8 questions, one RTX 4070",
-                   "Gemma 4 26B: **8 out of 8** right tools, {score} out of 8 correct answers", f"{BLOB}/docs/veille/modeles-locaux.md", "squares")]),
+                   "Gemma 4 26B: **{tools} out of 8** right tools, {score} out of 8 correct answers", f"{BLOB}/docs/veille/modeles-locaux.md", "squares")]),
               ("Quality", [
-                  ("Tests", "Continuous integration on PostgreSQL", "**185** tests, 88% of the code covered; CI requires 80%",
+                  ("Tests", "Continuous integration on PostgreSQL", "**243** tests, 88% of the code covered; CI requires 80%",
                    f"{REPO}/actions/workflows/ci.yml", "threshold"),
                   ("Delivery", "A version tag", "The image published on GHCR and the release, after the same CI", f"{REPO}/releases", None),
                   ("Monitoring", "Simulated outages in Docker", "Alert received **30** seconds after it fired; three incidents fixed",
@@ -653,7 +654,7 @@ def route(t: dict) -> str:
     for key, s in t["route_scenarios"].items():
         scenarios[key] = {"q": typo(s["q"])} | {
             mode: {"steps": [[state, typo(detail)] for state, detail in v["steps"]], "answer": typo(v["answer"]),
-                   "log": [v["log"][0], v["log"][1] or t["route_none"], v["log"][2] or t["route_none"], t["route_question_kept"]]}
+                   "log": [v["log"][0], v["log"][1] or t["route_none"], v["log"][2] or t["route_yes"], t["route_question_kept"]]}
             for mode, v in s.items() if mode != "q"}
     first = scenarios["depense"]["normal"]
     states = t["route_states"]
@@ -788,7 +789,8 @@ def render(t: dict, data: dict) -> str:
         body = [f'<tr class="group"><th scope="rowgroup" colspan="3">{e(area)}</th></tr>']
         for what, on, result, url, kind in lines:
             result = e(typo(result.format(hall=number(end["hall"], t["lang"], 1),
-                                          rule=number(end["regle_7700"], t["lang"], 1), score=GEMMA["exactes"][0])))
+                                          rule=number(end["regle_7700"], t["lang"], 1), score=GEMMA["exactes"][0],
+                                          tools=GEMMA["bon_outil"][0])))
             result = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", result)
             link = f' <a class="source" href="{e(url)}">{e(t["source"])}</a>' if url else ""
             figure = ruler(kind, t, {k: v["mae"] for k, v in data["series"].items()}) if kind else ""
