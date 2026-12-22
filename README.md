@@ -84,7 +84,7 @@ A restore runs in a single transaction, after a safety copy. Accounts deleted si
 
 ### Without Docker
 
-On Windows, `.\scripts\demo.ps1` runs the app with SQLite on `localhost:8010`, Ollama included. Anywhere, with Python 3.12:
+On Windows, `.\scripts\demo.ps1` runs the app with SQLite on `localhost:8010`, Ollama included. Anywhere, with Python 3.13:
 
 ```bash
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
@@ -126,7 +126,7 @@ flowchart LR
     change["Data or ml/ changed,<br/>1st of each month"] --> mlops["Data tests, training,<br/>validation, report"]
 ```
 
-- **243 tests**, 88% coverage, run on PostgreSQL in CI. Every run is public in [Actions](https://github.com/Rateur/nutri-predict/actions).
+- **252 tests**, 88% coverage, run on PostgreSQL in CI. Every run is public in [Actions](https://github.com/Rateur/nutri-predict/actions).
 - **Security**: 15-minute tokens with rotation, per-object access control, health data encrypted with AES-256-GCM, strict CSP, non-root image, OWASP API and LLM Top 10.
 - **Monitoring**: the alert chain is tested end to end in Docker. Three real incidents, two of them found through it, are [documented](docs/incidents) with their fix and regression test.
 
@@ -136,12 +136,12 @@ Seven open models answered the demo's eight questions through the real chatbot, 
 
 | Model | Right tool | Correct answers | Median latency |
 |---|---|---|---|
-| **Gemma 4 26B** | 8/8 | 8/8 | 7.8 s |
-| Gemma 4 12B | 8/8 | 8/8 | 12.8 s |
-| Ministral 3 8B | 8/8 | 7/8 | 7.4 s |
-| Qwen 3.6 35B | 5/8 | 5/8 | 7.1 s |
+| **Gemma 4 26B** | 8/8 | 8/8 | 10.2 s |
+| Gemma 4 12B | 8/8 | 8/8 | 13.6 s |
+| Ministral 3 8B | 8/8 | 7/8 | 8.6 s |
+| Qwen 3.6 35B | 4/8 | 4/8 | 6.7 s |
 
-Correct means the number matches the app's own calculation or the official guideline. Only the two Gemma 4 models get everything right. Bigger isn't better: Qwen 3.6 skipped the tools and once made up a calorie target. Full results in [docs/veille/modeles-locaux.md](docs/veille/modeles-locaux.md). Without a graphics card, the same code works with Mistral's API.
+Correct means the number matches the app's own calculation or the official guideline. Only the two Gemma 4 models get everything right. Bigger isn't better: Qwen 3.6 skips the tools and made up a calorie target. Full results in [docs/veille/modeles-locaux.md](docs/veille/modeles-locaux.md). Without a graphics card, the same code works with Mistral's API.
 
 ## For the jury
 

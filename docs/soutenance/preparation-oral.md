@@ -35,20 +35,20 @@ Trois messages à faire passer, les chiffres à connaître par cœur, la phrase 
   y compris les services écartés ; 3) un service paramétré, sécurisé et monitoré.
 - **Chiffres** : 8 flux, 32 articles la semaine 49 ; AI Act art. 50 applicable depuis le 2 août 2026 ; 5 services cloud
   comparés ; 7 modèles locaux mesurés sur les 8 questions de la démo, Gemma 4 26B retenu (8/8 outils, 8/8 conformes,
-  7,8 s de médiane) ; le banc d'essai a trouvé 4 défauts de mon code, corrigés avec un test chacun.
+  10,2 s de médiane) ; le chiffre attendu est comparé au calcul de l'application.
 - **Transition** : « Le service d'IA s'appuie sur un modèle maison : voyons comment il est exposé et surveillé. »
 
 ### E3 — Modèle, exposition, MLOps (C9 → C13)
 - **Messages** : 1) le modèle bat la science publiée sur des personnes jamais vues ; 2) chaque paramètre est justifié,
   les antécédents adaptent les conseils ; 3) une chaîne MLOps qui s'arrête si le modèle ne bat plus la formule.
 - **Chiffres** : MAE 2,68 contre 3,16 pour RFM (−15 %), R² 0,84 ; intervalle à 90 % couvert à 89 % ; + diabète = 0,008
-  point de gain ; dépense démo 2 890 → 2 630 ± 208 kcal ; 243 tests, 88 % de couverture.
+  point de gain ; dépense démo 2 890 → 2 630 ± 208 kcal ; 252 tests, 88 % de couverture.
 - **Transition** : « Ce modèle vit dans une application : de l'analyse du besoin à la livraison. »
 
 ### E4 — Application (C14 → C19)
 - **Messages** : 1) l'accessibilité est dans les critères d'acceptation ; 2) une architecture sobre validée par une
   preuve de concept, avec un avis ; 3) un pilotage agile tracé jusque dans Git.
-- **Chiffres** : 10 user stories ; tous les textes à 5,2:1 ou plus (seuil 4,5) ; plus de 75 cartes Kanban, dont 6 abandons motivés ;
+- **Chiffres** : 10 user stories ; tous les textes à 5,2:1 ou plus (seuil 4,5) ; plus de 75 cartes Kanban, dont 6 pistes écartées, raison écrite ;
   plus de 50 branches fusionnées ; interface sans framework < 100 Ko.
 - **Transition** : « Une application en production doit être surveillée : voici un incident réel. »
 
@@ -56,8 +56,8 @@ Trois messages à faire passer, les chiffres à connaître par cœur, la phrase 
 - **Messages** : 1) des seuils justifiés, une chaîne d'alerte testée de bout en bout ; 2) un incident détecté en bac à
   sable, reproduit par un test, corrigé et versionné ; 3) ce que j'en retiens.
 - **Chiffres** : 12 règles d'alerte, dont une sonde boîte noire de `/ready` (API + base) ; seuil de dérive 0,5 écart-type (effet moyen de Cohen) ; 40 prédictions fantômes,
-  46 lignes pour 1 profil ; branche `fix/derive-faux-positif` ; second incident trouvé en testant la pile Docker :
-  alerte `ErreursLLM` muette (série née à 8 entre deux collectes), corrigée, alerte reçue 30 s après son déclenchement.
+  46 lignes pour 1 profil ; branche `fix/derive-faux-positif` ; chaîne d'alerte testée dans Docker : panne du LLM simulée,
+  alerte reçue 30 s après son déclenchement.
 
 ## 3. Répondre aux questions
 

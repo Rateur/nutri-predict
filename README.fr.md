@@ -84,7 +84,7 @@ La restauration se fait en une seule transaction, après une copie de sécurité
 
 ### Sans Docker
 
-Sous Windows, `.\scripts\demo.ps1` lance l'application avec SQLite sur `localhost:8010`, Ollama compris. Partout, avec Python 3.12 :
+Sous Windows, `.\scripts\demo.ps1` lance l'application avec SQLite sur `localhost:8010`, Ollama compris. Partout, avec Python 3.13 :
 
 ```bash
 python -m venv .venv && source .venv/bin/activate   # Windows : .venv\Scripts\activate
@@ -126,7 +126,7 @@ flowchart LR
     change["Données ou ml/ modifiés,<br/>1er du mois"] --> mlops["Tests des données, entraînement,<br/>validation, rapport"]
 ```
 
-- **243 tests**, 88 % de couverture, exécutés sur PostgreSQL en CI. Chaque exécution est publique dans [Actions](https://github.com/Rateur/nutri-predict/actions).
+- **252 tests**, 88 % de couverture, exécutés sur PostgreSQL en CI. Chaque exécution est publique dans [Actions](https://github.com/Rateur/nutri-predict/actions).
 - **Sécurité** : jetons de 15 minutes avec rotation, contrôle d'accès par objet, données de santé chiffrées en AES-256-GCM, CSP stricte, image non root, Top 10 OWASP API et LLM.
 - **Supervision** : la chaîne d'alerte est testée de bout en bout dans Docker. Trois vrais incidents, dont deux trouvés grâce à elle, sont [documentés](docs/incidents) avec leur correctif et leur test de non-régression.
 
@@ -136,12 +136,12 @@ Sept modèles ouverts ont répondu aux huit questions de la démo en passant par
 
 | Modèle | Bon outil | Réponses conformes | Latence médiane |
 |---|---|---|---|
-| **Gemma 4 26B** | 8/8 | 8/8 | 7,8 s |
-| Gemma 4 12B | 8/8 | 8/8 | 12,8 s |
-| Ministral 3 8B | 8/8 | 7/8 | 7,4 s |
-| Qwen 3.6 35B | 5/8 | 5/8 | 7,1 s |
+| **Gemma 4 26B** | 8/8 | 8/8 | 10,2 s |
+| Gemma 4 12B | 8/8 | 8/8 | 13,6 s |
+| Ministral 3 8B | 8/8 | 7/8 | 8,6 s |
+| Qwen 3.6 35B | 4/8 | 4/8 | 6,7 s |
 
-Conforme : le chiffre est celui du calcul de l'application ou de la recommandation officielle. Seuls les deux Gemma 4 répondent juste partout. Plus gros n'est pas mieux : Qwen 3.6 sautait les outils et a même inventé un objectif calorique. Tous les résultats : [docs/veille/modeles-locaux.md](docs/veille/modeles-locaux.md). Sans carte graphique, le même code fonctionne avec l'API de Mistral.
+Conforme : le chiffre est celui du calcul de l'application ou de la recommandation officielle. Seuls les deux Gemma 4 répondent juste partout. Plus gros n'est pas mieux : Qwen 3.6 saute les outils et a même inventé un objectif calorique. Tous les résultats : [docs/veille/modeles-locaux.md](docs/veille/modeles-locaux.md). Sans carte graphique, le même code fonctionne avec l'API de Mistral.
 
 ## Pour le jury
 

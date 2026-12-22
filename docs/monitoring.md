@@ -102,7 +102,7 @@ vérifications se font depuis les conteneurs.
 | Étape | Résultat |
 |---|---|
 | Construction et démarrage des 5 services | 76 s la première fois ; API `healthy`, utilisateur `nutri` (non root) |
-| Import des données, profil de démonstration | 30 222 aliments, `/ready` : modèle `bodyfat-20261205-534fb15` chargé |
+| Import des données, profil de démonstration | 30 222 aliments, `/ready` : modèle `bodyfat-20261222-534fb15` chargé |
 | 8 questions au coach, LLM injoignable | 8 réponses en mode secours ; `nutripredict_llm_errors_total{reason="connexion"} 8` |
 | Alerte `ErreursLLM` | *firing* dans Prometheus, regroupée par Alertmanager, **reçue par le webhook 30 s après son début** |
 | Grafana | base `ok`, tableau de bord « NutriPredict — supervision » provisionné |
@@ -130,10 +130,10 @@ conteneur comme arrêté à la main et ne le relance plus. Vérifié le 22 déce
 
 ### Quand l'API elle-même tombe
 
-`ApiIndisponible` est envoyée au webhook de l'API, donc à un service arrêté. Alertmanager v0.28.0 retente l'envoi sans
+`ApiIndisponible` est envoyée au webhook de l'API, donc à un service arrêté. Alertmanager retente l'envoi sans
 limite de durée (`RetryStage`, `MaxElapsedTime = 0`) : la notification arrive **après** le retour de l'API, dans le
-journal JSON. Mesuré le 5 décembre 2026 : API arrêtée à 20:33:19, alerte visible dans Alertmanager à 20:34:30, API
-relancée à 20:35:31, notification `firing` reçue à 20:36:04. Pendant la panne, l'alerte se lit dans Alertmanager
+journal JSON. Mesuré le 22 décembre 2026 (Prometheus 3.13.7, Alertmanager 0.35.1) : API arrêtée à 13:00:14, alerte visible
+dans Alertmanager à 13:01:36, API relancée à 13:02:25, notification `firing` reçue à 13:03:02. Pendant la panne, l'alerte se lit dans Alertmanager
 (http://127.0.0.1:9093) et dans l'onglet *Alerts* de Prometheus. Limites connues :
 - la liste `GET /api/v1/ops/alerts` est en mémoire et repart à zéro au redémarrage ;
 - une alerte déjà résolue avant toute notification réussie n'est jamais envoyée (règle de déduplication d'Alertmanager).

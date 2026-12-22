@@ -84,7 +84,7 @@ Dans PowerShell, à la racine du projet. Ce qui est déjà vérifié en CI à ch
 | # | Test | Commande ou action | Attendu |
 |---|---|---|---|
 | 1 | Lancement | `.\scripts\start.ps1` | Bilan avec 8 services, dont `blackbox` et `ollama-relais` ; « Coach : modèle local gemma4:26b » ; « Sauvegarde : sauvegardes/… » ; le navigateur s'ouvre |
-| 2 | Coach | Se connecter, demander « Combien de calories pour perdre 0,5 kg par semaine ? » | Réponse en 7 à 10 s, « Réponse générée par une IA (gemma4:26b) » |
+| 2 | Coach | Se connecter, demander « Combien de calories pour perdre 0,5 kg par semaine ? » | Réponse en une dizaine de secondes, « Réponse générée par une IA (gemma4:26b) » |
 | 3 | Mode secours | `wsl docker compose stop ollama-relais`, reposer une question, puis `wsl docker compose start ollama-relais` | Réponse immédiate avec « Service d'IA indisponible », puis retour du mode IA |
 | 4 | Base arrêtée | `wsl docker compose stop db`, attendre 3 min, puis `wsl docker compose start db` | `ApiNonPrete` seule alerte sur http://127.0.0.1:9090/alerts ; panneau Grafana « API prête » à 0 ; l'alerte disparaît en 1 à 2 min |
 | 5 | Sauvegarde | `wsl bash scripts/sauvegarde.sh` | Un fichier `.dump` d'environ 1,6 Mo dans `sauvegardes/` |

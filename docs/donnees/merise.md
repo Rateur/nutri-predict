@@ -112,7 +112,7 @@ Le MPD est le code SQLAlchemy de `app/models.py`. Le script PostgreSQL correspon
 
 Contraintes portées par la base (et pas seulement par l'API) : unicités, `CHECK` sur sexe / activité /
 objectif / source / énergie (0–900 kcal) / quantité (0–3 kg), clés étrangères.
-Index : `ix_aliment_name_search` (recherche d'aliment), `ix_journal_user_day` (journal d'un utilisateur sur une période),
+Index : `ix_aliment_name_search` (nom exact ou début du nom ; la recherche par mots, `LIKE '%mot%'`, lit les 30 222 lignes), `ix_journal_user_day` (journal d'un utilisateur sur une période),
 `ix_entree_journal_day` (extraction de tous les comptes depuis une date).
 
 ## Choix du SGBD

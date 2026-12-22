@@ -17,8 +17,8 @@ Projet mené seul : **Kanban et lots courts**, sans prétendre à des rituels d'
 | Bilan | fin de lot, ou après un incident | [incidents](incidents/), décisions abandonnées ci-dessous |
 
 **Cadence réelle**, lisible dans Git : première version les 28 et 29 octobre 2026 ; refonte complète en deux journées
-intensives, les 5 et 6 décembre (environ 160 commits) ; corrections après audit à partir du 20 décembre. Dans une équipe,
-j'ajouterais ce que ce rythme ne permettait pas : un point quotidien et une rétrospective à date fixe.
+intensives, les 5 et 6 décembre (environ 160 commits) ; puis des versions étiquetées,
+de la 2.0.0 à la 2.3.3. Dans une équipe, j'ajouterais un point quotidien et une rétrospective à date fixe.
 
 ## Outils de pilotage
 
@@ -39,7 +39,7 @@ j'ajouterais ce que ce rythme ne permettait pas : un point quotidien et une rét
 
 | Lot | Objectif | Livré |
 |---|---|---|
-| S1 Cadrage & veille | Comprendre le retour du jury et le référentiel, choisir l'approche | Audit, référentiel, Kanban, stratégie Git, veille, benchmark |
+| S1 Cadrage & veille | Comprendre le besoin et le référentiel, choisir l'approche | Référentiel, Kanban, stratégie Git, veille, benchmark |
 | S2 Données | Données réelles, base RGPD, API de données | Pipeline 5 sources, nettoyage, Merise, registre, purge, API `/data` |
 | S3 Modèles IA | Modèle supervisé et estimation personnelle | Masse grasse (MAE −15 % vs RFM), Kalman, Hall |
 | S4 Application | API, chatbot, interface | JWT, coach, chatbot outillé, interface accessible |

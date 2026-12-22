@@ -1,7 +1,6 @@
 # Les paramètres pris en compte, et pourquoi
 
-Retour du jury de la session 2026 : le modèle « ne prenait pas assez en compte les paramètres » (3 variables, cible
-simulée). Voici, paramètre par paramètre, où chacun intervient dans la version actuelle.
+Chaque paramètre demandé à l'utilisateur sert à quelque chose. Voici, un par un, où chacun intervient et pourquoi.
 
 ## Où chaque paramètre agit
 
