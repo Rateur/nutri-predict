@@ -39,7 +39,8 @@ def row(pid, title, y):
 PANELS = [
     row(1, "Application", 0),
     panel(2, "Requêtes par seconde", "Trafic HTTP par famille de code de statut.",
-          [('sum by (status) (rate(http_requests_total{handler!~"/metrics|/ready"}[1m]))', "{{status}}")], 0, 1, unit="reqps"),
+          [('sum by (status) (rate(http_requests_total{handler!~"/metrics|/ready"}[$__rate_interval]))', "{{status}}")],
+          0, 1, unit="reqps"),
     panel(3, "Taux d'erreurs serveur", "Part des réponses 5xx sur 5 min. Alerte au-delà de 5 %.",
           [('sum(rate(http_requests_total{status="5xx", handler!="/ready"}[5m])) '
             '/ clamp_min(sum(rate(http_requests_total{handler!="/ready"}[5m])), 1e-9)',
@@ -54,7 +55,7 @@ PANELS = [
           0, 9, w=24, unit="s", threshold=0.5),
     row(6, "Modèle de masse grasse", 17),
     panel(7, "Prédictions par minute", "Nombre d'estimations de masse grasse servies.",
-          [("sum(rate(nutripredict_predictions_total[5m])) * 60", "prédictions / min")], 0, 18, w=8),
+          [("sum(rate(nutripredict_predictions_total[$__rate_interval])) * 60", "prédictions / min")], 0, 18, w=8),
     panel(8, "Latence de prédiction p95", "Alerte au-delà de 100 ms ; valeur normale inférieure à 10 ms.",
           [("histogram_quantile(0.95, sum by (le) (rate(nutripredict_prediction_latency_seconds_bucket[5m])))", "p95")],
           8, 18, w=8, unit="s", threshold=0.1),
@@ -67,7 +68,8 @@ PANELS = [
           [("sum by (feature) (increase(nutripredict_out_of_domain_total[1h]))", "{{feature}}")], 12, 26),
     row(12, "Chatbot", 34),
     panel(13, "Réponses par mode", "LLM, secours (sans LLM) ; une hausse du secours avec une clé configurée signale une panne.",
-          [("sum by (provider, fallback) (rate(nutripredict_chat_requests_total[5m])) * 60", "{{provider}} repli={{fallback}}")],
+          [("sum by (provider, fallback) (rate(nutripredict_chat_requests_total[$__rate_interval])) * 60",
+            "{{provider}} repli={{fallback}}")],
           0, 35, w=8),
     panel(14, "Jetons LLM par heure", "Consommation du fournisseur LLM. Alerte au-delà de 500 000 / h.",
           [("sum by (kind) (increase(nutripredict_llm_tokens_total[1h]))", "{{kind}}")], 8, 35, w=8, threshold=500000),

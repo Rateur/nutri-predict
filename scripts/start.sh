@@ -70,7 +70,7 @@ profils=()
 if [ "$IA" -eq 1 ]; then
     curl -fsS --max-time 3 "http://127.0.0.1:$OLLAMA_PORT/api/version" >/dev/null 2>&1 \
         || erreur "Ollama ne répond pas sur 127.0.0.1:$OLLAMA_PORT. Sous Windows, lancez scripts/start.ps1 ; \
-ailleurs, démarrez Ollama (OLLAMA_HOST=127.0.0.1:$OLLAMA_PORT ollama serve) ou relancez avec --sans-ia."
+ailleurs, démarrez Ollama (OLLAMA_HOST=127.0.0.1:$OLLAMA_PORT OLLAMA_CONTEXT_LENGTH=16384 ollama serve) ou relancez avec --sans-ia."
     # Le relais écoute sur la passerelle du réseau Docker par défaut, jamais sur toutes les interfaces.
     OLLAMA_RELAIS_IP="$(docker network inspect bridge -f '{{(index .IPAM.Config 0).Gateway}}')"
     export OLLAMA_RELAIS_IP

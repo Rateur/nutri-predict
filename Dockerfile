@@ -1,12 +1,12 @@
 # Image de l'application NutriPredict (API + interface). Construction en deux étapes :
 # les dépendances sont compilées dans une image de build, seule la virtualenv est copiée dans l'image finale.
-FROM python:3.12-slim AS build
+FROM python:3.13-slim AS build
 WORKDIR /build
 ENV PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
 COPY requirements.txt .
 RUN python -m venv /venv && /venv/bin/pip install -r requirements.txt
 
-FROM python:3.12-slim
+FROM python:3.13-slim
 LABEL org.opencontainers.image.title="NutriPredict" \
       org.opencontainers.image.description="Coach nutrition IA : modèle de masse grasse, dépense adaptative, chatbot sourcé" \
       org.opencontainers.image.source="https://github.com/Rateur/nutri-predict"

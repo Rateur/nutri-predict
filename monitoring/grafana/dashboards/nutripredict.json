@@ -47,7 +47,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (status) (rate(http_requests_total{handler!~\"/metrics|/ready\"}[1m]))",
+          "expr": "sum by (status) (rate(http_requests_total{handler!~\"/metrics|/ready\"}[$__rate_interval]))",
           "legendFormat": "{{status}}",
           "refId": "A"
         }
@@ -379,7 +379,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(rate(nutripredict_predictions_total[5m])) * 60",
+          "expr": "sum(rate(nutripredict_predictions_total[$__rate_interval])) * 60",
           "legendFormat": "prédictions / min",
           "refId": "A"
         }
@@ -769,7 +769,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (provider, fallback) (rate(nutripredict_chat_requests_total[5m])) * 60",
+          "expr": "sum by (provider, fallback) (rate(nutripredict_chat_requests_total[$__rate_interval])) * 60",
           "legendFormat": "{{provider}} repli={{fallback}}",
           "refId": "A"
         }
