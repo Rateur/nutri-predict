@@ -353,7 +353,7 @@ ANNEXES = {
                    ("B — Registre des activités de traitement", doc("rgpd/registre-des-traitements.md"))],
     "E5": lambda: [("A — Installation et test de la supervision",
                     doc("monitoring.md", keep=["Installation", "Test en bac à sable", "Accessibilité"])),
-                   ("B — Incident : l'alerte des erreurs du LLM restait muette",
+                   ("B — Incident : l'alerte sur les erreurs du LLM",
                     doc("incidents/2026-12-05-alerte-llm-muette.md"))],
 }
 
@@ -376,7 +376,11 @@ def to_html(text: str) -> str:
                    for i, part in enumerate(parts))
     body = markdown.markdown(text, extensions=["tables", "fenced_code", "sane_lists"])
     for i, block in enumerate(blocks):
-        body = body.replace(f"<p>MERMAID{i}</p>", f'<div class="mermaid">{html.escape(block)}</div>')
+        body = body.replace(f"<p>MERMAID{i}</p>", f'<div class="mermaid{" er" if block.startswith("erDiagram") else ""}">{html.escape(block)}</div>')
+    # Coupures propres : une adresse ou un nom long se coupe après / _ . dans un tableau, un long extrait entre deux pages.
+    body = re.sub(r"(?s)<td.*?</td>", lambda cell: re.sub(
+        r"<code>([^<]{29,})</code>", lambda m: "<code>" + re.sub(r"(?<=[/_.])(?=\w)", "<wbr>", m[1]) + "</code>", cell[0]), body)
+    body = re.sub(r"(?s)<pre>(?=(.*?)</pre>)", lambda m: '<pre class="long">' if m[1].count("\n") > 30 else "<pre>", body)
     return body
 
 
@@ -390,8 +394,13 @@ def render(ep: str) -> str:
     body += "".join(f'<section class="annexe"><h2>Annexe {html.escape(name)}</h2>{to_html(content)}</section>'
                     for name, content in annexes)
     context = "" if ep == "E1" else f'<p class="context">{html.escape(CONTEXT_SHORT)}</p>'
-    mermaid = (f'<script src="{MERMAID.as_uri()}"></script><script>mermaid.initialize({{startOnLoad: true, theme: "neutral",'
-               f' securityLevel: "strict", fontFamily: "Segoe UI"}});</script>') if MERMAID.exists() else ""
+    if not MERMAID.exists():   # sans elle, les schémas sortiraient en texte brut
+        raise SystemExit(f"{MERMAID} manque : y déposer mermaid.min.js (https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js)")
+    mermaid = (f'<script src="{MERMAID.as_uri()}"></script><script>mermaid.initialize({{startOnLoad: true, theme: "base",'
+               f' securityLevel: "strict", fontFamily: "Segoe UI", flowchart: {{nodeSpacing: 18, rankSpacing: 26, padding: 8, wrappingWidth: 150,'
+               f' subGraphTitleMargin: {{top: 6, bottom: 14}}}}, er: {{nodeSpacing: 25, rankSpacing: 90}},'
+               f' themeVariables: {{fontSize: "19px", primaryColor: "#E3EFDF", primaryBorderColor: "#2B7534", primaryTextColor: "#13221A",'
+               f' lineColor: "#55625A", clusterBkg: "#F9FAF6", clusterBorder: "#9CB79A", edgeLabelBackground: "#FFFFFF"}}}});</script>')
     return f"""<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>NutriPredict — {ep}</title>
 <style>{(HERE / "report.css").read_text(encoding="utf-8")}</style></head><body>
 <div class="cover"><img class="logo" src="{LOGO.as_uri()}" alt="NutriPredict"><p class="ep">{ep}</p><h1>{html.escape(title)}</h1>

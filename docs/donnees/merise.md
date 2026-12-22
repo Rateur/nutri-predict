@@ -8,12 +8,13 @@ Les prédictions du modèle sont journalisées **sans lien avec l'utilisateur** 
 
 ```mermaid
 erDiagram
+    direction LR
     UTILISATEUR ||--o| PROFIL : "possède (0,1 — 1,1)"
     UTILISATEUR ||--o{ MESURE : "se pèse (0,n — 1,1)"
-    UTILISATEUR ||--o{ ENTREE_JOURNAL : "consigne (0,n — 1,1)"
-    ALIMENT |o--o{ ENTREE_JOURNAL : "correspond à (0,n — 0,1)"
     UTILISATEUR ||--o{ JETON_RENOUVELLEMENT : "détient (0,n — 1,1)"
     UTILISATEUR |o--o{ EVENEMENT_CHAT : "déclenche (0,n — 0,1)"
+    UTILISATEUR ||--o{ ENTREE_JOURNAL : "consigne (0,n — 1,1)"
+    ALIMENT |o--o{ ENTREE_JOURNAL : "correspond à (0,n — 0,1)"
 
     UTILISATEUR {
         int id PK
