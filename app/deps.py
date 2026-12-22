@@ -51,7 +51,7 @@ def require_data_access(api_key: str | None = Security(api_key_header),
     if api_key:
         if constant_time_in(api_key, get_settings().data_api_key_set):
             return "partenaire"
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "clé d'API invalide")
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "clé d'API invalide", {"WWW-Authenticate": "APIKey"})
     user = _user_from_token(credentials, session)
     if user.role != "admin":
         raise HTTPException(status.HTTP_403_FORBIDDEN, "clé partenaire ou rôle administrateur requis")

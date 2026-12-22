@@ -82,12 +82,17 @@ def build_summary(session: Session, user: User, model: BodyFatModel, drift: Drif
     adaptive = estimate_expenditure([DayLog(weights.get(d), intake.get(d)) for d in days], prior_kcal=theoretical)
     retained = adaptive.kcal if adaptive.reliable else round(theoretical)
     target = science.calorie_target(profile.sex, adaptive.trend_weight_kg, retained, profile.goal,
-                                    tuple(profile.conditions), bmi)
+                                    tuple(profile.conditions), science.bmi(adaptive.trend_weight_kg, profile.height_cm))
     points = dict(zip(days, adaptive.trajectory, strict=True))
     trend = {day: point["poids_tendance"] for day, point in points.items()}
     week_ago = trend.get(today - timedelta(days=7))
     recent_intake = [intake[d] for d in days[-14:] if d in intake]
     forecast = science.forecast_weight(adaptive.trend_weight_kg, target["ecart_kcal"], 182)
+    # Le coach repasse au maintien à un IMC de 18,5 : la prévision s'arrête au même poids.
+    lowest = round(science.BMI_UNDERWEIGHT * (profile.height_cm / 100) ** 2, 2)
+    stopped = target["ecart_kcal"] < 0 and forecast[-1]["hall"] < lowest
+    if stopped:
+        forecast = [{**p, "hall": max(p["hall"], lowest), "regle_7700": max(p["regle_7700"], lowest)} for p in forecast]
 
     eta = None
     if profile.target_weight_kg and target["objectif_applique"] == "perte":
@@ -98,6 +103,9 @@ def build_summary(session: Session, user: User, model: BodyFatModel, drift: Drif
         warnings.append("IMC inférieur à 18,5 : une perte de poids n'est pas recommandée. Parlez-en à un professionnel de santé.")
     if not adaptive.reliable:
         warnings.append("Dépense réelle encore incertaine : continuez à vous peser chaque jour (environ 4 semaines).")
+    if stopped:
+        limit = f"{lowest:.1f}".replace(".", ",")
+        warnings.append(f"Prévision arrêtée à {limit} kg, le poids d'un IMC de 18,5 : le coach ne propose pas d'aller plus bas.")
     if target["plancher_applique"]:
         warnings.append("Objectif ramené au plancher calorique de sécurité.")
     if waist is None:

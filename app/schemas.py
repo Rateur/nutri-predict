@@ -96,9 +96,10 @@ class ProfileIn(ProfileFields):
     def _no_underweight_target(cls, value: float | None, info: ValidationInfo) -> float | None:
         height, goal = info.data.get("height_cm"), info.data.get("goal")
         if value and height and goal == "perte":
-            lowest = math.ceil(BMI_UNDERWEIGHT * (height / 100) ** 2)
+            lowest = math.ceil(BMI_UNDERWEIGHT * (height / 100) ** 2 * 10) / 10
             if value < lowest:
-                raise ValueError(f"ce poids donnerait un IMC inférieur à 18,5 : pour votre taille, visez {lowest} kg ou plus")
+                raise ValueError("ce poids donnerait un IMC inférieur à 18,5 : pour votre taille, visez "
+                                 f"{str(lowest).replace('.', ',')} kg ou plus")
         return value
 
 

@@ -25,7 +25,7 @@ RECENT: deque[dict] = deque(maxlen=50)
 def receive_alerts(payload: dict, authorization: str | None = Header(default=None)):
     token = get_settings().alert_webhook_token
     if not token or not authorization or not constant_time_in(authorization.removeprefix("Bearer ").strip(), {token}):
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "jeton du webhook invalide")
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "jeton du webhook invalide", {"WWW-Authenticate": "Bearer"})
     for alert in payload.get("alerts", [])[:100]:
         labels, annotations = alert.get("labels", {}), alert.get("annotations", {})
         entry = {"recue_le": datetime.now(UTC).isoformat(timespec="seconds"), "statut": alert.get("status", "firing"),

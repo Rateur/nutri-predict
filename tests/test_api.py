@@ -133,7 +133,8 @@ def test_underweight_goals_are_refused_or_adapted(client):
     refused = client.put("/api/v1/me/profile", headers=headers, json=small)
     assert refused.status_code == 422 and "18,5" in refused.json()["detail"][0]["msg"]
     assert refused.json()["detail"][0]["loc"][-1] == "target_weight_kg"                 # l'interface désigne le champ
-    assert client.put("/api/v1/me/profile", headers=headers, json={**small, "target_weight_kg": 51}).status_code == 200
+    just_above = {**small, "target_weight_kg": 50.5}                                    # IMC 18,55
+    assert client.put("/api/v1/me/profile", headers=headers, json=just_above).status_code == 200
     # reprendre du poids en partant de très bas reste possible
     assert client.put("/api/v1/me/profile", headers=headers, json={**small, "goal": "prise"}).status_code == 200
     client.put("/api/v1/me/profile", headers=headers, json={**small, "target_weight_kg": None})
@@ -141,6 +142,11 @@ def test_underweight_goals_are_refused_or_adapted(client):
     summary = client.get("/api/v1/coach/summary", headers=headers).json()
     assert summary["profil"]["imc"] == 16.9 and summary["objectif_calorique"]["ecart_kcal"] == 0
     assert sum("18,5" in warning for warning in summary["avertissements"]) == 1          # dit une fois, pas deux
+    # juste au-dessus du seuil : la prévision s'arrête au poids d'un IMC de 18,5 au lieu d'annoncer 45,8 kg
+    client.post("/api/v1/me/measurements", headers=headers, json={"day": date.today().isoformat(), "weight_kg": 50.8})
+    summary = client.get("/api/v1/coach/summary", headers=headers).json()
+    assert summary["objectif_calorique"]["ecart_kcal"] < 0 and min(point["hall"] for point in summary["prevision"]) >= 50.36
+    assert any("18,5" in warning for warning in summary["avertissements"])
 
 
 def test_meals_journal_and_object_level_authorization(client):
@@ -276,6 +282,14 @@ def test_data_api_access_control(client):
         session.commit()
     admin = auth(client.post("/api/v1/auth/login", json={"email": "nina@test.fr", "password": PASSWORD}).json())
     assert client.get("/api/v1/data/foods", headers=admin).status_code == 200
+
+
+def test_non_ascii_keys_are_refused_not_a_server_error(client):
+    # compare_digest refuse les chaînes non ASCII : une clé avec un accent donnait une erreur 500
+    for path, headers in (("/api/v1/data/foods", {"X-API-Key": "clé".encode()}),
+                          ("/api/v1/ops/alerts", {"Authorization": "Bearer jétôn".encode()})):
+        response = client.request("POST" if "ops" in path else "GET", path, headers=headers, json={} if "ops" in path else None)
+        assert response.status_code == 401 and response.headers["WWW-Authenticate"], path
 
 
 def test_data_api_datasets(client):

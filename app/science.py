@@ -98,13 +98,20 @@ ADVICE = {
 }
 
 
+def deficit_refusal(conditions: tuple[str, ...], bmi: float | None) -> str | None:
+    """Pourquoi aucun déficit ne doit être proposé à cette personne (maigreur, antécédent), ou None."""
+    if bmi is not None and bmi < BMI_UNDERWEIGHT:
+        return UNDERWEIGHT_ADVICE
+    return next((ADVICE[c] for c in CONDITIONS if c in NO_DEFICIT & set(conditions)), None)
+
+
 def calorie_target(sex: Sex, weight: float, expenditure: float, goal: str, conditions: tuple[str, ...] = (),
                    bmi: float | None = None) -> dict:
     """Apport conseillé selon l'objectif, avec des garde-fous :
     perte limitée à 1 % du poids par semaine, jamais sous le plancher calorique, adaptée aux antécédents,
     et aucune perte sous un IMC de 18,5 (seuil de maigreur de l'OMS)."""
     underweight = goal == "perte" and bmi is not None and bmi < BMI_UNDERWEIGHT
-    adapted_goal = "maintien" if underweight or (goal == "perte" and NO_DEFICIT & set(conditions)) else goal
+    adapted_goal = "maintien" if goal == "perte" and deficit_refusal(conditions, bmi) else goal
     max_deficit = 0.01 * weight * RHO_KCAL_PER_KG / 7
     if CAPPED_DEFICIT & set(conditions):
         max_deficit = min(max_deficit, CAPPED_DEFICIT_KCAL)

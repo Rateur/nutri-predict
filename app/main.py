@@ -18,6 +18,7 @@ from prometheus_fastapi_instrumentator import Instrumentator
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from sqlalchemy import text
+from structlog.tracebacks import ExceptionDictTransformer
 
 from app.bodyfat import BodyFatModel
 from app.config import get_settings
@@ -30,9 +31,10 @@ from app.routers import auth, chat, coach, data, foods, me, ops
 ROOT = Path(__file__).resolve().parents[1]
 STATIC = Path(__file__).resolve().parent / "static"
 
-# dict_tracebacks : sans lui, log.exception n'écrit que « exc_info »: true et la pile d'appels est perdue.
+# Pile d'appels dans le journal, sans les variables locales : par défaut, structlog les écrit, mot de passe et question compris.
 structlog.configure(processors=[structlog.processors.add_log_level, structlog.processors.TimeStamper(fmt="iso"),
-                                structlog.processors.dict_tracebacks, structlog.processors.JSONRenderer()])
+                                structlog.processors.ExceptionRenderer(ExceptionDictTransformer(show_locals=False)),
+                                structlog.processors.JSONRenderer()])
 log = structlog.get_logger("nutripredict")
 
 DESCRIPTION = """

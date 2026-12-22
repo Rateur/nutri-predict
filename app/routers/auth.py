@@ -15,7 +15,7 @@ from app.schemas import LoginIn, RefreshIn, RegisterIn, TokenOut
 from app.security import create_access_token, create_refresh_token, decode_token, hash_password, verify_password
 
 router = APIRouter(prefix="/api/v1/auth", tags=["Authentification"])
-INVALID = HTTPException(status.HTTP_401_UNAUTHORIZED, "identifiants invalides")
+INVALID = HTTPException(status.HTTP_401_UNAUTHORIZED, "identifiants invalides", {"WWW-Authenticate": "Bearer"})
 # Hachage factice : on vérifie un mot de passe même pour un e-mail inconnu, pour un temps de réponse identique.
 _DUMMY_HASH = hash_password("compte-inexistant")
 

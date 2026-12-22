@@ -13,14 +13,15 @@ class Base(DeclarativeBase):
 
 def make_engine(url: str):
     if url.startswith("sqlite"):
-        engine = create_engine(url, connect_args={"check_same_thread": False})
+        engine = create_engine(url, connect_args={"check_same_thread": False}, hide_parameters=True)
 
         @event.listens_for(engine, "connect")
         def _sqlite_foreign_keys(connection, _):  # SQLite n'applique les clés étrangères que sur demande
             connection.execute("PRAGMA foreign_keys=ON")
 
         return engine
-    return create_engine(url, pool_pre_ping=True)
+    # hide_parameters : une erreur SQL journalisée ne contient ni e-mail ni mesure.
+    return create_engine(url, pool_pre_ping=True, hide_parameters=True)
 
 
 engine = make_engine(get_settings().database_url)
@@ -42,8 +43,12 @@ def init_db(bind=None) -> None:
         for index in table.indexes:
             index.create(bind, checkfirst=True)
     if any(column["name"] == "guardrail" for column in inspect(bind).get_columns("evenement_chat")):
-        with bind.begin() as connection:  # donnée de santé reliée au compte : la colonne et son contenu sont effacés
+        with bind.begin() as connection:  # donnée de santé reliée au compte : la colonne, puis le lien au compte
+            connection.execute(text("UPDATE evenement_chat SET user_id = NULL WHERE provider = 'regles'"))
             connection.execute(text("ALTER TABLE evenement_chat DROP COLUMN guardrail"))
+        # DROP COLUMN cache la colonne sans effacer les valeurs du disque : il faut réécrire la table.
+        with bind.connect().execution_options(isolation_level="AUTOCOMMIT") as connection:
+            connection.execute(text("VACUUM FULL evenement_chat" if bind.dialect.name == "postgresql" else "VACUUM"))
 
 
 def postgresql_ddl() -> str:

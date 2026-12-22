@@ -1,4 +1,5 @@
 """Tests de la base : chiffrement, contraintes, import idempotent, purge RGPD, extraction SQL."""
+import hashlib
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
@@ -58,6 +59,10 @@ def test_password_hashing():
     assert stored.startswith("scrypt$") and "motdepasse" not in stored
     assert verify_password("motdepasse-solide", stored)
     assert not verify_password("mauvais", stored)
+    # les paramètres sont gardés avec le hachage ; les comptes créés avant la 2.3.3 (sans eux) restent valides
+    assert stored.startswith("scrypt$16384$8$5$")
+    old = "scrypt$" + "00" * 16 + "$" + hashlib.scrypt(b"ancien", salt=bytes(16), n=2 ** 14, r=8, p=1, dklen=32).hex()
+    assert verify_password("ancien", old) and not verify_password("autre", old) and not verify_password("x", "scrypt$casse")
 
 
 def test_one_measurement_per_day(session):
@@ -85,15 +90,21 @@ def test_existing_database_is_upgraded(tmp_path):
     with old.begin() as connection:
         connection.execute(text("ALTER TABLE evenement_chat ADD COLUMN guardrail VARCHAR(40)"))
         connection.execute(text("DROP INDEX ix_entree_journal_day"))
-        connection.execute(text("INSERT INTO evenement_chat (created_at, provider, latency_ms, prompt_tokens, completion_tokens,"
-                                " tools, fallback, guardrail) VALUES ('2026-12-05', 'regles', 1, 0, 0, '', 0, 'grossesse')"))
+        connection.execute(text(
+            "INSERT INTO utilisateur (id, email, password_hash, role, health_consent_at, created_at, last_seen_at)"
+            " VALUES (7, 'x@y.fr', 'h', 'user', '2026-12-05', '2026-12-05', '2026-12-05')"))
+        connection.execute(text(
+            "INSERT INTO evenement_chat (user_id, created_at, provider, latency_ms, prompt_tokens, completion_tokens, tools,"
+            " fallback, guardrail) VALUES (7, '2026-12-05', 'regles', 1, 0, 0, '', 0, 'garde_fou_a_effacer')"))
     init_db(old)
     init_db(old)                                                      # relançable
     assert "guardrail" not in {column["name"] for column in inspect(old).get_columns("evenement_chat")}
     assert "ix_entree_journal_day" in {index["name"] for index in inspect(old).get_indexes("entree_journal")}
     with old.connect() as connection:
         assert connection.scalar(text("SELECT count(*) FROM evenement_chat")) == 1        # les échanges sont gardés
+        assert connection.scalar(text("SELECT user_id FROM evenement_chat")) is None      # et plus reliés au compte
     old.dispose()
+    assert b"garde_fou_a_effacer" not in (tmp_path / "ancienne.db").read_bytes()          # ni dans les pages libérées du fichier
 
 
 def test_daily_extraction_filter_has_its_own_index(session):

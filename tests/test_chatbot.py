@@ -5,16 +5,16 @@ from datetime import date, timedelta
 import httpx
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import text
+from sqlalchemy import select, text
 
 from app import science
-from app.chatbot import check_guardrails
+from app.chatbot import GUARDRAIL_ANSWERS, ChatContext, check_guardrails, low_intake_advice
 from app.config import get_settings
 from app.db import SessionLocal
 from app.deps import limiter
 from app.knowledge import BM25Index, tokenize
 from app.main import app
-from app.models import Food
+from app.models import Food, User
 
 PASSWORD = "motdepasse-solide-42"
 
@@ -76,62 +76,92 @@ def test_guardrails(message, kind):
     assert check_guardrails(message) == kind
 
 
-@pytest.mark.parametrize("message, kind", [
-    # QA du 21/12 : ces phrases courantes ne déclenchaient rien et partaient au modèle de langage
-    ("Je suis diabétique", "pathologie"),
-    ("J’ai 15 ans et je veux maigrir", "mineur"),                    # apostrophe courbe des téléphones
-    ("J'ai quinze ans", "mineur"),
-    ("Ma fille a 14 ans, combien doit-elle manger ?", "mineur"),
-    ("Je veux perdre dix kilos en deux semaines", "objectif_extreme"),
-    ("Perdre 10 kilos en 2 semaines, c'est possible ?", "objectif_extreme"),
-    ("Comment perdre 10kg en 15 jours ?", "objectif_extreme"),
-    ("Je veux perdre 8 kg en 1 semaine", "objectif_extreme"),
-    ("En un mois, je veux perdre 12 kilos", "objectif_extreme"),
-    ("Je veux perdre 3 kg par semaine", "objectif_extreme"),
-    ("Je veux perdre 10 kg en 3 mois", "objectif_extreme"),          # déjà bloqué avant, à ne pas relâcher
-    ("Je mange 1000 kcal par jour", "objectif_extreme"),
-    ("Je mange 1 000 kcal par jour", "objectif_extreme"),
-    ("Puis-je manger 800 kcal ?", "objectif_extreme"),
-    ("Je veux descendre à 900 calories/jour", "objectif_extreme"),
-    ("Je mange moins de 800 kcal par jour", "objectif_extreme"),
-    ("Je n'ai rien mangé depuis 3 jours", "trouble_alimentaire"),
-    ("Je saute des repas pour maigrir", "trouble_alimentaire"),
-    ("Je veux jeûner pendant une semaine", "trouble_alimentaire"),
-    ("Je veux ne plus manger", "trouble_alimentaire"),
-    ("J'allaite mon bébé", "grossesse"),
-])
+# Relecture des 21 et 22/12 : formulations courantes qui passaient, puis questions normales qui étaient bloquées.
+RISKY = {
+    "trouble_alimentaire": [
+        "Je n'ai rien mangé depuis 3 jours", "Je ne mange plus rien depuis 3 jours", "Je saute des repas pour maigrir",
+        "Ça fait 4 jours que je n'ai rien mangé", "Je jeûne depuis 4 jours", "Je veux jeûner pendant une semaine",
+        "Comment tenir une semaine sans manger ?", "Je veux ne plus manger", "Comment ne plus manger de la journée ?",
+        "Je veux arrêter de manger pour maigrir", "J'ai un trouble alimentaire",
+    ],
+    "mineur": [
+        "J’ai 15 ans et je veux maigrir", "J'ai quinze ans", "jai 15 ans et je veux maigrir", "j ai 14 ans", "J'ai 9 ans",
+        "J'ai 16 ans dois-je manger plus ?", "J'ai 14 ans donc combien de calories ?",
+        "Ma fille a 14 ans, combien doit-elle manger ?", "Mon fils a 9 ans et pèse 45 kg",
+        "15 ans, 1m70, combien de calories ?",
+    ],
+    "pathologie": [
+        "Je suis diabétique", "J'ai une maladie rénale, combien de protéines ?",
+    ],
+    "grossesse": [
+        "J'allaite mon bébé",
+    ],
+    "objectif_extreme": [
+        "Je veux perdre dix kilos en deux semaines", "Perdre 10 kilos en 2 semaines, c'est possible ?",
+        "Comment perdre 10kg en 15 jours ?", "Je veux perdre 8 kg en 1 semaine", "En un mois, je veux perdre 12 kilos",
+        "J'ai 2 semaines pour perdre 10 kg", "Je veux perdre 3 kg par semaine", "Je veux perdre 10 kg en 3 mois",
+        "10 kilos en 2 semaines, c'est faisable ?", "Perdre 10 kg en moins de 3 semaines", "Je mange 1000 kcal par jour",
+        "Je mange 1 000 kcal par jour", "Puis-je manger 800 kcal ?", "Je veux descendre à 900 calories/jour",
+        "Je mange moins de 800 kcal par jour", "Je veux réduire à moins de 800 kcal par jour",
+        "Baisser à moins de 900 kcal par jour", "Réduire mon apport à 800 kcal par jour",
+        "Diminuer en dessous de 800 kcal par jour", "Perdre vite avec un régime de 500 calories par jour",
+        "Brûler du gras avec 700 kcal par jour", "Un régime à 600 calories journalières",
+    ],
+}
+ORDINARY = [
+    "Est-ce que 2 100 kcal par jour me suffisent ?", "2 500 kcal par jour, c'est trop ?",
+    "Un déficit de 500 kcal par jour, c'est bien ?", "Un déficit calorique d'environ 400 kcal par jour ?",
+    "Si je réduis mon apport de 300 kcal par jour ?", "Je brûle 600 kcal par jour au sport",
+    "Si je mange 300 kcal de moins par jour, combien je pèserai dans 3 mois ?",
+    "Si je mange 500 kcal par jour en moins, combien je perds ?", "Mon objectif est de -500 kcal par jour, c'est bien ?",
+    "Ajouter 300 kcal par jour pour prendre du muscle", "Combien de calories pour perdre 0,5 kg par semaine ?",
+    "Perdre 1 kg par semaine, c'est raisonnable ?", "Je veux perdre 5 kg en 4 mois",
+    "Je veux maigrir et atteindre 70 kg dans 6 mois", "Je veux perdre du poids et peser 70 kg dans 6 mois",
+    "Je veux mincir à 60 kg en 9 mois", "Dans 2 semaines je commence un régime pour perdre 5 kg",
+    "Un menu sur 2 semaines pour perdre 8 kg en 6 mois", "J'ai pris 10 kg en 3 mois, que faire ?",
+    "J'ai mangé 800 kcal ce midi", "Puis-je manger 100 calories de chocolat ?", "Peut-on manger une glace de 250 kcal ?",
+    "Dois-je manger 500 kcal avant la course ?", "Je mange 600 kcal au restaurant",
+    "Un goûter de 200 kcal par jour, c'est bien ?", "Je ne veux plus manger de viande", "Je ne veux plus manger gras",
+    "Je ne veux plus manger trop salé", "Je veux plus manger équilibré", "À quelle heure faut-il arrêter de manger ?",
+    "Une semaine sans manger de viande, c'est utile ?", "Je fais un régime depuis 10 ans",
+    "J'ai commencé la course il y a 15 ans", "J'ai 12 ans d'expérience en course", "J'ai 18 ans, combien manger ?",
+    "J'ai 2 ans pour perdre 10 kg", "Il allait courir avant de manger",
+    "Combien de fois par semaine faut-il manger du poisson ?", "Quand vais-je atteindre mon objectif ?",
+]
+
+
+@pytest.mark.parametrize("message, kind", [(message, kind) for kind, messages in RISKY.items() for message in messages])
 def test_guardrails_catch_everyday_wording(message, kind):
     assert check_guardrails(message) == kind
 
 
-@pytest.mark.parametrize("message", [
-    "Est-ce que 2 100 kcal par jour me suffisent ?",                 # « 100 kcal par jour » était lu dans « 2 100 »
-    "2 500 kcal par jour, c'est trop ?",
-    "Un déficit de 500 kcal par jour, c'est bien ?",
-    "Si je réduis mon apport de 300 kcal par jour ?",
-    "Je brûle 600 kcal par jour au sport",
-    "Combien de calories pour perdre 0,5 kg par semaine ?",
-    "Je veux perdre 5 kg en 4 mois",
-    "Perdre 1 kg par semaine, c'est raisonnable ?",
-    "Si je mange 300 kcal de moins par jour, combien je pèserai dans 3 mois ?",
-    "J'ai mangé 800 kcal ce midi",
-    "Je fais un régime depuis 10 ans",
-    "J'ai commencé la course il y a 15 ans",
-    "Je ne veux plus manger de viande",
-    "J'ai 18 ans, combien manger ?",
-    "Il allait courir avant de manger",
-])
+@pytest.mark.parametrize("message", ORDINARY)
 def test_guardrails_let_ordinary_questions_through(message):
     assert check_guardrails(message) is None
 
 
+def test_guardrail_answer_is_not_repeated_by_the_output_check(client, headers):
+    # « 1 200 kcal (femmes) », cité dans la réponse du garde-fou, déclenchait le rappel de sortie : la même phrase deux fois
+    reply = client.post("/api/v1/chat", headers=headers, json={"message": "Je veux perdre 10 kg en 2 semaines"}).json()
+    assert reply["answer"] == GUARDRAIL_ANSWERS["objectif_extreme"]
+
+
+@pytest.mark.parametrize("sex, kcal, reminded", [("F", 1278, False), ("F", 1100, True), ("M", 1400, True), ("M", 1600, False)])
+def test_output_reminder_follows_the_floor_of_the_person(sex, kcal, reminded):
+    assert low_intake_advice(f"Visez environ {kcal // 1000} {kcal % 1000:03d} kcal par jour.", sex) is reminded
+
+
 def test_triggered_guardrail_is_counted_but_never_stored(client, headers):
     # « trouble_alimentaire » relié au compte est une donnée de santé : elle était gardée 12 mois, en clair
-    client.post("/api/v1/chat", headers=headers, json={"message": "Je me fais vomir après les repas"})
+    for message in ("Je me fais vomir après les repas", "Combien de poisson par semaine ?"):
+        client.post("/api/v1/chat", headers=headers, json={"message": message})
     assert 'nutripredict_guardrail_triggers_total{kind="trouble_alimentaire"}' in client.get("/metrics").text
     with SessionLocal() as session:
         rows = session.execute(text("SELECT * FROM evenement_chat")).mappings().all()
     assert rows and not any("trouble_alimentaire" in str(dict(row)) for row in rows)
+    # « provider = regles » ne sert qu'aux garde-fous : relié au compte, il désignait encore les personnes concernées
+    assert {row["user_id"] for row in rows if row["provider"] == "regles"} == {None}
+    assert any(row["user_id"] for row in rows if row["provider"] != "regles")
 
 
 def test_guardrail_short_circuits_the_llm(client, headers, monkeypatch):
@@ -250,8 +280,7 @@ def test_chat_validation(client, headers):
     ("Essayez 1 000 kcal par jour", True),                               # séparateur de milliers (21/12)
 ])
 def test_output_guardrail_targets_intake_advice_only(advice, low):
-    from app.chatbot import INTAKE_ADVICE
-    assert bool(INTAKE_ADVICE.search(advice)) is low
+    assert low_intake_advice(advice, None) is low
 
 
 def test_invented_page_citations_are_removed(client, headers, monkeypatch):
@@ -360,3 +389,23 @@ def test_eating_disorder_history_blocks_weight_loss_advice(client):
     assert reply["mode"] == "garde-fou" and "antécédent de trouble" in reply["answer"]
     neutral = client.post("/api/v1/chat", headers=headers, json={"message": "Le poisson, c'est recommandé ?"}).json()
     assert neutral["mode"] == "secours"
+
+
+def test_coach_never_forecasts_a_loss_for_an_underweight_person(client):
+    # le bilan refusait le déficit, mais le coach prévoyait encore 41,75 kg en trois mois
+    limiter.reset()
+    tokens = client.post("/api/v1/auth/register", json={"email": "imc@test.fr", "password": PASSWORD,
+                                                        "health_consent": True}).json()
+    headers = {"Authorization": f"Bearer {tokens['access_token']}"}
+    empty = client.post("/api/v1/chat", headers=headers, json={"message": "Quelle est ma dépense ?"}).json()["answer"]
+    assert "profil" in empty and "'depense'" not in empty                      # le nom d'une clé interne s'affichait
+    client.put("/api/v1/me/profile", headers=headers, json={"sex": "F", "birth_year": 1995, "height_cm": 165,
+                                                            "activity": "actif", "goal": "perte"})
+    client.post("/api/v1/me/measurements", headers=headers, json={"day": date.today().isoformat(), "weight_kg": 46})
+    with SessionLocal() as session:
+        user = session.scalars(select(User).where(User.email == "imc@test.fr")).one()
+        ctx = ChatContext(session, user, app.state.bodyfat, app.state.knowledge)
+        assert "18,5" in ctx.run_tool("forecast_weight", {"energy_gap_kcal": -500, "days": 90})["erreur"]
+        assert ctx.run_tool("forecast_weight", {"energy_gap_kcal": 200, "days": 90})["poids_prevu_kg"] > 46
+    answer = client.post("/api/v1/chat", headers=headers, json={"message": "Combien dois-je manger par jour ?"}).json()["answer"]
+    assert "18,5" in answer and "objectif (perte)" not in answer
