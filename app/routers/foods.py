@@ -21,8 +21,9 @@ router = APIRouter(prefix="/api/v1/foods", tags=["Aliments"])
 QUANTITY = re.compile(r"(?:\bde )?"   # « une pomme de 150 g » cherche « pomme », pas « pomme de »
                       r"(?<![\d.,])(?P<n>\d{1,3}(?: \d{3})+|\d+(?:[.,]\d+)?) ?(?P<unit>kg|kilos?|g(?:r|rammes?)?|ml|cl|l)\b")
 # « 2 oeufs », « un grand verre de lait », « 1 litre de lait » : le nombre, le contenant et l'article. « 7 up » garde son 7.
-LEADING = re.compile(r"^\W*(?:\d+\W+(?=\w{3}))?(?:(?:\w+ ){0,2}(?:verre|tasse|bol|part|tranche|morceau|carre|assiette|portion|"
-                     r"poignee|paquet|canette|pinte|boule|bouteille|pot|coupe|litre|cuill?ere(?: a (?:soupe|cafe))?)[sx]? (?=d))?"
+LEADING = re.compile(r"^\W*(?:\d+\W+(?=\w{3}))?(?:(?:\w+ ){0,2}(?:verre|tasse|bol|part|tranche|morceau|carre(?! de l.est)|"
+                     r"assiette|portion|poignee|paquet|canette|pinte|boule|bouteille|pot|coupe|litre|"
+                     r"cuill?ere(?: a (?:soupe|cafe))?)[sx]? (?=d))?"
                      r"(?:de la|de l|de|du|des|d|la|le|les|l|une|un)?\b\W*")
 PLURAL = re.compile(r"(?<=\w{4})s$|(?<=dur|cru|sec)s$|(?<=eau)x$")
 

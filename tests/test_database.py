@@ -155,7 +155,7 @@ Oignon, frit|Riz blanc, cuit|Pot-au-feu, préemballé|Beurre ou assimilé allég
 Beurre ou assimilé sans précision, doux (aliment moyen)|Bleu de Gex|Blé de Khorasan, cru|Poisson blanc en sauce
 Pois cassé, sec|Soupe (aliment moyen)|Banane plantain, crue|Banane, chair crue"""
 BRANDS = """OEUF|Flocons d´avoine|Huile d olive|YAOURT AU LAIT ENTIER POT VERRE|Thé, saveur pêche|Up&GO ENERGIZE CHOC
-7 up 330ml|M&M'S Choco|Pomme|Riz blanc"""
+7 up 330ml|M&M'S Choco|Pomme|Riz blanc|Carré de l'Est|Estragon"""
 
 
 @pytest.mark.parametrize("query, first", [
@@ -170,7 +170,7 @@ BRANDS = """OEUF|Flocons d´avoine|Huile d olive|YAOURT AU LAIT ENTIER POT VERRE
     ("un bol de riz blanc", "Riz blanc, cuit"), ("pot au feu", "Pot-au-feu, préemballé"), ("7 up", "7 up 330ml"),
     ("beurre", "Beurre ou assimilé sans précision, doux (aliment moyen)"), ("blé", "Blé de Khorasan, cru"),
     ("beurre allégé", "Beurre ou assimilé allégé (léger), doux (aliment moyen)"), ("pois", "Pois cassé, sec"),
-    ("m&m's", "M&M'S Choco"),
+    ("carré de l'est", "Carré de l'Est"), ("m&m's", "M&M'S Choco"),
 ])
 def test_food_search_finds_the_expected_food_first(session, query, first):
     """Vrais noms de Ciqual et d'Open Food Facts (contre-relecture du 22/12) : la règle cassée se voit au premier résultat."""

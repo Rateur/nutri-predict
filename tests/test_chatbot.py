@@ -215,6 +215,7 @@ def test_fallback_answers_with_the_coach_numbers(client, headers):
 
 
 # QA du 21/12, démo et relecture du 22/12 : le mode secours répondait à côté à des questions courantes.
+ASKED = r"^À [\d ]+ kcal par jour, soit {} kcal par rapport à votre dépense de .* prévoit \d\d,\d kg dans {} jours"
 TARGET, WEIGHT = r"visez environ [\d ]+ kcal par jour", r"Poids tendance actuel : \d+,\d kg"
 
 
@@ -296,6 +297,13 @@ TARGET, WEIGHT = r"visez environ [\d ]+ kcal par jour", r"Poids tendance actuel 
     ("Quel est mon poids de forme ?", r"Votre IMC est de", "dernière pesée"),
     ("Quand vais-je atteindre mon poids de forme ?", WEIGHT, "IMC"),
     ("Le chocolat est-il mauvais ?", r"chocolat", "mort, maladie"),
+    # l'écart ou l'apport demandé, pas celui de l'objectif (banc d'essai du 22/12)
+    ("Si je mange 300 kcal de moins par jour, combien je pèserai dans 3 mois ?", ASKED.format("-300", 91), "pas trouvé"),
+    ("Combien je pèserai dans 2 mois avec un déficit de 400 kcal ?", ASKED.format("-400", 61), "trouvé"),
+    ("200 calories de plus par jour, combien je pèserai dans 8 semaines ?", ASKED.format(r"\+200", 56), "pas trouvé"),
+    ("Si je mange 1 800 kcal par jour, combien je pèserai dans 3 mois ?", r"^À 1 800 kcal par jour.*dans 91 jours", "Prévision"),
+    ("Avec 300 kcal de déficit, quel poids dans 1 an ?", ASKED.format("-300", 365), "trouvé"),
+    ("Si je mange 1 250 kcal par jour, combien je pèserai dans 3 mois ?", WEIGHT, "1 250"),   # plus de 1 % par semaine
 ])
 def test_fallback_answers_the_question_asked(client, headers, question, expected, unexpected):
     reply = client.post("/api/v1/chat", headers=headers, json={"message": question}).json()
@@ -349,6 +357,21 @@ def test_summary_is_joined_when_the_question_is_about_the_person(client, headers
     # Banc du 22/12 : la prévision jointe ne disait pas son écart, un modèle l'adaptait de tête (81,2 kg au lieu de 79,7).
     assert bool(re.search(r'"ecart_kcal_de_la_prevision": -?\d+, "prevision": \{', system)) is joined
     assert ("forecast_weight pour un autre écart calorique" in system) is joined
+
+
+def test_the_forecast_asked_for_is_computed_by_the_app(client, headers, monkeypatch):
+    """« 300 kcal de moins » : sans cette prévision, Gemma 4 12B en inventait une à partir de celle du bilan."""
+    sent = []
+
+    def handler(request: httpx.Request):
+        sent.append(" ".join(m["content"] for m in json.loads(request.content)["messages"]))
+        return httpx.Response(200, json={"choices": [{"message": {"role": "assistant", "content": "Voilà."}}]})
+
+    _mock_llm(monkeypatch, handler)
+    ask = lambda message: client.post("/api/v1/chat", headers=headers, json={"message": message}).json()["tools"]  # noqa: E731
+    assert "forecast_weight" in ask("Si je mange 300 kcal de moins par jour, combien je pèserai dans 3 mois ?")
+    assert re.search(r'"ecart_kcal": -300\.0, "jours": 91, "poids_prevu_kg": \d+', sent[-1])
+    assert "forecast_weight" not in ask("Combien je pèserai dans 3 mois ?")
 
 
 def _mock_llm(monkeypatch, handler):
