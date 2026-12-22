@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # NutriPredict en une commande, dans Docker : vérifie, prépare .env, démarre la pile, contrôle et fait le bilan.
 # Le modèle de langage (Ollama) tourne hors Docker, sur la machine : sous Windows, scripts/start.ps1 le lance
-# puis appelle ce script dans WSL. Sous Linux ou macOS, lancez Ollama vous-même (port OLLAMA_PORT) ou --sans-ia.
+# puis appelle ce script dans WSL. Sous Linux, lancez Ollama vous-même (port OLLAMA_PORT) ou --sans-ia.
 #
 #   bash scripts/start.sh                  image publiée, coach sur le modèle local
 #   bash scripts/start.sh --sans-ia        coach en mode secours, sans modèle de langage

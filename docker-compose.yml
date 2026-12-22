@@ -1,6 +1,6 @@
 # NutriPredict dans Docker : base PostgreSQL, import des données, API + interface, supervision.
 # Lancement recommandé (vérifie tout et affiche un bilan) :
-#   Windows : .\scripts\start.ps1        Linux, macOS, WSL : bash scripts/start.sh
+#   Windows : .\scripts\start.ps1        Linux, WSL : bash scripts/start.sh
 # Le modèle de langage (Ollama) tourne hors Docker, sur la machine, pour profiter de toute sa mémoire et du GPU.
 # Le service ollama-relais (profil « ia ») le rend joignable depuis l'API ; sans lui, le coach répond en mode secours.
 # Application : http://127.0.0.1:${NUTRI_PORT:-8000}   Grafana : http://127.0.0.1:${GRAFANA_PORT:-3000}

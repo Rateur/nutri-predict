@@ -30,8 +30,8 @@ jobs:
     env:
       MLFLOW_TRACKING_URI: sqlite:///mlflow.db
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
           cache: pip
@@ -39,8 +39,10 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - name: Secrets éphémères
         run: |
-          echo "ENCRYPTION_KEY=$(python -c 'import base64, os; print(base64.urlsafe_b64encode(os.urandom(32)).decode())')" >> "$GITHUB_ENV"
-          echo "JWT_SECRET=$(python -c 'import secrets; print(secrets.token_urlsafe(32))')" >> "$GITHUB_ENV"
+          cle=$(python -c 'import base64, os; print(base64.urlsafe_b64encode(os.urandom(32)).decode())')
+          jeton=$(python -c 'import secrets; print(secrets.token_urlsafe(32))')
+          echo "::add-mask::$cle"; echo "::add-mask::$jeton"   # ni l'un ni l'autre dans les journaux publics
+          { echo "ENCRYPTION_KEY=$cle"; echo "JWT_SECRET=$jeton"; } >> "$GITHUB_ENV"
 
       - name: 1. Tests des données (schéma, bornes, règles de nettoyage)
         run: pytest tests/test_pipeline.py "tests/test_model.py::test_data_schema_and_completeness" "tests/test_model.py::test_data_ranges"
@@ -71,7 +73,7 @@ jobs:
               print(f"| {r['groupe']} {r['valeur']} | {r['n']} | {r['mae_modele']:.2f} | {r['mae_rfm']:.2f} |")
           EOF
           cat rapport-modele.md >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: modele-et-rapport
           path: |

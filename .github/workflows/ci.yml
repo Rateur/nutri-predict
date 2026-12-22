@@ -21,8 +21,8 @@ jobs:
     name: Qualité du code (ruff)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
       - run: pip install ruff==0.17.6
@@ -46,8 +46,8 @@ jobs:
     env:
       DATABASE_URL: postgresql+psycopg://ci:ci@localhost:5432/nutripredict_test
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
           cache: pip
@@ -55,8 +55,10 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - name: Secrets éphémères (jamais stockés)
         run: |
-          echo "ENCRYPTION_KEY=$(python -c 'import base64, os; print(base64.urlsafe_b64encode(os.urandom(32)).decode())')" >> "$GITHUB_ENV"
-          echo "JWT_SECRET=$(python -c 'import secrets; print(secrets.token_urlsafe(32))')" >> "$GITHUB_ENV"
+          cle=$(python -c 'import base64, os; print(base64.urlsafe_b64encode(os.urandom(32)).decode())')
+          jeton=$(python -c 'import secrets; print(secrets.token_urlsafe(32))')
+          echo "::add-mask::$cle"; echo "::add-mask::$jeton"   # ni l'un ni l'autre dans les journaux publics
+          { echo "ENCRYPTION_KEY=$cle"; echo "JWT_SECRET=$jeton"; } >> "$GITHUB_ENV"
       - name: Tests (seuil de couverture 80 %)
         run: pytest --cov --cov-report=xml --cov-report=term --junitxml=rapport-tests.xml
       - name: Résumé
@@ -70,7 +72,7 @@ jobs:
           print(f"| Tests | Échecs | Erreurs | Couverture |\n|---|---|---|---|")
           print(f"| {suite.get('tests')} | {suite.get('failures')} | {suite.get('errors')} | {float(cov):.0%} |")
           EOF
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: rapports-tests
@@ -82,7 +84,7 @@ jobs:
     name: Configurations de supervision (promtool, amtool, compose)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Règles Prometheus
         run: |
           docker run --rm --entrypoint promtool -v "$PWD/monitoring:/m" prom/prometheus:v3.1.0 check rules /m/alerts.yml
@@ -104,7 +106,7 @@ jobs:
     needs: tests
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Premier lancement sur une machine neuve (.env et secrets générés, image construite, sans LLM)
         run: bash scripts/start.sh --build --sans-ia
       - name: Données importées et profil de démonstration créé
@@ -126,8 +128,9 @@ jobs:
           test "$(stat -c %a sauvegardes)" = 700 && test "$(stat -c %a "$f")" = 600
           git check-ignore -q "$f"
           # L'antécédent du profil de démo est chiffré : il ne doit pas apparaître en clair dans la sauvegarde.
-          c=$(docker compose exec -T db pg_restore -f - < "$f" | grep -c hypertension || true)
-          test "$c" -eq 0
+          # Deux temps : dans un tube, un pg_restore en échec compterait 0 et le contrôle passerait.
+          docker compose exec -T db pg_restore -f - < "$f" > clair.sql
+          test -s clair.sql && ! grep -q hypertension clair.sql && rm clair.sql
           for _ in $(seq 1 45); do
             docker compose exec -T prometheus wget -qO- 'http://localhost:9090/api/v1/query?query=probe_success' | grep '"1"]' > /dev/null && exit 0
             sleep 2
@@ -183,10 +186,10 @@ jobs:
     needs: tests
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - name: Construction (sans publication)
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           push: false
