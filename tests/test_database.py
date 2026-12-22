@@ -167,10 +167,10 @@ Yaourt ou lait fermenté, aromatisé (aliment moyen)|Yaourt ou lait fermenté, n
 Huile d'olive vierge extra|Soupe aux poireaux et pommes de terre|Poireau, cru|Lait demi-écrémé, UHT|Oignon, cru
 Oignon, frit|Riz blanc, cuit|Pot-au-feu, préemballé|Beurre ou assimilé allégé (léger), doux (aliment moyen)
 Beurre ou assimilé sans précision, doux (aliment moyen)|Bleu de Gex|Blé de Khorasan, cru|Poisson blanc en sauce
-Pois cassé, sec|Soupe (aliment moyen)|Banane plantain, crue|Banane, chair crue"""
+Lasagnes ou canellonis à la viande (bolognaise)|Pois cassé, sec|Soupe (aliment moyen)|Banane plantain, crue|Banane, chair crue"""
 BRANDS = """OEUF|Flocons d´avoine|Huile d olive|YAOURT AU LAIT ENTIER POT VERRE|Thé, saveur pêche|Up&GO ENERGIZE CHOC
 7 up 330ml|M&M'S Choco|Pomme|Riz blanc|Carré de l'Est|Estragon
-NUTELLA BISCUITS 304g|Nutella|So Lait d'Amande Citron|Steak haché 15%MG"""
+NUTELLA BISCUITS 304g|Nutella|So Lait d'Amande Citron|Steak haché 15%MG|Lasagne"""
 
 
 @pytest.mark.parametrize("query, first", [
@@ -192,6 +192,7 @@ NUTELLA BISCUITS 304g|Nutella|So Lait d'Amande Citron|Steak haché 15%MG"""
     ("beurre", "Beurre ou assimilé sans précision, doux (aliment moyen)"), ("blé", "Blé de Khorasan, cru"),
     ("beurre allégé", "Beurre ou assimilé allégé (léger), doux (aliment moyen)"), ("pois", "Pois cassé, sec"),
     ("carré de l'est", "Carré de l'Est"), ("m&m's", "M&M'S Choco"),
+    ("lasagne", "Lasagnes ou canellonis à la viande (bolognaise)"),   # pas les feuilles sèches, deux fois plus caloriques
 ])
 def test_food_search_finds_the_expected_food_first(session, query, first):
     """Vrais noms de Ciqual et d'Open Food Facts (contre-relecture du 22/12) : la règle cassée se voit au premier résultat."""
@@ -201,6 +202,14 @@ def test_food_search_finds_the_expected_food_first(session, query, first):
     session.flush()
     found = [food.name for food in search_foods(session, query, 5)]
     assert found and found[0] == first, found
+
+
+def test_same_name_prefers_the_product_with_a_brand(session):
+    """Deux « oasis » : la fiche sans marque annonçait 139 kcal pour 100 g, quatre fois la boisson."""
+    session.add_all(Food(source="off", source_id=code, name="oasis", name_search="oasis", group="test", kcal=kcal, brand=brand)
+                    for code, kcal, brand in (("1", 139, None), ("2", 34, "Oasis")))
+    session.flush()
+    assert [food.kcal for food in search_foods(session, "un oasis", 5)] == [34, 139]
 
 
 def test_purge_applies_retention(session):

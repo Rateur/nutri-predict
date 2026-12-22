@@ -35,7 +35,8 @@ USUAL = {"pate": "pates seches, standard, cuites", "pate cuite": "pates seches, 
          "yaourt nature": "yaourt ou lait fermente, nature", "steak hache": "boeuf, steak hache, cuit",
          "steak": "boeuf, steak hache, cuit", "tomate": "tomate sans precision, crue", "carotte": "carotte, crue",
          "jambon": "jambon cuit, superieur", "baguette": "pain blanc (par ex. : baguette",
-         "poulet": "poulet, filet sans peau grille"}
+         "poulet": "poulet, filet sans peau grille",
+         "lasagne": "lasagnes ou canellonis a la viande"}
 PLURAL = re.compile(r"(?<=\w{4})s$|(?<=dur|cru|sec)s$|(?<=eau)x$")
 
 
@@ -72,7 +73,8 @@ def search_foods(session: Session, q: str, limit: int) -> list[Food]:
     same_name = case((func.lower(Food.name) == key, 0), else_=1)   # « Nutella » avant « NUTELLA BISCUITS »
     usual = case((known, 1), (odd, 2), (Food.name_search.like("%aliment moyen%"), 0), else_=1)
     return session.scalars(select(Food).where(or_(known, and_(*(Food.name_search.like(f"%{w}%") for w in stems))))
-                           .order_by(rank, case((Food.source == "ciqual", 0), else_=1), same_name, usual, Food.name)
+                           .order_by(rank, case((Food.source == "ciqual", 0), else_=1), same_name, usual, Food.name,
+                                     Food.brand.is_(None))   # deux « oasis » : celle qui dit sa marque d'abord
                            .limit(limit)).all()
 
 
