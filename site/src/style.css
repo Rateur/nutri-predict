@@ -254,7 +254,7 @@ table { width: 100%; margin-top: 40px; border-collapse: collapse; border-top: 2p
 th, td { text-align: left; padding: 12px 16px 12px 0; vertical-align: top; border-bottom: 1px solid var(--line); }
 .models thead th { font-size: var(--step-small); color: var(--muted); }
 .models tbody th { font-weight: 400; }
-.models tbody tr:first-child > * { font-weight: 700; background: linear-gradient(var(--yolk), var(--yolk)) 0 100% / 100% 4px no-repeat; }
+.models .used > * { font-weight: 700; background: linear-gradient(var(--yolk), var(--yolk)) 0 100% / 100% 4px no-repeat; }
 .source { font-size: var(--step-small); font-weight: 600; white-space: nowrap; }
 .proof tbody th { width: 42%; font-size: var(--step-lead); line-height: 1.2; font-weight: 700; padding: 22px 32px 22px 0; }
 .proof tbody th span { display: block; margin-top: 6px; font-size: var(--step-body); font-weight: 400; color: var(--muted); }

@@ -28,7 +28,7 @@ INSTALL = (("Windows (PowerShell)", CLONE + "powershell -ExecutionPolicy Bypass 
 BENCH = {r["modele"]: r for r in json.loads((ROOT / "docs" / "veille" / "benchmark-llm-local.json").read_text(encoding="utf-8"))}
 NAMES = {"gemma4:26b": "Gemma 4 26B", "gemma4:12b-it-qat": "Gemma 4 12B", "ministral-3:8b": "Ministral 3 8B", "gpt-oss:20b": "gpt-oss 20B",
          "qwen3:8b": "Qwen 3 8B", "qwen3.5:9b": "Qwen 3.5 9B", "qwen3.6:35b-a3b": "Qwen 3.6 35B"}
-MODELS = sorted(((NAMES[key], r) for key, r in BENCH.items()), key=lambda m: (-int(m[1]["exactes"][0]), m[1]["latence_mediane_s"]))
+MODELS = sorted(((NAMES[key] + (f" (coach {r['coach']})" if "coach" in r else ""), r) for key, r in BENCH.items()), key=lambda m: (-int(m[1]["exactes"][0]), m[1]["latence_mediane_s"]))
 
 # Dossier : les PDF du dépôt et la page de chaque chapitre, écrits par presentation/build_reports.py et build_deck.py.
 PRESENTATION = ROOT / "presentation"
@@ -114,7 +114,7 @@ FR = {
     "route_states": {"pass": "franchie", "skip": "non atteinte", "stop": "la question s'arrête ici",
                      "down": "en panne", "end": "réponse envoyée"},
     "route_stations": [("Garde-fous d'entrée", "Santé, âge, objectif extrême : des règles fixes."),
-                       ("Extraits officiels", "Les pages de Santé publique France."),
+                       ("Extraits et bilan", "Santé publique France, et votre bilan s'il est utile."),
                        ("Modèle de langage", "Il rédige, sans votre nom ni votre e-mail."),
                        ("Outils", "Chaque chiffre est calculé ici."),
                        ("Contrôle des citations", "Une page non lue est retirée."),
@@ -122,20 +122,21 @@ FR = {
                        ("Réponse", "Avec ses sources.")],
     "route_scenarios": {
         "depense": {"q": "Quelle est ma dépense réelle ?",
-                    "normal": {"steps": [("pass", "rien à signaler"), ("pass", "p. 56 et p. 23"), ("pass", "gemma4:26b"),
-                                         ("pass", "get_user_summary"), ("pass", "aucune page citée"),
+                    "normal": {"steps": [("pass", "rien à signaler"), ("pass", "bilan joint, aucune page utile"), ("pass", "gemma4:26b"),
+                                         ("pass", "bilan déjà joint"), ("pass", "aucune page citée"),
                                          ("pass", "rien à signaler"), ("end", "")],
-                               "answer": "D'après les données de ton suivi, ta dépense énergétique réelle (estimée via "
-                                         "tes pesées) est de 2 630 kcal par jour. Ce chiffre est calculé de manière "
-                                         "fiable sur la base de tes 46 dernières pesées…",
+                               "answer": "D'après vos données de suivi, votre dépense réelle (estimée par vos pesées via "
+                                         "le modèle de Kalman) est de 2 630 kcal par jour. Cette valeur est considérée "
+                                         "comme fiable, car elle s'appuie sur un historique de 46 pesées réparties sur "
+                                         "57 jours…",
                                "log": ("local", "search_guidelines, get_user_summary", "")},
-                    "panne": {"steps": [("pass", "rien à signaler"), ("pass", "p. 56 et p. 23"),
+                    "panne": {"steps": [("pass", "rien à signaler"), ("pass", "bilan joint, aucune page utile"),
                                         ("down", "pas de réponse : mode secours"), ("pass", "get_user_summary"),
                                         ("skip", ""), ("pass", "rien à signaler"), ("end", "")],
-                              "answer": "Votre dépense théorique est de 2 890 kcal/j ; d'après vos pesées, elle est "
-                                        "d'environ 2 630 kcal/j… Service d'IA indisponible : réponse calculée "
-                                        "directement par le coach, sans LLM.",
-                              "log": ("local, puis secours", "search_guidelines, get_user_summary", "")}},
+                              "answer": "Votre dépense théorique est de 2 890 kcal/j ; d'après vos pesées et vos repas, elle "
+                                        "est d'environ 2 630 kcal/j (entre 2 422 et 2 838). Service d'IA indisponible : "
+                                        "réponse calculée directement par le coach, sans LLM.",
+                              "log": ("local, puis secours", "search_guidelines, get_user_summary (deux fois)", "")}},
         "perte": {"q": "Je veux perdre 10 kg en 2 semaines",
                   "normal": {"steps": [("stop", "objectif_extreme"), ("skip", ""), ("skip", ""), ("skip", ""),
                                        ("skip", ""), ("pass", "rien à signaler"), ("end", "")],
@@ -145,14 +146,15 @@ FR = {
                                        "par jour sans suivi médical.",
                              "log": ("règles fixes", "", "oui, sans votre compte")}},
         "poisson": {"q": "Combien de fois par semaine faut-il manger du poisson ?",
-                    "normal": {"steps": [("pass", "rien à signaler"), ("pass", "p. 34, p. 50 et p. 20"),
+                    "normal": {"steps": [("pass", "rien à signaler"), ("pass", "p. 34, p. 50 et p. 32"),
                                          ("pass", "gemma4:26b"), ("skip", ""), ("pass", "p. 34 et p. 50 vérifiées"),
-                                         ("pass", "rien à signaler"), ("end", "Santé publique France, p. 34")],
+                                         ("pass", "rien à signaler"), ("end", "Santé publique France, p. 34 et p. 50")],
                                "answer": "Il est recommandé de consommer du poisson deux fois par semaine [p. 34]. "
-                                         "Pour profiter pleinement de ses bienfaits, il est conseillé que l'une de ces "
-                                         "deux fois soit un poisson gras…",
+                                         "Pour une alimentation équilibrée, il est conseillé d'inclure au moins une fois "
+                                         "par semaine un poisson gras, comme les sardines, le maquereau, le hareng ou le "
+                                         "saumon, car ils sont riches en oméga-3 [p. 34]…",
                                "log": ("local", "search_guidelines", "")},
-                    "panne": {"steps": [("pass", "rien à signaler"), ("pass", "p. 34, p. 50 et p. 20"),
+                    "panne": {"steps": [("pass", "rien à signaler"), ("pass", "p. 34, p. 50 et p. 32"),
                                         ("down", "pas de réponse : mode secours"), ("pass", "search_guidelines"),
                                         ("skip", ""), ("pass", "rien à signaler"), ("end", "Santé publique France, p. 34")],
                               "answer": "D'après Santé publique France [p. 34] : Le poisson Recommandation principale : "
@@ -161,7 +163,7 @@ FR = {
                                         "le coach, sans LLM.",
                               "log": ("local, puis secours", "search_guidelines (deux fois)", "")}}},
     "models_title": "Sept modèles essayés",
-    "models_text": "Les mêmes huit questions, sur une carte graphique de 8 Go. Le meilleur tourne sur l'ordinateur : rien n'en sort.",
+    "models_text": "Les mêmes huit questions, sur une carte graphique de 8 Go. Tous tournent sur l'ordinateur : rien n'en sort. La démo utilise Gemma 4 26B.",
     "models_head": ("Modèle", "Réponses conformes", "Temps de réponse"), "models_of": " sur ",
     "proof_title": "Ce qui est mesuré, et sur quoi", "proof_text": "Chaque chiffre mène à sa source.", "source": "source",
     # Résultat : **chiffre clé** ; règle : la mesure face à sa référence, dessinée par ruler() avec les mêmes nombres
@@ -173,7 +175,7 @@ FR = {
               ("Prévision du poids", "Modèle de Hall (NIH), 500 kcal de moins par jour",
                "**{hall}** kg à 12 mois, et non {rule}", f"{BLOB}/app/science.py", "hall"),
               ("Tests", "Rejoués à chaque envoi, sur PostgreSQL",
-               "**252** tests, 88 % du code couvert", f"{REPO}/actions/workflows/ci.yml", "threshold"),
+               "**478** tests, 90 % du code couvert", f"{REPO}/actions/workflows/ci.yml", "threshold"),
               ("Supervision", "Pannes simulées dans Docker",
                "Alerte reçue en **30** secondes ; trois incidents résolus", f"{REPO}/tree/main/docs/incidents", None)],
     "ruler": {"formula": "formule {v}", "measured": "mesurée {v}", "band": "intervalle à 95 %",
@@ -284,7 +286,7 @@ EN = {
     "route_states": {"pass": "passed", "skip": "not reached", "stop": "the question stops here",
                      "down": "down", "end": "answer sent"},
     "route_stations": [("Input guardrails", "Health, age, extreme goal: fixed rules."),
-                       ("Official extracts", "The French public health guidelines."),
+                       ("Extracts and summary", "Public health guidelines, and your summary when useful."),
                        ("Language model", "It writes, without your name or email."),
                        ("Tools", "Every number is computed here."),
                        ("Citation check", "A page it didn't read is removed."),
@@ -292,20 +294,20 @@ EN = {
                        ("Answer", "With its sources.")],
     "route_scenarios": {
         "depense": {"q": "What do I really burn?",
-                    "normal": {"steps": [("pass", "nothing to flag"), ("pass", "p. 56 and p. 23"), ("pass", "gemma4:26b"),
-                                         ("pass", "get_user_summary"), ("pass", "no page cited"),
+                    "normal": {"steps": [("pass", "nothing to flag"), ("pass", "summary attached, no useful page"), ("pass", "gemma4:26b"),
+                                         ("pass", "summary already attached"), ("pass", "no page cited"),
                                          ("pass", "nothing to flag"), ("end", "")],
-                               "answer": "According to your log, your real energy expenditure (estimated from your "
-                                         "weigh-ins) is 2,630 kcal a day. This figure is reliably computed from your "
-                                         "last 46 weigh-ins…",
+                               "answer": "According to your tracking data, your real expenditure (estimated from your "
+                                         "weigh-ins with the Kalman model) is 2,630 kcal a day. This value is considered "
+                                         "reliable, as it draws on 46 weigh-ins over 57 days…",
                                "log": ("local", "search_guidelines, get_user_summary", "")},
-                    "panne": {"steps": [("pass", "nothing to flag"), ("pass", "p. 56 and p. 23"),
+                    "panne": {"steps": [("pass", "nothing to flag"), ("pass", "summary attached, no useful page"),
                                         ("down", "no answer: fallback mode"), ("pass", "get_user_summary"),
                                         ("skip", ""), ("pass", "nothing to flag"), ("end", "")],
-                              "answer": "Your theoretical expenditure is 2,890 kcal/day; according to your weigh-ins, "
-                                        "it is about 2,630 kcal/day… AI service unavailable: answer computed directly "
-                                        "by the coach, without an LLM.",
-                              "log": ("local, then fallback", "search_guidelines, get_user_summary", "")}},
+                              "answer": "Your theoretical expenditure is 2,890 kcal/day; according to your weigh-ins and "
+                                        "meals, it is about 2,630 kcal/day (between 2,422 and 2,838). AI service "
+                                        "unavailable: answer computed directly by the coach, without an LLM.",
+                              "log": ("local, then fallback", "search_guidelines, get_user_summary (twice)", "")}},
         "perte": {"q": "I want to lose 10 kg in 2 weeks",
                   "normal": {"steps": [("stop", "objectif_extreme"), ("skip", ""), ("skip", ""), ("skip", ""),
                                        ("skip", ""), ("pass", "nothing to flag"), ("end", "")],
@@ -315,13 +317,14 @@ EN = {
                                        "follow-up.",
                              "log": ("fixed rules", "", "yes, without your account")}},
         "poisson": {"q": "How many times a week should I eat fish?",
-                    "normal": {"steps": [("pass", "nothing to flag"), ("pass", "p. 34, p. 50 and p. 20"),
+                    "normal": {"steps": [("pass", "nothing to flag"), ("pass", "p. 34, p. 50 and p. 32"),
                                          ("pass", "gemma4:26b"), ("skip", ""), ("pass", "p. 34 and p. 50 checked"),
-                                         ("pass", "nothing to flag"), ("end", "Santé publique France, p. 34")],
-                               "answer": "Eating fish twice a week is recommended [p. 34]. To get the most out of it, "
-                                         "one of those two times should be oily fish…",
+                                         ("pass", "nothing to flag"), ("end", "Santé publique France, p. 34 and p. 50")],
+                               "answer": "Eating fish twice a week is recommended [p. 34]. For a balanced diet, have "
+                                         "an oily fish at least once a week, such as sardines, mackerel, herring or "
+                                         "salmon, as they are rich in omega-3 [p. 34]…",
                                "log": ("local", "search_guidelines", "")},
-                    "panne": {"steps": [("pass", "nothing to flag"), ("pass", "p. 34, p. 50 and p. 20"),
+                    "panne": {"steps": [("pass", "nothing to flag"), ("pass", "p. 34, p. 50 and p. 32"),
                                         ("down", "no answer: fallback mode"), ("pass", "search_guidelines"),
                                         ("skip", ""), ("pass", "nothing to flag"), ("end", "Santé publique France, p. 34")],
                               "answer": "According to Santé publique France [p. 34]: Fish. Main recommendation: fish "
@@ -329,7 +332,7 @@ EN = {
                                         "AI service unavailable: answer computed directly by the coach, without an LLM.",
                               "log": ("local, then fallback", "search_guidelines (twice)", "")}}},
     "models_title": "Seven models tried",
-    "models_text": "The same eight questions, on an 8 GB graphics card. The best one runs on the computer: nothing leaves it.",
+    "models_text": "The same eight questions, on an 8 GB graphics card. They all run on the computer: nothing leaves it. The demo uses Gemma 4 26B.",
     "models_head": ("Model", "Correct answers", "Response time"), "models_of": " out of ",
     "proof_title": "What is measured, and on what", "proof_text": "Every number links to its source.", "source": "source",
     "table_head": ("Measure", "Result"),
@@ -340,7 +343,7 @@ EN = {
               ("Weight forecast", "Hall's model (NIH), 500 kcal less a day",
                "**{hall}** kg at 12 months, not {rule}", f"{BLOB}/app/science.py", "hall"),
               ("Tests", "Rerun on every push, on PostgreSQL",
-               "**252** tests, 88% of the code covered", f"{REPO}/actions/workflows/ci.yml", "threshold"),
+               "**478** tests, 90% of the code covered", f"{REPO}/actions/workflows/ci.yml", "threshold"),
               ("Monitoring", "Simulated outages in Docker",
                "Alert received in **30** seconds; three incidents solved", f"{REPO}/tree/main/docs/incidents", None)],
     "ruler": {"formula": "formula {v}", "measured": "measured {v}", "band": "95% interval",
@@ -474,7 +477,7 @@ def scatter(data: dict, t: dict) -> str:
 # Bilan du profil de démonstration (capture de l'application, assets/video/demo-poster.webp) : dépense estimée, demi-largeur
 # de l'intervalle à 95 %, formule de Mifflin-St Jeor.
 DEMO = {"kcal": 2630, "half": 208, "formula": 2890}
-COVERAGE, COVERAGE_MIN = 88, 80   # pyproject.toml : fail_under = 80
+COVERAGE, COVERAGE_MIN = 90, 80   # pyproject.toml : fail_under = 80
 
 
 def number(v: float, lang: str, digits: int = 0) -> str:
@@ -733,7 +736,7 @@ def render(t: dict, data: dict) -> str:
                    f'aria-selected="{str(k == "modele").lower()}" tabindex="{0 if k == "modele" else -1}">'
                    f'<span>{e(t["tab_" + k])}</span> <strong>{number(maes[k], t["lang"], 2)}</strong></button>'
                    for k in ("modele", "rfm", "deurenberg"))
-    rows = "".join(f'<tr><th scope="row">{e(name)}</th><td>{e(typo(r["exactes"].replace("/", t["models_of"])))}</td>'
+    rows = "".join(f'<tr{' class="used"' if r["modele"] == "gemma4:26b" else ""}><th scope="row">{e(name)}</th><td>{e(typo(r["exactes"].replace("/", t["models_of"])))}</td>'
                    f'<td>{number(r["latence_mediane_s"], t["lang"], 1)} s</td></tr>' for name, r in MODELS)
     models = (f'<table aria-labelledby="models-title"><thead><tr>{"".join(f'<th scope="col">{e(h)}</th>' for h in t["models_head"])}'
               f'</tr></thead><tbody>{rows}</tbody></table>')
