@@ -161,6 +161,7 @@ Votre poids, vos mensurations et vos antécédents sont chiffrés en base. Avec 
 
 ## Versions
 
+- **[2.4.0](https://github.com/Rateur/nutri-predict/releases/tag/v2.4.0)** : le coach part de votre bilan, et la prévision demandée (« 300 kcal de moins, dans 3 mois ») est calculée par l'application, jamais par le modèle de langage. La recherche donne le bon aliment en premier, le premier jour est guidé, et le Journal n'efface plus une saisie en cours. Les rapports se lisent sur le site.
 - **[2.3.3](https://github.com/Rateur/nutri-predict/releases/tag/v2.3.3)** : une relecture complète du projet. Les garde-fous du coach reconnaissent les formulations courantes, aucune perte n'est proposée sous un IMC de 18,5, rien ne passe d'un compte à l'autre, et `/docs` marche sans internet.
 - **[2.3.2](https://github.com/Rateur/nutri-predict/releases/tag/v2.3.2)** : l'interface ne déconnecte plus l'utilisateur quand deux appels renouvellent la session en même temps (le Journal, 15 minutes après la connexion).
 - **[2.3.1](https://github.com/Rateur/nutri-predict/releases/tag/v2.3.1)** : l'interface corrigée après un audit d'accessibilité WCAG 2.2 (focus visible, erreurs affichées et reliées aux champs, lisible à 320 px, graphiques nommés par leurs chiffres) ; en mode secours, une question sur un aliment n'est plus prise pour une question d'objectif.

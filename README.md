@@ -161,6 +161,7 @@ Your weight, measurements and medical history are encrypted in the database. Wit
 
 ## Versions
 
+- **[2.4.0](https://github.com/Rateur/nutri-predict/releases/tag/v2.4.0)**: the coach starts from your own summary, and the forecast you ask for ("300 kcal less, in 3 months") is computed by the app, never by the language model. Search puts the right food first, the first day is guided, and the Journal no longer wipes an entry in progress. The reports can be read on the website.
 - **[2.3.3](https://github.com/Rateur/nutri-predict/releases/tag/v2.3.3)**: a full review of the project. The coach's guardrails catch everyday wording, no weight loss is suggested below a BMI of 18.5, nothing carries over from one account to the next, and `/docs` works offline.
 - **[2.3.2](https://github.com/Rateur/nutri-predict/releases/tag/v2.3.2)**: the interface no longer signs the user out when two calls renew the session at the same time (the Journal, 15 minutes after signing in).
 - **[2.3.1](https://github.com/Rateur/nutri-predict/releases/tag/v2.3.1)**: the interface fixed after a WCAG 2.2 accessibility audit (visible focus, errors shown and tied to their fields, usable at 320 px, charts named by their numbers); in fallback mode, a question about a food is no longer taken for a question about the target.

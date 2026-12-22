@@ -113,7 +113,7 @@ Réponses courtes (30 secondes), suivies de la preuve à montrer. Règle d'or : 
     avec un lecteur d'écran et ses utilisateurs.
 37. **Comment avez-vous travaillé en agile seul ?** Kanban public, six lots courts, une branche par sujet, une revue à chaque
     fusion. Git montre la cadence réelle : une refonte en deux journées intensives les 5 et 6 décembre, puis des versions
-    étiquetées, de la 2.0.0 à la 2.3.3. Les pistes écartées sont tracées avec leur raison. En équipe, j'ajouterais
+    étiquetées, de la 2.0.0 à la 2.4.0. Les pistes écartées sont tracées avec leur raison. En équipe, j'ajouterais
     un point quotidien et une rétrospective à date fixe.
 
 ## Monitoring et incident (E5)

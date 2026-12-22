@@ -668,7 +668,7 @@ slide("E4", "C16", "Coordination agile", 90, cols(
        "Backlog → À faire → En cours (3 au plus) → En revue → Fait / Abandonné",
        "Chaque carte : lot, épreuve, compétences, branche, points",
        "Avant chaque fusion : pull request et 5 contrôles automatiques exigés",
-       "Versions livrées et étiquetées, de la 2.0.0 à la 2.3.3"),
+       "Versions livrées et étiquetées, de la 2.0.0 à la 2.4.0"),
     stats(("75+", "cartes"), ("6", "pistes écartées, raison écrite")) +
     ul("Choix tracés, écartés : ancien RandomForest, MyFitnessPal, CALERIE, Streamlit, Gemini gratuit, Spaces Docker")),
       "Je travaille seul, donc pas de faux rituels d'équipe. J'ai gardé de l'agile ce qui sert : un backlog priorisé, des lots "
