@@ -12,3 +12,5 @@ def test_start_ps1_reattaches_to_the_api_log():
     for name in ("start.ps1", "demo.ps1"):
         assert (ROOT / "scripts" / name).read_bytes().startswith(b"\xef\xbb\xbf"), name
     assert re.search(r"while \(\$true\) \{\s*& wsl\.exe [^\n]*logs -f", script)
+    # Sous 5.1, « 2>$null » change un simple avertissement de WSL ou de Docker en erreur qui arrête le script.
+    assert not re.search(r"wsl\.exe [^\n]*2>\s*\$null", script)

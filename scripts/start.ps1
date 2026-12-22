@@ -49,7 +49,8 @@ if (-not $SansIA) {
 }
 
 Etape "Docker dans WSL"
-& wsl.exe @Wsl -e docker info --format "Docker {{.ServerVersion}}" 2>$null
+# Erreur masquée dans WSL, pas ici : sous Windows PowerShell 5.1, « 2>$null » arrête le script avant le message ci-dessous.
+& wsl.exe @Wsl -e sh -c "docker info --format 'Docker {{.ServerVersion}}' 2>/dev/null"
 if ($LASTEXITCODE -ne 0) {
     throw "Docker ne répond pas dans WSL$(if ($Distro) { " ($Distro)" }). Démarrez-le (wsl -e sudo service docker start), précisez -Distro, ou utilisez scripts\demo.ps1 (sans Docker)."
 }
