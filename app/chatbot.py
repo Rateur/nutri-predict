@@ -25,7 +25,7 @@ from app.config import get_settings
 from app.knowledge import BM25Index
 from app.models import ChatEvent, User, search_key
 from app.monitoring import CHAT_LATENCY, CHAT_REQUESTS, GUARDRAILS, LLM_ERRORS, LLM_TOKENS, DriftMonitor
-from app.routers.foods import QUANTITY, search_foods
+from app.routers.foods import PLURAL, QUANTITY, food_key, search_foods
 from app.schemas import BodyFatIn
 
 DISCLAIMERS = {
@@ -404,8 +404,6 @@ FOOD_QUESTION = re.compile(
 # « calories banane », ou « calories pour… » : un aliment, une personne ou un moment. Seul un aliment du même nom répond.
 BARE_FOOD = re.compile(r"(?:^(?:calories?|kcal|proteines?|glucides|lipides) (?!par |pour |a |au |vegetal|animal)|"
                        r"(?:calories?|kcal|proteines?|glucides|lipides) pour (?:un |une |le |la |les |l')?)(\w.{1,60}?)\s*\??$")
-CONTAINER = re.compile(r"^(?:\w+ )?(?:verre|tasse|bol|part|tranche|morceau|carre|assiette|portion|poignee|paquet|canette|pinte|"
-                       r"boule|bouteille|pot|coupe|cuill?ere(?: a (?:soupe|cafe))?)s? (?:de |d')")
 POLITE = re.compile(r",? (?:svp|stp|s'il[- ](?:vous|te)[- ]plait|merci)\b[ .!?]*$")
 GREETING = re.compile(r"^(?:bonjour|bonsoir|salut|coucou|hello)(?:,? (?:coach|a toi|a vous|ca va))?[^a-z]*$")
 THANKS = re.compile(r"^merci\b.{0,30}$")
@@ -488,10 +486,11 @@ def fallback_answer(message: str, ctx: ChatContext) -> dict:
     how_much = HOW_MUCH_TO_EAT.search(text) or ((change or goal) and re.search(r"(?:calories|kcal)\b.* pour ", text))
     try:
         if food or bare:
-            name = CONTAINER.sub("", (food or bare)[1])   # « un verre de vin » : du vin, pas un vinaigre en verre
+            name = (food or bare)[1]
             results = ctx.run_tool("search_food", {"query": name})
-            first = re.search(r"[a-z]{3,}", QUANTITY.sub(" ", name))
-            if isinstance(results, list) and (food or first and search_key(results[0]["nom"]).startswith(first[0].rstrip("s"))):
+            first = re.search(r"[a-z]{3,}", food_key(name))
+            same = first and isinstance(results, list) and search_key(results[0]["nom"]).startswith(PLURAL.sub("", first[0]))
+            if isinstance(results, list) and (food or same):
                 return {"answer": food_answer(results[0], name, "nutriscore" in text)}
             if food:
                 return {"answer": f"Je n'ai pas trouvé « {name} » dans les tables Ciqual et Open Food Facts. "

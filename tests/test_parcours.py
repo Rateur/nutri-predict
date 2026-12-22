@@ -25,8 +25,9 @@ def url():
     server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=0, log_level="warning"))
     thread = threading.Thread(target=server.run, daemon=True)
     thread.start()
-    while not server.started:
+    while thread.is_alive() and not server.started:
         time.sleep(0.05)
+    assert server.started, "l'application ne démarre pas"
     yield f"http://127.0.0.1:{server.servers[0].sockets[0].getsockname()[1]}"
     server.should_exit = True
     thread.join(10)
@@ -141,6 +142,21 @@ def test_a_week_of_weighings_draws_the_curve(page, signed_in):
 def _one_point(summary):
     first, *others = summary["historique"]
     return {**summary, "historique": [first, *({**p, "poids": None} for p in others)]}
+
+
+def test_an_eating_disorder_gets_no_daily_instruction(page, signed_in):
+    """« Pesez-vous chaque matin » : jamais avec un antécédent de trouble alimentaire."""
+    signed_in("tca-parcours@test.fr", {TODAY: 60}, {**PROFILE, "conditions": ["tca"]})
+    expect(page.locator("#expenditure-value")).to_have_text(re.compile(r"\d"))
+    expect(page.locator("#first-days")).to_be_hidden()
+
+
+def test_the_first_chart_never_repeats_a_date(page, signed_in):
+    signed_in("deuxjours@test.fr", {TODAY: 80, YESTERDAY: 81.2})
+    expect(page.locator("#expenditure-value")).to_have_text(re.compile(r"\d"))
+    expect(page.locator(".hero-chart")).to_be_hidden()   # moins de sept jours : pas encore de courbe de dépense
+    axis = page.locator("#chart-weight .axis text").all_text_contents()
+    assert len(axis) == len(set(axis)) > 2, axis
 
 
 def test_typing_survives_a_slow_load_but_stays_on_its_day(page, signed_in):
