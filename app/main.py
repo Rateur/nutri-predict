@@ -24,7 +24,7 @@ from app.bodyfat import BodyFatModel
 from app.config import get_settings
 from app.db import SessionLocal, init_db
 from app.deps import limiter
-from app.knowledge import BM25Index
+from app.knowledge import ADVICE_PAGES, BM25Index
 from app.monitoring import DriftMonitor
 from app.routers import auth, chat, coach, data, foods, me, ops
 
@@ -56,7 +56,7 @@ async def lifespan(app: FastAPI):
     app.state.bodyfat = BodyFatModel.load()
     app.state.drift = DriftMonitor(app.state.bodyfat.card["reference"])
     app.state.guidelines = json.loads((ROOT / "data" / "processed" / "guidelines.json").read_text(encoding="utf-8"))
-    app.state.knowledge = BM25Index(app.state.guidelines)
+    app.state.knowledge = BM25Index([p for p in app.state.guidelines if p["page"] in ADVICE_PAGES])
     app.state.bodyfat_dataset = pd.read_parquet(ROOT / "data" / "processed" / "bodyfat.parquet")
     log.info("demarrage", modele=app.state.bodyfat.version, passages=len(app.state.guidelines))
     yield

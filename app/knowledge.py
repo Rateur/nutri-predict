@@ -14,8 +14,13 @@ c d j l m n s t y est sont ete etre avoir fait plus moins comme si tout tous tou
 quoi quel quelle quels quelles combien comment pourquoi faut dois peux puis""".split())
 
 
-# Mots de la question qui n'apparaissent pas sous cette forme dans le document : « boire » y est dit « boisson ».
-SYNONYMS = {"boire": ("boisson", "boissons"), "bois": ("boisson", "boissons")}
+# Mots de la question dits autrement dans le document, ou qui égarent la recherche (« verre » n'y est que d'alcool).
+SYNONYMS = {"boire": ("boisson",), "bois": ("boisson",), "vin": ("alcool",), "biere": ("alcool",), "verre": (), "verres": (),
+            "manger": ()}
+TITLE = 120   # un passage commence par son titre, puis sa recommandation principale
+# Le rapport raconte aussi comment les messages ont été testés (« mort, maladie, guerre… ») : le coach ne lit que ses
+# recommandations finales et leurs repères. L'API de données garde les 102 passages.
+ADVICE_PAGES = {*range(32, 38), *range(49, 53)}
 
 
 def tokenize(text: str) -> list[str]:
@@ -34,8 +39,14 @@ class BM25Index:
         n = len(self.docs)
         self.idf = {term: math.log(1 + (n - df + 0.5) / (df + 0.5)) for term, df in frequency.items()}
 
+    def terms(self, query: str) -> list[str]:
+        """Les mots de la question connus du document ; sans autre indice (« Que manger ? »), ceux qui égarent aussi."""
+        words = tokenize(query)
+        known = [term for word in words for term in SYNONYMS.get(word, (word,)) if term in self.idf]
+        return known or [word for word in words if word in self.idf]
+
     def search(self, query: str, k: int = 3) -> list[dict]:
-        terms = [term for word in tokenize(query) for term in SYNONYMS.get(word, (word,))]
+        terms = self.terms(query)
         scored = []
         for index, doc in enumerate(self.docs):
             score = 0.0
@@ -50,10 +61,11 @@ class BM25Index:
         return [{**self.passages[i], "score": round(s, 2)} for s, i in scored[:k]]
 
     def excerpt(self, query: str, text: str, size: int = 450) -> str:
-        """Le début du passage, ou la phrase qui parle de la question si elle vient plus loin."""
-        terms = {term for word in tokenize(query) for term in SYNONYMS.get(word, (word,)) if term in self.idf}
-        rarest = max(terms, key=self.idf.get, default=None)
-        if rarest is None or rarest in tokenize(text[:size]):
+        """Le début du passage si son titre parle de la question, sinon la première phrase qui en parle."""
+        terms = self.terms(query)
+        if not terms or set(terms) & set(tokenize(text[:TITLE])):
             return text[:size]
-        starts = [0, *(m.end() for m in re.finditer(r"[.;:!?•\uf020]\s+", text))]
-        return text[max((s for s in starts if rarest in tokenize(text[s:s + size])), default=0):][:size]
+        rarest = max(terms, key=self.idf.get)
+        starts = [0, *(m.end() for m in re.finditer(r"[.!?•\uf020]\s+", text)), len(text)]
+        sentences = zip(starts, starts[1:], strict=False)
+        return text[next((a for a, b in sentences if rarest in tokenize(text[a:b])), 0):][:size]

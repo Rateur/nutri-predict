@@ -375,7 +375,7 @@ def test_food_search_ignores_punctuation_and_quantities(client):
                          group="céréales", kcal=146))   # avant l'autre dans l'ordre alphabétique, mais moins proche
         session.commit()
     headers = auth(register(client, "riz@test.fr"))
-    for q in ("riz blanc cuit", "150 g de riz blanc cuit", "Riz cuit"):
+    for q in ("riz blanc cuit", "150 g de riz blanc cuit", "150g de riz blanc cuit", "50 grammes de riz blanc cuit", "Riz cuit"):
         names = [f["name"] for f in client.get("/api/v1/foods/search", params={"q": q}, headers=headers).json()]
         assert "Riz blanc, cuit, non salé" in names and (q == "Riz cuit" or names[0] == "Riz blanc, cuit, non salé"), q
     assert client.get("/api/v1/foods/search", params={"q": "!!"}, headers=headers).json() == []

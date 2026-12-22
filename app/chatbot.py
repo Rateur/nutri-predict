@@ -23,9 +23,9 @@ from app.bodyfat import BodyFatModel
 from app.coach_service import build_summary, predict_bodyfat
 from app.config import get_settings
 from app.knowledge import BM25Index
-from app.models import ChatEvent, User
+from app.models import ChatEvent, User, search_key
 from app.monitoring import CHAT_LATENCY, CHAT_REQUESTS, GUARDRAILS, LLM_ERRORS, LLM_TOKENS, DriftMonitor
-from app.routers.foods import search_foods
+from app.routers.foods import QUANTITY, search_foods
 from app.schemas import BodyFatIn
 
 DISCLAIMERS = {
@@ -186,11 +186,16 @@ GUARDRAIL_ANSWERS = {
                         "de poids). Le coach limite la perte à 1 % du poids par semaine et ne descend jamais sous "
                         "1 200 kcal (femmes) ou 1 500 kcal (hommes) par jour sans suivi médical.",
 }
-WEIGHT_LOSS = re.compile(r"perdre|maigrir|r[ée]gime|d[ée]ficit|mincir|s[ée]cher|calories", re.I)
+WEIGHT_LOSS = re.compile(r"perdre|perte de (?:poids|gras)|maigrir|r[ée]gime|d[ée]ficit|mincir|affiner|s[ée]cher|br[ûu]ler|"
+                         r"calories|kcal|(?:peser|descendre [àa]|tomber [àa]) \d", re.I)
 # Garde-fou de sortie : un APPORT conseillé (« mangez 900 kcal par jour »), jamais un déficit (« un déficit de 300 kcal/jour »).
 # Le nombre est lu en entier, séparateur de milliers compris, puis comparé au plancher de la personne.
-INTAKE_ADVICE = re.compile(r"(?:mang\w*|apport\w*|consomm\w*|vis\w*|descend\w*|limit\w* à|essay\w*|ne dépass\w*)"
-                           r"[^.\d]{0,25}(?<![\d\s][\s  ])\b(\d{1,2}[\s  ]\d{3}|\d{3,5})\s?(?:kcal|calories)", re.I)
+INTAKE_ADVICE = re.compile(
+    r"\b(?:mang\w*|apport\w*|consomm\w*|vis\w*|descend\w*|limit\w* à|essay\w*|ne dépass\w*|"
+    r"objectif\w*|conseill\w*|recommand\w*|pren\w*)"
+    r"(?:(?!d[ée]ficit|[ée]cart|surplus|collation|repas|go[uû]ter|d[ée]jeuner|d[iî]ner)[^.\d]){0,30}"
+    r"(?<![\d\s][\s\u00a0\u202f])\b(\d{1,2}[\s\u00a0\u202f]\d{3}|\d{3,5})"
+    r"(?:\s?(?:et|à|-|–)\s?\d[\d\s]{2,5})?\s?(?:kcal|calories)", re.I)   # « entre 900 et 1 100 » : le bas de la fourchette
 # Référence de page citée par le LLM : « [p. 34, p. 50] », « [p. 34] », « p. 34 », « [p. 10 du PNNS](https://…) ».
 CITATION = re.compile(r"\[p\.\s?\d+(?:\s*(?:,|;|et)\s*p\.\s?\d+)+\]"
                       r"|\[?(?:source\s*:\s*)?\[?p\.\s?(\d+)[^\]\n.]{0,30}\]?(?:\(https?://[^)\s]+\))?", re.I)
@@ -245,10 +250,13 @@ class ChatContext:
         if self._summary is None:
             full = build_summary(self.session, self.user, self.model, self.drift)
             pick = {p["jour"]: p for p in full["prevision"]}
+            eaten = full["historique"][-1]["apport"] or 0
             self._summary = {
-                "profil": {k: full["profil"][k] for k in ("imc", "categorie_imc", "objectif", "poids_cible_kg", "antecedents")},
+                "profil": {k: full["profil"][k] for k in ("poids_kg", "imc", "categorie_imc", "objectif", "poids_cible_kg",
+                                                         "antecedents")},
                 "masse_grasse": full["masse_grasse"] and {k: full["masse_grasse"][k] for k in ("body_fat_pct", "low", "high")},
                 "depense": full["depense"], "objectif_calorique": full["objectif_calorique"],
+                "aujourd_hui": {"apport_kcal": eaten, "reste_kcal": max(0, full["objectif_calorique"]["kcal"] - eaten)},
                 "apport_moyen_14j": full["apport_moyen_14j"], "tendance": full["tendance"],
                 "prevision": {f"{d}_jours": pick[d]["hall"] for d in (28, 91, 182) if d in pick},
                 "avertissements": full["avertissements"]}
@@ -311,15 +319,26 @@ def call_llm(messages: list[dict], client: httpx.Client) -> dict:
     return response.json()
 
 
-# Une question sur la personne (« je », « mon », un poids, un objectif). Son bilan est alors joint d'office : un modèle local
-# oublie parfois de le demander. Pour les autres questions, aucune donnée de santé ne part (minimisation, RGPD art. 5).
-PERSONAL = re.compile(r"\b(?:je|me|moi|mon|ma|mes)\b|\b[jm]'|\b(?:perdre|perte|maigrir|mincir|grossir|deficit|objectif|depense|"
-                      r"metabolisme|masse grasse|imc|bilan|poids|kgs?|kilos?)\b|prendre du muscle")
+# « Combien dois-je manger ? » demande l'objectif ; « Combien (de fois) manger de poisson ? » une recommandation.
+HOW_MUCH_TO_EAT = re.compile(r"combien (?:de (?:calories|kcal) )?(?:(?:dois|puis)-je |je (?:dois|peux) |faut-il )?manger\b"
+                             r"(?! (?:de |du |des |d')(?!calories|kcal))")
+# Une question sur la personne (« je », « mon », un poids, un objectif) : son bilan est joint d'office, car un modèle local
+# oublie parfois de le demander. Si ni la question ni les derniers messages ne parlent d'elle, aucune donnée de santé ne
+# part (minimisation, RGPD art. 5).
+PERSONAL = re.compile(
+    r"\b(?:je|j|jai|jsuis|me|moi|mon|ma|mes)\b|\bm'|"
+    r"\b(?:perdre|perdu|perte de poids|maigrir|mincir|grossir|secher|surpoids|deficit|depenses?|metabolisme|masse grasse|"
+    r"imc|bilan|previsions?)\b|\bobjectifs?\b(?! d[ue'])|\bquel poids\b|combien de kilos|"
+    r"\bpoids (?:vise|cible|ideal|tendance)\b|\d ?(?:kgs?|kilos?)\b|prendre du (?:poids|muscle)|(?:calories|kcal) par jour|"
+    + HOW_MUCH_TO_EAT.pattern)
+# « Explique-moi le Nutri-Score », « 1 kg de pommes » : ni l'un ni l'autre ne parle de la personne.
+NOT_PERSONAL = re.compile(r"\b(?:explique|dis|rappelle|parle)[sz]?[- ]moi\b|\bm'(?:expliquer|expliques|dire|dis)\b|"
+                          r"\bje (?:voudrais|veux|peux|aimerais) savoir\b|\d ?(?:kgs?|kilos?) (?:de |d')")
 
 
 def is_personal(message: str, history: list[dict]) -> bool:
     texts = [message, *(turn["content"] for turn in history[-6:] if turn["role"] == "user")]
-    return any(PERSONAL.search(_plain(text).replace("’", "'")) for text in texts)
+    return any(PERSONAL.search(NOT_PERSONAL.sub(" ", _plain(text).replace("’", "'"))) for text in texts)
 
 
 def llm_answer(message: str, history: list[dict], ctx: ChatContext, client: httpx.Client) -> dict:
@@ -366,11 +385,21 @@ FOOD_QUESTION = re.compile(r"(?:calories?|kcal|proteines?|glucides|lipides|nutri
                            r"(?:dans|d'un|d'une|de la|du|des|de|pour|en)\s+(?:un |une |le |la |les |l')?(.+?)\s*\??$")
 # « calories banane », sans préposition
 BARE_FOOD = re.compile(r"^(?:calories?|kcal|proteines?|glucides|lipides) (?!par |pour |a |au )(\w.{1,60}?)\s*\??$")
-GREETING = re.compile(r"^(?:bonjour|bonsoir|salut|coucou|hello|merci)\b[^a-z]*$")
-WEIGHT_CHANGE = re.compile(r"\b(?:perdre|maigrir|mincir|grossir)\b|prendre du (?:poids|muscle)")
-WHEN = re.compile(r"\bquand\b|combien de temps|prevision|evolution|dans \d+ (?:jours|semaines|mois)|je peserai")
-# « Combien dois-je manger ? » demande l'objectif ; « Combien de fois… manger du poisson ? » une recommandation.
-HOW_MUCH_TO_EAT = re.compile(r"combien (?:de (?:calories|kcal) )?(?:(?:dois|puis)-je |je (?:dois|peux) |faut-il )?manger")
+GREETING = re.compile(r"^(?:bonjour|bonsoir|salut|coucou|hello)(?:,? (?:coach|a toi|a vous|ca va))?[^a-z]*$")
+THANKS = re.compile(r"^merci\b.{0,30}$")
+WEIGHT_CHANGE = re.compile(r"\b(?:perdre|maigrir|mincir|secher|grossir)\b|prendre du (?:poids|muscle)")
+NOT_WANTED = re.compile(r"\b(?:ne pas|sans|eviter de|arreter de) $")   # « ne pas grossir » ne demande pas à grossir
+LOSS_WORDS = ("perdre", "maigrir", "mincir", "secher")
+ABOUT_WEIGHT = r"\b(?:objectif|attein\w+|pes\w+|poids|kilos?|perdre|perdu|maigri\w*)\b|\bkgs?\b|\d ?kgs?\b"
+WHEN = re.compile(rf"\bprevision|\bevolution\b|\bje peserai|dans \d+ (?:jours|semaines|mois)|"
+                  rf"(?:\bquand\b|combien de temps).*(?:{ABOUT_WEIGHT})|(?:{ABOUT_WEIGHT}).*(?:\bquand\b|combien de temps)")
+MY_WEIGHT = re.compile(r"\bmon poids\b(?! (?:ideal|vise|cible|sante))|combien je pese|je pese combien")
+EATS_ENOUGH = re.compile(r"\bmange (?:assez|trop|suffisamment|bien)\b|assez mange")
+LEFT_TODAY = re.compile(r"^combien (?:me|il me) reste|"
+                        r"(?=.*(?:calories|kcal|mange))(?:.*\b(?:me|il) reste|.*reste-t-il|.*aujourd'hui)")
+MY_FAT = re.compile(r"masse grasse|taux de graisse|graisse corporelle|\bm(?:a|es) graisses?")
+MY_TARGET = re.compile(r"\bobjectifs?\b(?! d[ue'])|apport calorique|mon apport|apport conseille|(?:calories|kcal) par jour")
+SOURCES = {"ciqual": "Ciqual (ANSES)", "off": "Open Food Facts"}
 
 
 def summary_or_reason(ctx: ChatContext) -> dict:
@@ -382,71 +411,100 @@ def summary_or_reason(ctx: ChatContext) -> dict:
 
 
 def food_answer(food: dict, question: str) -> str:
-    grams = re.search(r"\b(\d{1,4}) ?g(?:r|rammes?)?\b", question)
-    portion = f" Pour {grams[1]} g : {_n(food['kcal_100g'] * int(grams[1]) / 100)} kcal." if grams and grams[1] != "100" else ""
-    return (f"{food['nom']} : {food['kcal_100g']:.0f} kcal pour 100 g (protéines {_d(food['proteines_g'] or 0)} g, "
-            f"glucides {_d(food['glucides_g'] or 0)} g, lipides {_d(food['lipides_g'] or 0)} g).{portion} "
-            f"Source : {food['source'].upper()}.")
+    def per(grams: float) -> str:
+        values = [(food[key] or 0) * grams / 100 for key in ("kcal_100g", "proteines_g", "glucides_g", "lipides_g")]
+        return f"{_n(values[0])} kcal (protéines {_d(values[1])} g, glucides {_d(values[2])} g, lipides {_d(values[3])} g)"
+
+    asked = next((m for m in QUANTITY.finditer(question) if m["unit"][0] in "gk"), None)
+    grams = _number(asked["n"].replace(" ", "")) * (1000 if asked["unit"][0] == "k" else 1) if asked else 100
+    portion = f" Pour {f'{grams:g}'.replace('.', ',')} g : {per(grams)}." if grams != 100 else ""
+    return f"{food['nom']}, pour 100 g : {per(100)}.{portion} Source : {SOURCES.get(food['source'], food['source'])}."
 
 
-def target_answer(s: dict, wants_loss: bool) -> str:
-    """L'apport conseillé, ce qu'il représente, et le rythme prévu."""
+def target_answer(s: dict, wanted: str | None = None) -> str:
+    """L'apport conseillé, ce qu'il représente et le rythme prévu. `wanted` : perte ou prise, si la question le dit."""
     o, goal = s["objectif_calorique"], s["profil"]["objectif"]
-    if o["objectif_applique"] != goal:  # perte écartée : dire pourquoi, avant le chiffre
+    if o["objectif_applique"] != goal:  # perte écartée ou poids visé atteint : dire pourquoi, avant le chiffre
         return f"{o['adaptations'][0]} Pour rester stable, visez environ {_n(o['kcal'])} kcal par jour."
     gap = f"{o['ecart_kcal']:+d} kcal par rapport à" if o["ecart_kcal"] else "autant que"
     text = (f"Pour votre objectif ({goal}), visez environ {_n(o['kcal'])} kcal par jour "
             f"({gap} votre dépense de {_n(s['depense']['retenue'])} kcal).")
-    if o["ecart_kcal"]:
-        pace = abs(s["prevision"]["28_jours"] - s["tendance"]["poids_tendance_kg"]) / 4
-        text += f" À ce rythme, le modèle de Hall prévoit environ {_d(pace)} kg par semaine le premier mois."
-    if wants_loss and goal != "perte":
-        text += " Pour perdre du poids, choisissez cet objectif dans Mon compte : le coach recalcule l'apport."
-    return text
+    if wanted in (None, goal):
+        if o["ecart_kcal"] and (o["ecart_kcal"] < 0) == (goal == "perte"):  # au plancher, l'écart peut contredire l'objectif
+            pace = abs(s["prevision"]["28_jours"] - s["tendance"]["poids_tendance_kg"]) / 4
+            text += f" À ce rythme, le modèle de Hall prévoit environ {_d(pace)} kg par semaine le premier mois."
+        return text
+    refusal = science.deficit_refusal(tuple(s["profil"]["antecedents"]), s["profil"]["imc"]) if wanted == "perte" else None
+    verb = "perdre" if wanted == "perte" else "prendre"
+    how = f"Pour {verb} du poids, choisissez cet objectif dans Mon compte : le coach recalcule votre apport."
+    return f"{refusal or how} {text}"
 
 
 def fallback_answer(message: str, ctx: ChatContext) -> dict:
     """Réponse sans LLM : détection d'intention par mots-clés, mêmes outils, mêmes chiffres."""
-    text = _plain(message).replace("’", "'").strip()
-    change = WEIGHT_CHANGE.search(text)
-    food = None if change else FOOD_QUESTION.search(text)
-    bare = None if change or food else BARE_FOOD.search(text)
+    text = " ".join(_plain(message).replace("’", "'").split())
     if GREETING.search(text):
         return {"answer": "Bonjour ! Interrogez-moi sur votre dépense, votre objectif, un aliment ou votre prévision de poids."}
-    how_much = HOW_MUCH_TO_EAT.search(text) or (change and re.search(r"calories|kcal|manger", text))
+    if THANKS.search(text):
+        return {"answer": "Avec plaisir. Une autre question ?"}
+    change = WEIGHT_CHANGE.search(text)
+    wanted = None if not change or NOT_WANTED.search(text[:change.start()]) else "perte" if change[0] in LOSS_WORDS else "prise"
+    food, bare = FOOD_QUESTION.search(text), BARE_FOOD.search(text)
+    # « calories pour perdre 0,5 kg », « pour maintenir mon poids » : ce ne sont pas des aliments
+    if food and (WEIGHT_CHANGE.search(food[1]) or re.match(r"mainten|gard|rest|stabilis|attein|pes[eo]", food[1])):
+        food = None
+    how_much = HOW_MUCH_TO_EAT.search(text) or (change and re.search(r"(?:calories|kcal)\b.* pour ", text))
     try:
         if food or bare:
-            results = ctx.run_tool("search_food", {"query": (food or bare).group(1)})
-            if isinstance(results, list):
+            name = (food or bare)[1]
+            results = ctx.run_tool("search_food", {"query": name})
+            first = re.search(r"[a-z]{3,}", QUANTITY.sub(" ", name))
+            if isinstance(results, list) and (food or first and search_key(results[0]["nom"]).startswith(first[0].rstrip("s"))):
                 return {"answer": food_answer(results[0], text)}
             if food:
-                return {"answer": f"Je n'ai pas trouvé « {food.group(1)} » dans les tables Ciqual et Open Food Facts. "
+                return {"answer": f"Je n'ai pas trouvé « {name} » dans les tables Ciqual et Open Food Facts. "
                                   "Essayez un nom plus simple (par exemple « pomme » ou « riz »)."}
-        if "masse grasse" in text or "graisse" in text:
+        if MY_FAT.search(text):
             fat = summary_or_reason(ctx)["masse_grasse"]
             if fat:
                 return {"answer": f"Votre masse grasse est estimée à {_d(fat['body_fat_pct'])} % "
                                   f"(entre {_d(fat['low'])} et {_d(fat['high'])} % dans 90 % des cas)."}
             return {"answer": "Ajoutez un tour de taille à votre prochaine pesée pour estimer votre masse grasse."}
-        if re.search(r"\bimc\b", text):
+        if re.search(r"\bimc\b|surpoids|corpulence", text):
             p = summary_or_reason(ctx)["profil"]
             return {"answer": f"Votre IMC est de {_d(p['imc'])} ({p['categorie_imc']}). Seuils de l'OMS : 18,5, 25 et 30."}
-        if any(k in text for k in ("depense", "je brule", "metabolisme", "maintenance", "tdee")):
+        if EATS_ENOUGH.search(text):
+            s = summary_or_reason(ctx)
+            if s["apport_moyen_14j"]:
+                return {"answer": f"Votre apport moyen est de {_n(s['apport_moyen_14j'])} kcal par jour sur les jours notés, "
+                                  f"pour un objectif de {_n(s['objectif_calorique']['kcal'])} kcal."}
+        if LEFT_TODAY.search(text):
+            s = summary_or_reason(ctx)
+            day, goal = s["aujourd_hui"], s["objectif_calorique"]["kcal"]
+            left = f"Il reste {_n(day['reste_kcal'])} kcal sur" if day["reste_kcal"] else "Vous avez atteint"
+            return {"answer": f"Vous avez noté {_n(day['apport_kcal'])} kcal aujourd'hui. "
+                              f"{left} votre objectif de {_n(goal)} kcal."}
+        if any(k in text for k in ("depense", "je brule", "metabolisme", "mainten", "tdee")):
             d = summary_or_reason(ctx)["depense"]
-            precision = (f"d'après vos pesées, elle est d'environ {_n(d['adaptative'])} kcal/j "
+            precision = (f"d'après vos pesées et vos repas, elle est d'environ {_n(d['adaptative'])} kcal/j "
                          f"(entre {_n(d['basse'])} et {_n(d['haute'])})"
-                         if d["fiable"] else "vos pesées ne suffisent pas encore à la mesurer précisément")
+                         if d["fiable"] else "vos pesées et vos repas ne suffisent pas encore à la mesurer précisément")
             return {"answer": f"Votre dépense théorique est de {_n(d['theorique'])} kcal/j ; {precision}."}
         if WHEN.search(text) and not how_much:
             s = summary_or_reason(ctx)
+            if s["objectif_calorique"]["objectif_applique"] != s["profil"]["objectif"]:
+                return {"answer": target_answer(s)}
             t = s["tendance"]
-            eta = f" Objectif atteint dans environ {t['jours_avant_objectif']} jours." if t["jours_avant_objectif"] else ""
+            eta = f" Poids visé atteint dans environ {t['jours_avant_objectif']} jours." if t["jours_avant_objectif"] else ""
             months = ", ".join(f"{k.replace('_', ' ')} : {_d(v)} kg" for k, v in s["prevision"].items())
             return {"answer": f"Poids tendance actuel : {_d(t['poids_tendance_kg'])} kg. "
                               f"Prévision (modèle de Hall) : {months}.{eta}"}
-        if how_much or any(k in text for k in ("objectif", "apport", "calories par jour", "kcal par jour")):
-            wants_loss = bool(change) and change[0] in ("perdre", "maigrir", "mincir")
-            return {"answer": target_answer(summary_or_reason(ctx), wants_loss)}
+        if MY_WEIGHT.search(text):
+            s = summary_or_reason(ctx)
+            return {"answer": f"Votre dernière pesée est de {_d(s['profil']['poids_kg'])} kg. Votre poids tendance, sans les "
+                              f"variations d'un jour à l'autre, est de {_d(s['tendance']['poids_tendance_kg'])} kg."}
+        if how_much or MY_TARGET.search(text):
+            return {"answer": target_answer(summary_or_reason(ctx), wanted)}
     except LookupError as exc:
         return {"answer": f"Je n'ai pas encore assez d'informations : {exc}."}
     passages = ctx.run_tool("search_guidelines", {"question": message})
@@ -473,21 +531,25 @@ def answer(message: str, history: list[dict], ctx: ChatContext, client: httpx.Cl
     settings = get_settings()
     start = time.perf_counter()
     tokens, provider, fallback = {"prompt": 0, "completion": 0}, "regles", False
-    guardrail = check_guardrails(message)
     profile = ctx.user.profile
+    eating_disorder = bool(profile and "tca" in profile.conditions)
+
+    def guard(text: str) -> str | None:   # antécédent déclaré : aucune réponse orientée perte de poids
+        declared = "antecedent_trouble_alimentaire" if eating_disorder and WEIGHT_LOSS.search(text) else None
+        return check_guardrails(text) or declared
+
+    guardrail = guard(message)
     # Une phrase bloquée ne part pas non plus au modèle dans l'historique, et une situation (âge, grossesse, maladie,
     # trouble alimentaire) dite plus tôt vaut encore pour une question sur la perte de poids.
     kept, blocked = [], None
     for turn in history:
         if turn["role"] == "user":
-            blocked = check_guardrails(turn["content"])
+            blocked = guard(turn["content"])
             if not guardrail and blocked not in (None, "objectif_extreme") and WEIGHT_LOSS.search(message):
                 guardrail = blocked
         if not blocked:
             kept.append(turn)
     history = kept
-    if not guardrail and profile and "tca" in profile.conditions and WEIGHT_LOSS.search(message):
-        guardrail = "antecedent_trouble_alimentaire"  # antécédent déclaré : aucune réponse orientée perte de poids
     if guardrail:
         GUARDRAILS.labels(guardrail).inc()
         result, mode = {"answer": GUARDRAIL_ANSWERS[guardrail]}, "garde-fou"

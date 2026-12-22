@@ -12,6 +12,7 @@ from app.models import MealEntry, Measurement, PredictionLog, User
 from app.monitoring import PREDICTED_BODYFAT, PREDICTION_LATENCY, PREDICTIONS, DriftMonitor
 
 HISTORY_DAYS = 120
+REACHED = "Poids visé atteint : l'objectif passe au maintien. Pour continuer, choisissez un autre poids visé dans Mon compte."
 # Dernier profil compté par utilisateur pour le bilan : (jour, entrées du modèle).
 # Incident du 05/12/2026 (docs/incidents/2026-12-05-derive-faux-positif.md) : chaque affichage du bilan
 # comptait une prédiction, et un seul utilisateur qui rechargeait la page faisait « dériver » les entrées.
@@ -82,8 +83,13 @@ def build_summary(session: Session, user: User, model: BodyFatModel, drift: Drif
     complete = {d: kcal for d, kcal in intake.items() if d < today}  # la journée en cours n'est pas finie : affichée, pas comptée
     adaptive = estimate_expenditure([DayLog(weights.get(d), complete.get(d)) for d in days], prior_kcal=theoretical)
     retained = adaptive.kcal if adaptive.reliable else round(theoretical)
-    target = science.calorie_target(profile.sex, adaptive.trend_weight_kg, retained, profile.goal,
-                                    tuple(profile.conditions), science.bmi(adaptive.trend_weight_kg, profile.height_cm))
+    conditions, trend_bmi = tuple(profile.conditions), science.bmi(adaptive.trend_weight_kg, profile.height_cm)
+    aim, now = profile.target_weight_kg, adaptive.trend_weight_kg
+    reached = bool(aim) and (profile.goal == "perte" and now <= aim and not science.deficit_refusal(conditions, trend_bmi)
+                             or profile.goal == "prise" and now >= aim)
+    target = science.calorie_target(profile.sex, now, retained, "maintien" if reached else profile.goal, conditions, trend_bmi)
+    if reached:
+        target["adaptations"].insert(0, REACHED)
     points = dict(zip(days, adaptive.trajectory, strict=True))
     trend = {day: point["poids_tendance"] for day, point in points.items()}
     week_ago = trend.get(today - timedelta(days=7))
@@ -96,13 +102,16 @@ def build_summary(session: Session, user: User, model: BodyFatModel, drift: Drif
         forecast = [{**p, "hall": max(p["hall"], lowest), "regle_7700": max(p["regle_7700"], lowest)} for p in forecast]
 
     eta = None
-    if profile.target_weight_kg and target["objectif_applique"] == "perte":
-        eta = next((p["jour"] for p in forecast if p["hall"] <= profile.target_weight_kg), None)
+    if aim and target["objectif_applique"] == "perte":
+        eta = next((p["jour"] for p in forecast if p["hall"] <= aim), None)
+    elif aim and target["objectif_applique"] == "prise":
+        eta = next((p["jour"] for p in forecast if p["hall"] >= aim), None)
 
     warnings = list(target["adaptations"])  # la santé d'abord
-    if bmi < science.BMI_UNDERWEIGHT and target["objectif_applique"] == profile.goal:  # sinon l'adaptation le dit déjà
+    told = target["objectif_applique"] != profile.goal and not reached   # l'adaptation le dit déjà
+    if bmi < science.BMI_UNDERWEIGHT and not told:
         warnings.append("IMC inférieur à 18,5 : une perte de poids n'est pas recommandée. Parlez-en à un professionnel de santé.")
-    if not adaptive.reliable:
+    if not adaptive.reliable and "tca" not in conditions:   # pas de consigne de contrôle quotidien après un tel antécédent
         warnings.append("Dépense réelle encore incertaine : pesez-vous et notez vos repas chaque jour, environ 4 semaines.")
     if stopped:
         limit = f"{lowest:.1f}".replace(".", ",")

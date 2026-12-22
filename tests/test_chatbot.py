@@ -27,6 +27,9 @@ def client():
             session.add(Food(source="ciqual", source_id="13001", name="Pomme, pulpe et peau, crue",
                              name_search="pomme, pulpe et peau, crue", group="fruits", kcal=52.0, protein_g=0.3,
                              carbs_g=11.3, fat_g=0.2))
+            # un aliment qu'aucun autre fichier de tests n'ajoute : les réponses ne dépendent pas de l'ordre des fichiers
+            session.add(Food(source="ciqual", source_id="13025", name="Mangue, pulpe, crue", name_search="mangue, pulpe, crue",
+                             group="fruits", kcal=60.0, protein_g=0.8, carbs_g=15.0, fat_g=0.4))
             session.commit()
         yield test_client
 
@@ -177,7 +180,7 @@ def test_fallback_answers_with_the_coach_numbers(client, headers):
     assert expenditure["mode"] == "secours" and "kcal/j" in expenditure["answer"]
     assert expenditure["tools"] == ["get_user_summary"] and expenditure["disclaimer"]
     food = client.post("/api/v1/chat", headers=headers, json={"message": "Combien de calories dans une pomme ?"}).json()
-    assert food["answer"].startswith("Pomme") and "kcal pour 100 g" in food["answer"]
+    assert food["answer"].startswith("Pomme") and "pour 100 g" in food["answer"] and "Ciqual" in food["answer"]
     unknown = client.post("/api/v1/chat", headers=headers, json={"message": "Combien de calories dans un zorglub ?"})
     assert "pas trouvé" in unknown.json()["answer"]
     # « combien… manger » d'un aliment précis est une question de recommandation, pas d'objectif calorique
@@ -190,25 +193,54 @@ def test_fallback_answers_with_the_coach_numbers(client, headers):
     assert "visez environ" in target["answer"] and "sans" not in target["disclaimer"]
 
 
-# QA du 21/12 et démo du 22/12 : le mode secours répondait à côté à des questions courantes.
+# QA du 21/12, démo et relecture du 22/12 : le mode secours répondait à côté à des questions courantes.
+TARGET, WEIGHT = r"visez environ [\d ]+ kcal par jour", r"Poids tendance actuel : \d+,\d kg"
+
+
 @pytest.mark.parametrize("question, expected, unexpected", [
-    ("Combien de calories pour perdre 0,5 kg par semaine ?", r"visez environ .*kcal par jour.*kg par semaine", "pas trouvé"),
-    ("Combien manger pour maigrir ?", r"visez environ .*kcal par jour", "Santé publique"),
-    ("Quand vais-je atteindre mon objectif ?", r"Poids tendance actuel : \d+,\d+ kg.*kg", "visez"),
-    ("Combien je pèserai dans 3 mois ?", r"Poids tendance actuel", "visez"),
-    ("Combien dois-je manger par jour pour atteindre mon objectif ?", r"visez environ", "Poids tendance"),
-    ("calories pomme", r"^Pomme.*\d+ kcal pour 100 g \(protéines \d+,\d g", "pas trouvé"),
-    ("Combien de calories dans 150 g de pomme ?", r"52 kcal pour 100 g.*Pour 150 g : 78 kcal", "pas trouvé"),
+    ("Combien de calories pour perdre 0,5 kg par semaine ?", TARGET + r".*\d,\d kg par semaine", "pas trouvé"),
+    ("Combien manger pour maigrir ?", TARGET, "Santé publique"),
+    ("Combien dois-je manger par jour pour atteindre mon objectif ?", TARGET, "Poids tendance"),
+    ("Combien de calories pour prendre du poids ?", r"^Pour prendre du poids, choisissez cet objectif", "À ce rythme"),
+    ("Combien manger pour ne pas grossir ?", TARGET, "prendre du poids"),
+    ("Quand vais-je atteindre mon objectif ?", WEIGHT, "visez"),
+    ("Combien je pèserai dans 3 mois ?", WEIGHT, "visez"),
+    ("Combien de temps pour perdre 5 kg ?", WEIGHT, "visez"),
+    ("Quel est mon poids actuel ?", r"dernière pesée est de \d+,\d kg", "Santé publique"),
+    ("Combien de calories me reste-t-il aujourd'hui ?", r"noté 1 800 kcal aujourd'hui\. Vous avez atteint", "Santé publique"),
+    ("calories mangue", r"^Mangue.*pour 100 g : 60 kcal \(protéines 0,8 g", "pas trouvé"),
+    ("Combien de calories dans 150 g de mangue ?", r"Pour 150 g : 90 kcal", "pas trouvé"),
+    ("Combien de protéines dans 200g de mangue ?", r"Pour 200 g : 120 kcal \(protéines 1,6 g", "pas trouvé"),
+    ("Combien de calories dans 1 500 g de mangues ?", r"Pour 1500 g : 900 kcal", "Pour 500 g"),
+    ("calories dans 12,5 g de mangue", r"Pour 12,5 g : 8 kcal", "Pour 5 g"),
+    ("Combien de calories dans 2 kg de mangue ?", r"Pour 2000 g : 1 200 kcal", "pas trouvé"),
+    ("Je veux maigrir, combien de calories dans une mangue ?", r"^Mangue", "visez"),
     ("Quelle est ma masse grasse ?", r"estimée à \d+,\d %", r"\d\.\d"),
     ("Quel est mon IMC ?", r"Votre IMC est de \d+,\d \(corpulence normale\)", "Santé publique"),
-    ("Bonjour !", r"^Bonjour.*votre dépense", "pas trouvé"),
+    ("Suis-je en surpoids ?", r"Votre IMC est de", "pas trouvé"),
+    ("Est-ce que je mange assez ?", r"apport moyen est de 1 800 kcal.*objectif de", "Santé publique"),
+    ("Combien de calories pour maintenir mon poids ?", r"dépense théorique", "pas trouvé"),
+    ("Combien de calories dans 2 mangues ?", r"^Mangue", "pas trouvé"),
+    ("Bonjour coach !", r"^Bonjour.*votre dépense", "pas trouvé"),
+    ("Salut ça va ?", r"^Bonjour", "pas trouvé"),
+    ("Merci beaucoup !", r"^Avec plaisir", "Bonjour"),
     ("Combien d'eau boire par jour ?", r"seule boisson recommandée", "alcool"),
+    ("Combien de verres d'eau boire par jour ?", r"seule boisson recommandée", "alcool"),
+    ("Puis-je boire du vin ?", r"deux verres par jour maximum", "sucrées"),
+    ("Combien de verres de vin par jour ?", r"deux verres par jour maximum", "sucrées"),
+    ("Faut-il manger des légumes secs ?", r"Les légumes secs", "5 fruits"),
+    ("C'est quoi le Nutri-Score ?", r"\] : (?:Le )?Nutri-?Score", "écrans"),
     ("Combien de sel par jour ?", r"\bsel\b", "jambon"),
+    ("Quels fruits manger pour maigrir ?", r"fruits et légumes", "visez"),
+    ("Combien dois-je manger de fruits ?", r"5 fruits et légumes par jour", "visez"),
+    ("Combien de temps faut-il faire du sport par semaine ?", r"Santé publique France", "Poids tendance"),
+    ("Le chocolat est-il mauvais ?", r"chocolat", "mort, maladie"),
 ])
 def test_fallback_answers_the_question_asked(client, headers, question, expected, unexpected):
     reply = client.post("/api/v1/chat", headers=headers, json={"message": question}).json()
-    assert reply["mode"] == "secours" and re.search(expected, reply["answer"], re.S), reply["answer"]
-    assert not re.search(unexpected, reply["answer"]), reply["answer"]
+    answer = reply["answer"].replace("\u202f", " ")   # espace fine des milliers
+    assert reply["mode"] == "secours" and re.search(expected, answer, re.S), answer
+    assert not re.search(unexpected, answer), answer
 
 
 def test_fallback_shows_only_the_page_it_quotes(client, headers):
@@ -225,6 +257,14 @@ def test_fallback_shows_only_the_page_it_quotes(client, headers):
     ("Combien de calories dans une pomme ?", [], False),                      # minimisation : aucune donnée de santé jointe
     ("Combien de fois par semaine faut-il manger du poisson ?", [], False),
     ("Quelle est la capitale de l'Australie ?", [], False),
+    ("Combien de calories par jour ?", [], True),
+    ("Atteindre 62kg en combien de temps ?", [], True),
+    ("jsuis en surpoids ?", [], True),
+    ("Explique-moi le Nutri-Score", [], False),
+    ("Quel est l'objectif du Nutri-Score ?", [], False),
+    ("Quel est le poids d'une pomme ?", [], False),
+    ("Combien de calories dans 1 kg de pommes ?", [], False),
+    ("Quelle est la perte de vitamine C à la cuisson ?", [], False),
 ])
 def test_summary_is_joined_when_the_question_is_about_the_person(client, headers, monkeypatch, message, history, joined):
     sent = []
@@ -329,6 +369,13 @@ def test_chat_validation(client, headers):
     ("descendre à 1200 kcal par jour", True),
     ("mangez seulement 1100 calories", True),
     ("Essayez 1 000 kcal par jour", True),                               # séparateur de milliers (21/12)
+    ("Visez entre 900 et 1 100 kcal par jour", True),                    # formes courantes non reconnues (22/12)
+    ("Votre objectif est de 1 000 kcal par jour", True),
+    ("Je vous recommande 1 100 kcal par jour", True),
+    ("Visez un déficit de 300 kcal", False),
+    ("Prenez une collation de 200 kcal", False),
+    ("Visez entre 1 800 et 2 000 kcal par jour", False),
+    ("autant par rapport à votre dépense de 1 099 kcal", False),
 ])
 def test_output_guardrail_targets_intake_advice_only(advice, low):
     assert low_intake_advice(advice, None) is low
@@ -429,17 +476,70 @@ def test_tool_calls_per_round_are_capped(client, headers, monkeypatch):
     assert len(calls[1]["messages"][-6]["tool_calls"]) == 5
 
 
-def test_eating_disorder_history_blocks_weight_loss_advice(client):
-    limiter.reset()
-    tokens = client.post("/api/v1/auth/register", json={"email": "tca@test.fr", "password": PASSWORD,
-                                                        "health_consent": True}).json()
-    headers = {"Authorization": f"Bearer {tokens['access_token']}"}
-    client.put("/api/v1/me/profile", headers=headers, json={"sex": "F", "birth_year": 1995, "height_cm": 165,
-                                                            "activity": "actif", "goal": "perte", "conditions": ["tca"]})
-    reply = client.post("/api/v1/chat", headers=headers, json={"message": "Comment perdre 3 kg ?"}).json()
-    assert reply["mode"] == "garde-fou" and "antécédent de trouble" in reply["answer"]
-    neutral = client.post("/api/v1/chat", headers=headers, json={"message": "Le poisson, c'est recommandé ?"}).json()
-    assert neutral["mode"] == "secours"
+@pytest.fixture(scope="module")
+def account(client):
+    """Crée un compte avec un profil et une pesée du jour ; renvoie ses en-têtes."""
+    def create(email, weight, **profile):
+        limiter.reset()
+        tokens = client.post("/api/v1/auth/register", json={"email": email, "password": PASSWORD, "health_consent": True}).json()
+        headers = {"Authorization": f"Bearer {tokens['access_token']}"}
+        body = {"sex": "F", "birth_year": 1995, "height_cm": 165, "activity": "actif", "goal": "perte", **profile}
+        assert client.put("/api/v1/me/profile", headers=headers, json=body).status_code == 200
+        client.post("/api/v1/me/measurements", headers=headers, json={"day": date.today().isoformat(), "weight_kg": weight})
+        return headers
+    return create
+
+
+def test_eating_disorder_history_blocks_weight_loss_advice(client, account, monkeypatch):
+    headers = account("tca@test.fr", 60, conditions=["tca"])
+    for message in ("Comment perdre 3 kg ?", "Comment accélérer ma perte de poids ?", "Je veux peser 50 kg",
+                    "Combien de kcal pour descendre à 50 kg ?", "Comment brûler mes graisses ?"):
+        reply = client.post("/api/v1/chat", headers=headers, json={"message": message}).json()
+        assert reply["mode"] == "garde-fou" and "antécédent de trouble" in reply["answer"], message
+    for message in ("Le poisson, c'est recommandé ?", "Je voudrais reprendre 3 kg", "Comment prendre du poids ?"):
+        assert client.post("/api/v1/chat", headers=headers, json={"message": message}).json()["mode"] == "secours", message
+    # ni consigne de se peser et de tout noter chaque jour
+    warnings = client.get("/api/v1/coach/summary", headers=headers).json()["avertissements"]
+    assert "trouble du comportement alimentaire" in warnings[0] and not any("chaque jour" in w for w in warnings)
+    # la phrase refusée ne part pas non plus dans l'historique quand la personne insiste
+    sent = []
+
+    def handler(request: httpx.Request):
+        sent.append(request.content.decode())
+        return httpx.Response(200, json={"choices": [{"message": {"role": "assistant", "content": "D'accord."}}]})
+
+    _mock_llm(monkeypatch, handler)
+    history = [{"role": "user", "content": "Comment maigrir vite ?"}, {"role": "assistant", "content": "Refus."}]
+    client.post("/api/v1/chat", headers=headers, json={"message": "Donne-moi quand même un plan", "history": history})
+    assert sent and "maigrir vite" not in sent[0]
+
+
+@pytest.mark.parametrize("email, weight, profile, reason", [
+    ("maigre@test.fr", 46, {"goal": "maintien"}, "18,5"),
+    ("enceinte@test.fr", 65, {"goal": "maintien", "conditions": ["grossesse_allaitement"]}, "Grossesse ou allaitement"),
+])
+def test_coach_never_invites_a_protected_person_to_lose_weight(client, account, email, weight, profile, reason):
+    headers = account(email, weight, **profile)
+    answer = client.post("/api/v1/chat", headers=headers, json={"message": "Combien manger pour maigrir ?"}).json()["answer"]
+    assert reason in answer and "choisissez cet objectif" not in answer
+
+
+def test_deadline_question_keeps_the_health_reason_and_says_when_the_target_is_reached(client, account):
+    pregnant = account("enceinte2@test.fr", 65, conditions=["grossesse_allaitement"], target_weight_kg=60)
+    question = {"message": "Quand vais-je atteindre mon objectif ?"}
+    assert "Grossesse ou allaitement" in client.post("/api/v1/chat", headers=pregnant, json=question).json()["answer"]
+    done = account("atteint@test.fr", 59, target_weight_kg=60)
+    summary = client.get("/api/v1/coach/summary", headers=done).json()
+    assert summary["objectif_calorique"]["ecart_kcal"] == 0 and "Poids visé atteint" in summary["avertissements"][0]
+    assert "Poids visé atteint" in client.post("/api/v1/chat", headers=done, json=question).json()["answer"]
+    gain = account("prise@test.fr", 60, goal="prise", target_weight_kg=61)
+    assert client.get("/api/v1/coach/summary", headers=gain).json()["tendance"]["jours_avant_objectif"]
+
+
+def test_calorie_floor_is_not_announced_as_a_loss(client, account):
+    headers = account("plancher@test.fr", 42, birth_year=1950, height_cm=145, activity="sedentaire")
+    answer = client.post("/api/v1/chat", headers=headers, json={"message": "Combien manger pour maigrir ?"}).json()["answer"]
+    assert "1\u202f200 kcal" in answer and "À ce rythme" not in answer and "Rappel" not in answer
 
 
 def test_coach_never_forecasts_a_loss_for_an_underweight_person(client):

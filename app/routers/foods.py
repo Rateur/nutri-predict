@@ -4,7 +4,7 @@ from typing import Annotated
 
 import httpx
 from fastapi import APIRouter, HTTPException, Path, Query, status
-from sqlalchemy import and_, case, func, select
+from sqlalchemy import and_, case, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
@@ -17,21 +17,32 @@ from app.schemas import FoodOut
 router = APIRouter(prefix="/api/v1/foods", tags=["Aliments"])
 
 
+# « 150 g », « 200g », « 1 500 g », « 12,5 g », « 1 kg » : le nombre entier, puis l'unité.
+QUANTITY = re.compile(r"(?<![\d.,])(?P<n>\d{1,3}(?: \d{3})+|\d+(?:[.,]\d+)?) ?(?P<unit>kg|kilos?|g(?:r|rammes?)?|ml|cl|l)\b")
+LEADING = re.compile(r"^\W*(?:\d+\W+)?(?:de la|de l|de|du|des|d|la|le|les|l|une|un)?\b\W*")
+
+
 def search_foods(session: Session, q: str, limit: int) -> list[Food]:
     # Chaque mot doit apparaître, quelle que soit la ponctuation : « riz blanc cuit » trouve « riz blanc, cuit ».
-    # Quantités et mots courts ignorés (« 150 g de riz » cherche « riz »).
-    words = re.findall(r"\w+", search_key(q))
-    words = [w for w in words if len(w) > 2 and not w.isdigit()] or words
+    # Quantités et mots courts ignorés (« 150 g de riz » cherche « riz »), et le pluriel trouve le singulier.
+    words = re.findall(r"\w+", LEADING.sub("", QUANTITY.sub(" ", search_key(q)).strip()))
     if not words:
         return []
-    key = " ".join(words)
+    useful = [w for w in words if len(w) > 2 and not w.isdigit()] or words
+    singular = [w[:-1] if len(w) > 4 and w.endswith("s") else w for w in words]
+    exact, one = " ".join(words), " ".join(singular)
     # D'abord l'aliment de base (« banane, crue » avant « banane plantain »), puis les noms qui commencent par la
-    # recherche, puis par son premier mot, puis les autres ; Ciqual (aliments génériques) avant les produits de marque.
+    # recherche, puis par son premier mot ; à rang égal, Ciqual (aliments génériques) avant les produits de marque,
+    # l'aliment moyen d'abord et la poudre en dernier.
     plain = func.replace(Food.name_search, ",", "")   # « riz blanc cuit » vise « riz blanc, cuit », pas « riz blanc étuvé, cuit »
-    rank = case((Food.name_search.like(f"{key},%"), 0), (plain.like(f"{key}%"), 1),
-                (Food.name_search.like(f"{words[0]}%"), 2), else_=3)
-    return session.scalars(select(Food).where(and_(*(Food.name_search.like(f"%{w}%") for w in words)))
-                           .order_by(rank, case((Food.source == "ciqual", 0), else_=1), Food.name).limit(limit)).all()
+    base = or_(*(Food.name_search.like(f"{k},%") | plain.like(f"{k} cru%") for k in {exact, one}))
+    rank = case((and_(base, Food.source == "ciqual"), 0),
+                (plain.like(f"{exact}%"), 1), (plain.like(f"{one}%"), 2), (Food.name_search.like(f"{singular[0]}%"), 3), else_=4)
+    usual = case((Food.name_search.like("%aliment moyen%"), 0),
+                 (or_(*(Food.name_search.like(f"%{w}%") for w in ("poudre", "moulu", "lyophilis"))), 2), else_=1)
+    stems = [w[:-1] if len(w) > 4 and w.endswith("s") else w for w in useful]
+    return session.scalars(select(Food).where(and_(*(Food.name_search.like(f"%{w}%") for w in stems)))
+                           .order_by(rank, case((Food.source == "ciqual", 0), else_=1), usual, Food.name).limit(limit)).all()
 
 
 @router.get("/search", response_model=list[FoodOut], summary="Rechercher un aliment")
