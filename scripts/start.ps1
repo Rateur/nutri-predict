@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   NutriPredict en une commande sous Windows : Ollama sur la machine (GPU, toute la mémoire), le reste dans Docker (WSL).
 
