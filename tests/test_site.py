@@ -21,11 +21,20 @@ def test_scatter_points_carry_every_method_and_the_mae_has_its_own_target():
         assert all(len(v.split()) == 1 + len(DATA["series"]) for v in values)
 
 
-def test_script_never_hides_svg_with_the_hidden_property():
+def test_scripts_never_leave_the_page_hidden():
     """Un élément SVG n'a pas de propriété hidden : « g.hidden = … » ne cachait ni ne montrait rien."""
     script = (ROOT / "site" / "src" / "main.js").read_text(encoding="utf-8")
     assert not re.search(r"\.hidden\s*=", script)
     assert 'getElementById("mae")' in script
+    # L'ouverture : cachée sans script, chargée avant l'affichage, une fois par visite, jamais si le mouvement est réduit,
+    # et finie au plus tard après 3,2 s même si une image ne se charge pas.
+    opening = (ROOT / "site" / "src" / "opening.js").read_text(encoding="utf-8")
+    assert "prefers-reduced-motion: reduce" in opening and "sessionStorage" in opening and "setTimeout(open, 3200)" in opening
+    assert ".opening-screen { display: none; }" in (ROOT / "site" / "src" / "style.css").read_text(encoding="utf-8")
+    for t in (site_build.FR, site_build.EN):
+        page = site_build.render(t, DATA)
+        assert page.index('opening.js"></script>') < page.index('main.js" defer')
+        assert 'class="opening-screen" aria-hidden="true"' in page
 
 
 def test_legal_notice_names_the_host_and_is_linked_from_every_page():
@@ -39,7 +48,7 @@ def test_legal_notice_names_the_host_and_is_linked_from_every_page():
 
 
 def test_demo_figures_say_the_profile_is_fictional():
-    """La session précédente a échoué sur des données simulées présentées comme réelles : le site le dit."""
+    """Le profil de démonstration est fictif, et le site le dit à côté de chaque chiffre."""
     assert "fictif" in site_build.FR["hero_figure"] and "fictional" in site_build.EN["hero_figure"]
     assert "fictif" in (ROOT / "site" / "src" / "og.html").read_text(encoding="utf-8")
     for t in (site_build.FR, site_build.EN):

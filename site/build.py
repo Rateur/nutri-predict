@@ -824,7 +824,7 @@ def main() -> None:
         shutil.rmtree(DIST)
     (DIST / "en").mkdir(parents=True)
     shutil.copytree(SITE / "assets", DIST / "assets", ignore=shutil.ignore_patterns("data"))
-    for name in ("style.css", "main.js"):
+    for name in ("style.css", "opening.js", "main.js"):
         shutil.copy(SITE / "src" / name, DIST / "assets" / name)
     brand = ROOT / "docs" / "brand"
     for name in ("logo-horizontal.svg", "logo-horizontal-dark.svg", "icon-180.png"):

@@ -20,9 +20,21 @@
   <link rel="preload" href="${root}assets/fonts/luciole-regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="${root}assets/fonts/sprat-black.otf" as="font" type="font/otf" crossorigin>
   <link rel="stylesheet" href="${root}assets/style.css">
+  <script src="${root}assets/opening.js"></script>
   <script src="${root}assets/main.js" defer></script>
 </head>
 <body>
+  <div class="opening-screen" aria-hidden="true">
+    <svg viewBox="0 0 32 32">
+      <path class="opening-field" fill-rule="evenodd" d="M-900 -900H932V932H-900ZM3.5 28.5C3 15 12 4.5 28.5 3.5C27.5 20 17 29 3.5 28.5Z"/>
+      <g class="opening-mark">
+        <path class="opening-shut" d="M3.5 28.5C3 15 12 4.5 28.5 3.5C27.5 20 17 29 3.5 28.5Z"/>
+        <path class="opening-leaf" d="M3.5 28.5C3 15 12 4.5 28.5 3.5C27.5 20 17 29 3.5 28.5Z"/>
+        <path class="opening-vein" pathLength="1" d="M6.8 25.2C8.2 20.6 10.9 24.6 12.2 20.2C13.5 15.8 16.2 19.6 17.4 15.4L21.6 10.4"/>
+        <circle class="opening-yolk" cx="23.4" cy="8.4" r="2.7"/>
+      </g>
+    </svg>
+  </div>
   <a class="skip" href="#main">$skip</a>
 
   <header class="hero" id="top">
