@@ -62,7 +62,7 @@ async def lifespan(app: FastAPI):
 
 def create_app() -> FastAPI:
     settings = get_settings()
-    app = FastAPI(title="NutriPredict API", version="2.3.2", description=DESCRIPTION, lifespan=lifespan,
+    app = FastAPI(title="NutriPredict API", version="2.3.3", description=DESCRIPTION, lifespan=lifespan,
                   docs_url=None, redoc_url=None,  # /docs est servi plus bas, sans CDN
                   openapi_tags=[{"name": "Authentification"}, {"name": "Mon compte"}, {"name": "Coach IA"},
                                 {"name": "Aliments"}, {"name": "API de données"}, {"name": "Supervision"}])
