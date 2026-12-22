@@ -49,11 +49,11 @@ Les questions hors nutrition reçoivent un refus poli. Les troubles alimentaires
 ### Avec Docker, en une commande
 
 ```powershell
-.\scripts\start.ps1        # Windows
+powershell -ExecutionPolicy Bypass -File scripts\start.ps1   # Windows
 ```
 
 ```bash
-bash scripts/start.sh      # Linux, macOS, WSL
+bash scripts/start.sh      # Linux, WSL
 ```
 
 Le script vérifie Docker et crée `.env` avec des secrets aléatoires au premier lancement. Il démarre ensuite PostgreSQL, importe les 30 222 aliments et le profil de démonstration, puis lance l'application, Prometheus, Alertmanager, une sonde blackbox et Grafana depuis l'[image publiée](https://github.com/Rateur/nutri-predict/releases). Enfin, il vérifie que tout répond et affiche les adresses. Sous Windows, il ouvre aussi le navigateur et garde une fenêtre qui montre les requêtes de l'application en direct. Tout écoute uniquement sur `127.0.0.1`, et la base n'est pas publiée du tout.
@@ -126,7 +126,7 @@ flowchart LR
     change["Données ou ml/ modifiés,<br/>1er du mois"] --> mlops["Tests des données, entraînement,<br/>validation, rapport"]
 ```
 
-- **185 tests**, 88 % de couverture, exécutés sur PostgreSQL en CI. Chaque exécution est publique dans [Actions](https://github.com/Rateur/nutri-predict/actions).
+- **243 tests**, 88 % de couverture, exécutés sur PostgreSQL en CI. Chaque exécution est publique dans [Actions](https://github.com/Rateur/nutri-predict/actions).
 - **Sécurité** : jetons de 15 minutes avec rotation, contrôle d'accès par objet, données de santé chiffrées en AES-256-GCM, CSP stricte, image non root, Top 10 OWASP API et LLM.
 - **Supervision** : la chaîne d'alerte est testée de bout en bout dans Docker. Trois vrais incidents, dont deux trouvés grâce à elle, sont [documentés](docs/incidents) avec leur correctif et leur test de non-régression.
 
@@ -136,12 +136,12 @@ Sept modèles ouverts ont répondu aux huit questions de la démo en passant par
 
 | Modèle | Bon outil | Réponses conformes | Latence médiane |
 |---|---|---|---|
-| **Gemma 4 26B** | 8/8 | 7/8 | 10,6 s |
-| Gemma 4 12B | 8/8 | 7/8 | 12,3 s |
-| Ministral 3 8B | 8/8 | 7/8 | 9,1 s |
-| Qwen 3.6 35B | 5/8 | 5/8 | 6,7 s |
+| **Gemma 4 26B** | 8/8 | 8/8 | 7,8 s |
+| Gemma 4 12B | 8/8 | 8/8 | 12,8 s |
+| Ministral 3 8B | 8/8 | 7/8 | 7,4 s |
+| Qwen 3.6 35B | 5/8 | 5/8 | 7,1 s |
 
-Conforme : le chiffre est celui du calcul de l'application ou de la recommandation officielle. À score égal, Gemma a été retenu pour la nature de son erreur, qui venait de l'outil de prévision, corrigé depuis. Plus gros n'est pas mieux : Qwen 3.6 sautait les outils et a même inventé un objectif calorique. Tous les résultats : [docs/veille/modeles-locaux.md](docs/veille/modeles-locaux.md). Sans carte graphique, le même code fonctionne avec l'API de Mistral.
+Conforme : le chiffre est celui du calcul de l'application ou de la recommandation officielle. Seuls les deux Gemma 4 répondent juste partout. Plus gros n'est pas mieux : Qwen 3.6 sautait les outils et a même inventé un objectif calorique. Tous les résultats : [docs/veille/modeles-locaux.md](docs/veille/modeles-locaux.md). Sans carte graphique, le même code fonctionne avec l'API de Mistral.
 
 ## Pour le jury
 
@@ -157,7 +157,7 @@ La [matrice des compétences](docs/competences.md) relie chacune des 21 compéte
 
 ## Confidentialité
 
-Votre poids, vos mensurations et vos antécédents sont chiffrés en base. Avec un modèle de langage local, rien ne quitte votre machine. L'application n'a aucun traceur, ne garde pas le texte des conversations, et vous permet de tout exporter ou supprimer depuis la page de votre compte.
+Votre poids, vos mensurations et vos antécédents sont chiffrés en base. Avec un modèle de langage local, aucune donnée de santé ne quitte votre machine ; seul un code-barres inconnu est cherché sur Open Food Facts. L'application n'a aucun traceur, ne garde pas le texte des conversations, et vous permet de tout exporter ou supprimer depuis la page de votre compte.
 
 ## Versions
 

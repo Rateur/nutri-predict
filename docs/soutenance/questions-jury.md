@@ -46,7 +46,8 @@ Réponses courtes (30 secondes), suivies de la preuve à montrer. Règle d'or : 
 16. **Le modèle est-il équitable ?** On mesure l'erreur par sexe, âge, IMC et origine. L'origine n'est **pas** une variable
     du modèle, elle ne sert qu'à vérifier l'équité. Le modèle bat RFM partout.
 17. **Quelle variable compte le plus ?** Le sexe puis le tour de taille (importance par permutation), cohérent avec la
-    physiologie.
+    physiologie. Réserve de la documentation de scikit-learn : poids, taille et tour de taille varient ensemble, donc
+    l'importance de chacun est probablement sous-estimée.
 18. **À quoi sert le filtre de Kalman ?** À corriger la formule de dépense avec les pesées réelles. Il gère le bruit (eau,
     digestion) et les jours manquants, et donne un intervalle de confiance. Sur le profil de démonstration : 2 890 kcal
     prédits par la formule, 2 630 ± 208 kcal estimés d'après ses pesées.
@@ -61,9 +62,9 @@ Réponses courtes (30 secondes), suivies de la preuve à montrer. Règle d'or : 
     un serveur sans GPU, Mistral Small : meilleur en français au benchmark de 5 services, société et hébergement
     européens, impact publié. Gemini gratuit est exclu par ses propres CGU.
 22. **Pourquoi Gemma 4 26B ?** Banc d'essai de 7 modèles dans le vrai chatbot, sur les 8 questions de la démo : 8/8 bons
-    outils, 7/8 réponses conformes, aucune page inventée, 10,6 s de médiane. Trois autres modèles font le même score ; ce qui
-    les sépare est l'erreur : Ministral sort de son domaine, Qwen3 8B donne une perte au lieu d'un poids. Celle de Gemma venait
-    de mon outil, qui lui donnait deux prévisions ; c'est corrigé, et la série est à relancer. C'est un mélange d'experts : 26
+    outils, 8/8 réponses conformes, aucune page inventée, 7,8 s de médiane. Seul le Gemma 12B fait aussi bien, plus
+    lentement. Ma première série donnait déjà 8/8, à tort : mes critères étaient trop larges. Je les ai comparés au calcul de
+    l'application, ce qui a révélé un défaut dans mon outil de prévision ; corrigé, puis les sept modèles rejoués. C'est un mélange d'experts : 26
     milliards de paramètres mais 3,8 actifs par jeton, donc il tient le débordement en mémoire vive. Plus gros n'est pas mieux :
     Qwen 3.6 35B sautait les outils et a inventé un objectif calorique.
 23. **Et si le modèle tombe ou rame pendant la démo ?** Mode de secours automatique : mêmes outils, mêmes chiffres, sans
@@ -76,8 +77,8 @@ Réponses courtes (30 secondes), suivies de la preuve à montrer. Règle d'or : 
     figure pas est retirée de la réponse et comptée dans une métrique.
 26. **Injection de prompt ?** Outils en lecture seule, liés au compte côté serveur, résultats présentés comme des données,
     4 tours et 5 appels par tour au maximum, garde-fous déterministes avant et après le LLM.
-27. **Que voit le modèle de l'utilisateur ?** La question et des chiffres, jamais le nom ni l'e-mail. En local, rien ne
-    sort du PC ; en version hébergée, Mistral (UE) reçoit ces données pseudonymisées. Le texte n'est pas stocké.
+27. **Que voit le modèle de l'utilisateur ?** La question et des chiffres, jamais le nom ni l'e-mail. En local, aucune donnée
+    de santé ne sort du PC (seul un code-barres inconnu est cherché sur Open Food Facts) ; en version hébergée, Mistral (UE) reçoit ces données pseudonymisées. Le texte n'est pas stocké.
 28. **Pourquoi BM25 et pas des embeddings ?** 102 passages : BM25 répond en moins d'une milliseconde, sans modèle à
     héberger, et on sait pourquoi un passage remonte.
 
@@ -89,11 +90,12 @@ Réponses courtes (30 secondes), suivies de la preuve à montrer. Règle d'or : 
 30. **Quelles protections OWASP ?** Contrôle par objet (aucun identifiant d'utilisateur dans les routes), validation stricte
     (champs inconnus refusés), limitation de débit, réponse identique pour e-mail inconnu ou mauvais mot de passe, CSP
     stricte, en-têtes de sécurité, codes-barres validés avant tout appel externe.
-31. **Comment testez-vous ?** 185 tests, 88 % de couverture, seuil bloquant à 80 %, exécutés sur PostgreSQL en CI.
+31. **Comment testez-vous ?** 243 tests, 88 % de couverture, seuil bloquant à 80 %, exécutés sur PostgreSQL en CI.
 32. **Que fait votre CI ?** Lint, tests sur PostgreSQL, couverture, vérification des règles d'alerte, construction et
     démarrage de l'image.
 33. **Et la chaîne MLOps ?** Tests des données, entraînement suivi par MLflow, validation (le modèle doit battre RFM sinon
-    la chaîne s'arrête), rapport d'évaluation posté sur la pull request. La comparaison porte sur la formule, pas sur le
+    la chaîne s'arrête), rapport d'évaluation posté sur la pull request
+    ([exemple](https://github.com/Rateur/nutri-predict/pull/1)). La comparaison porte sur la formule, pas sur le
     modèle en service : un recul se lit dans la fiche du modèle avant de fusionner. Jusqu'au 22 décembre, un `| tee` avalait
     le code d'erreur et la chaîne serait restée verte : trouvé en relisant, corrigé avec un test.
 34. **Comment livrez-vous ?** Sur un tag de version : la CI est rejouée, l'image est publiée sur GHCR, puis la release est
@@ -106,7 +108,7 @@ Réponses courtes (30 secondes), suivies de la preuve à montrer. Règle d'or : 
     (`test_interface.py`) ; détail dans `docs/accessibilite.md`. Limite assumée : pas encore de test avec un vrai lecteur
     d'écran.
 37. **Comment avez-vous travaillé en agile seul ?** Kanban public, six lots courts, une branche par sujet, une revue à chaque
-    fusion (tests et CI). Pas de faux rituels : Git montre la cadence réelle, une refonte en deux journées intensives les 5 et
+    fusion. Pas de faux rituels : Git montre la cadence réelle, une refonte en deux journées intensives les 5 et
     6 décembre, puis des corrections après audit. Les pistes abandonnées sont tracées avec leur raison. En équipe, j'ajouterais
     un point quotidien et une rétrospective à date fixe.
 
@@ -152,8 +154,8 @@ Réponses courtes (30 secondes), suivies de la preuve à montrer. Règle d'or : 
     vrais suivis de 6 à 8 semaines, et déployer en hébergement HDS. C'est écrit dans l'avis de la PoC. Côté produit :
     masquer la masse grasse et l'IMC quand un antécédent de trouble alimentaire est déclaré, et reconnaître les phrases
     sur l'image du corps.
-50. **Combien ça coûte ?** 0 € d'infrastructure en développement, environ 5 € de crédits LLM pour la démonstration.
-    Une démo hébergée sans données réelles : environ 5 € par mois de serveur, plus les jetons du modèle. Avec de vraies
+50. **Combien ça coûte ?** 0 € pour le développement et la démonstration, qui tourne sur mon PC.
+    Une démo hébergée sans données réelles : environ 5 € par mois de serveur, plus environ 5 € de crédits Mistral. Avec de vraies
     données, ce qui coûte n'est pas le serveur mais la conformité : chez OVHcloud, par exemple, l'option HDS exige un
     support Business ou Enterprise. Je ne l'ai pas chiffré précisément, c'est pour ça que je ne l'ai pas fait.
 51. **Le mettriez-vous en ligne ?** Pas en l'état. L'avis de la PoC pose trois conditions avant de recevoir de vraies

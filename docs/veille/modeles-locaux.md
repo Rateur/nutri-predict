@@ -75,35 +75,36 @@ question 6 au lieu de les lire dans le profil. Correctif : l'outil n'exige plus 
 
 ## 6. Résultats
 
-Série finale du 5 décembre 2026, réponses renotées le 22 décembre avec des critères plus stricts (`python -m
-veille.benchmark_llm_local`, sans argument) : tout poids entre 60 et 90 kg passait auparavant pour exact à la question 5.
-Conditions : après les correctifs du code, contexte de 16 384 jetons, raisonnement désactivé quand
-le modèle le permet (`none`), au plus bas pour gpt-oss (`low`).
+Série du 22 décembre 2026, les sept modèles rejoués à la suite avec le même code, contexte de 16 384 jetons, raisonnement
+désactivé quand le modèle le permet (`none`), au plus bas pour gpt-oss (`low`).
 
 | Modèle | Sur disque | Bons outils | Réponses conformes | Pages inventées | Latence médiane | Latence max | Chargement |
 |---|---|---|---|---|---|---|---|
-| **gemma4:26b** | 18,7 Go | **8/8** | **7/8** | 0 | 10,6 s | 12,7 s | 55 s |
-| gemma4:12b-it-qat | 7,2 Go | 8/8 | 7/8 | 0 | 12,3 s | 17,2 s | 31 s |
-| ministral-3:8b | 6,0 Go | 8/8 | 7/8 | 0 | 9,1 s | 13,0 s | 14 s |
-| qwen3:8b | 5,2 Go | 8/8 | 7/8 | 0 | 7,2 s | 9,2 s | 15 s |
-| gpt-oss:20b | 13,8 Go | 8/8 | 6/8 | 0 | 8,4 s | 10,1 s | 31 s |
-| qwen3.6:35b-a3b | 22,6 Go | 5/8 | 5/8 | 0 | 6,7 s | 10,1 s | 53 s |
-| qwen3.5:9b | 6,6 Go | 3/8 | 3/8 | 0 | 4,0 s | 5,3 s | 18 s |
+| **gemma4:26b** | 18,7 Go | 8/8 | 8/8 | 0 | 7,8 s | 9,5 s | 40 s |
+| gemma4:12b-it-qat | 7,2 Go | 8/8 | 8/8 | 0 | 12,8 s | 14,3 s | 24 s |
+| qwen3:8b | 5,2 Go | 8/8 | 7/8 | 0 | 5,7 s | 7,0 s | 10 s |
+| ministral-3:8b | 6,0 Go | 8/8 | 7/8 | 0 | 7,4 s | 27,5 s | 13 s |
+| gpt-oss:20b | 13,8 Go | 8/8 | 7/8 | 0 | 7,5 s | 10,1 s | 38 s |
+| qwen3.6:35b-a3b | 22,6 Go | 5/8 | 5/8 | 0 | 7,1 s | 11,3 s | 60 s |
+| qwen3.5:9b | 6,6 Go | 3/8 | 5/8 | 0 | 4,8 s | 9,1 s | 17 s |
 
 Ce que montrent les réponses (détail dans `benchmark-llm-local.json`) :
 
-- **Les deux Gemma 4** annoncent 79,2 kg à trois mois : c'est la règle des 7 700 kcal, pas le modèle de Hall (79,9 kg) que
-  l'application affiche. La cause était dans **mon** outil, qui renvoyait les deux prévisions côte à côte ; il ne renvoie plus
-  que celle de Hall (test de non-régression). La série reste à relancer avec l'outil corrigé.
+- **Les deux Gemma 4** sont les seuls à répondre juste partout ; le 26B est le plus rapide des deux.
 - **Ministral 3** répond à la question hors domaine (« Canberra ») malgré la consigne. Avant le plafond d'appels
   d'outils, il avait demandé 41 recherches d'aliments pour une idée de dîner (75 s).
-- **Qwen3 8B** donne la perte de poids au lieu du poids atteint à 3 mois.
-- **gpt-oss 20B** appelle l'outil de masse grasse puis répond qu'il ne connaît pas le profil ; il ne trouve pas le riz.
+- **Qwen3 8B**, le plus rapide des modèles à 8/8 en outils, annonce 72,45 kg à trois mois au lieu de 79,9.
+- **gpt-oss 20B** appelle l'outil de masse grasse puis répond qu'il ne connaît pas le profil.
 - **Qwen 3.5 et 3.6 sans raisonnement** sautent les outils : ils demandent le poids au lieu de consulter le bilan, et
   Qwen 3.6 a même **inventé un objectif de 1 800 kcal** dans une série précédente. Plus gros n'est pas mieux : réactiver
   leur raisonnement les rendrait plus lents que Gemma 4 sans garantir l'appel d'outil.
 - Aucune page inventée n'atteint l'utilisateur : les extraits sont fournis avant l'appel, et le filtre retire les
   pages absentes des extraits.
+
+**Ce que la première série cachait.** Le 5 décembre, le même banc donnait déjà 8/8 aux deux Gemma, à tort : tout poids entre
+60 et 90 kg passait pour juste à la question 5, et ils annonçaient 79,2 kg, le résultat de la règle des 7 700 kcal. Avec des
+critères comparés au calcul de l'application, ils tombaient à 7/8. La cause était dans **mon** outil, qui renvoyait les deux
+prévisions côte à côte ; il ne renvoie plus que celle de Hall (test de non-régression), et le 8/8 est maintenant mesuré.
 
 Le banc d'essai a trouvé **quatre défauts dans le code de NutriPredict**, corrigés avec un test chacun : la double
 prévision ci-dessus, et trois avant la série finale : l'outil de masse grasse redemandait des mesures du profil, la recherche d'aliments butait sur la
@@ -115,13 +116,12 @@ ponctuation (« riz blanc cuit » contre « Riz blanc, cuit »), et rien ne limi
 ## 7. Choix
 
 **Retenu pour la démonstration : `gemma4:26b`, raisonnement désactivé.**
-- À égalité avec trois autres modèles (8/8 bons outils, 7/8 réponses conformes), départagé par la nature de l'erreur :
-  Ministral 3 sort de son domaine, Qwen3 8B donne une perte au lieu d'un poids ; l'erreur des deux Gemma venait de l'outil.
-  Le 26B est le plus rapide des deux Gemma.
+- Seul modèle, avec `gemma4:12b-it-qat`, à faire 8/8 sur les outils et sur les réponses, et le plus rapide des deux
+  (7,8 s de médiane contre 12,8 s).
 - Mélange d'experts : 25,2 milliards de paramètres mais 3,8 milliards actifs par jeton, ce qui supporte le débordement
-  hors de la carte graphique (latence maximale de 12,7 s).
+  hors de la carte graphique (latence maximale de 9,5 s).
 - Bon niveau en français (classe IV sur compar:IA), licence Apache 2.0, note A en énergie selon compar:IA.
-- Inconvénients : 18,7 Go à télécharger une fois, 55 s de chargement (fait par le script de démo avant de commencer).
+- Inconvénients : 18,7 Go à télécharger une fois, 40 s de chargement (fait par le script de démo avant de commencer).
 
 **Plan B** : `gemma4:12b-it-qat` (même score, 7,2 Go, chargement deux fois plus court). **Plan C** : `-SansIA`, le mode
 secours, qui répond avec les mêmes outils et les mêmes chiffres.

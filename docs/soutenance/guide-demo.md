@@ -26,6 +26,8 @@ Connexion : `demo@nutripredict.local`, mot de passe = valeur de `DEMO_PASSWORD` 
 script : application sur `NUTRI_PORT` (8000 par défaut), Grafana sur `GRAFANA_PORT` (3000 par défaut).
 
 Préparation, une seule fois sur ce PC :
+- avant de passer à la 2.3.3, faire une sauvegarde (`wsl bash scripts/sauvegarde.sh`) : la base perd une colonne, et une
+  version antérieure ne sait plus s'en servir ;
 - lancer le script une première fois avec internet (téléchargement de l'image) ;
 - poser les deux règles UFW qu'il affiche (navigateur → application, application → relais) ;
 - si les ports 8000 ou 3000 sont pris par un autre projet, régler `NUTRI_PORT` et `GRAFANA_PORT` dans `.env`.

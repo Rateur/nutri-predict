@@ -135,8 +135,11 @@ Une base documentaire (MongoDB) a été écartée : les données sont fortement 
 ## Sécurité et RGPD dans le modèle
 
 - **Chiffrement applicatif AES-256-GCM** des données de santé (taille, poids, tour de taille, poids cible, antécédents)
-  via les types `EncryptedFloat` et `EncryptedText` : un vol de la base ne révèle pas ces valeurs. La clé est fournie par l'environnement, jamais versionnée.
-- **Mots de passe** hachés avec scrypt (sel aléatoire, comparaison en temps constant).
+  via les types `EncryptedFloat` et `EncryptedText` : un vol de la base ne donne pas ces valeurs dans les tables du compte.
+  Le journal des prédictions garde, lui, des mesures arrondies en clair, sans identifiant : avec très peu de comptes, sexe et âge
+  permettraient de recouper. La clé est fournie par l'environnement, jamais versionnée.
+- **Mots de passe** hachés avec scrypt (n = 2^14, r = 8, p = 5, un des réglages minimaux de l'OWASP ; paramètres gardés avec le
+  hachage, sel aléatoire, comparaison en temps constant).
 - **Minimisation** : année de naissance plutôt que date ; journal des prédictions sans identifiant et arrondi ;
   événements de chat sans le texte des messages.
 - Registre et durées de conservation : [`../rgpd/registre-des-traitements.md`](../rgpd/registre-des-traitements.md).
@@ -154,6 +157,8 @@ python -m pipeline.purge --dry-run   # simulation de la procédure de tri RGPD
 | Date | Changement | Script pour une base existante (PostgreSQL) |
 |---|---|---|
 | 05/12/2026 | Antécédents déclarés, chiffrés, dans `profil` | `ALTER TABLE profil ADD COLUMN antecedents VARCHAR(400);` |
+| 22/12/2026 | Garde-fou retiré d'`evenement_chat` (donnée de santé reliée au compte), table réécrite pour effacer les valeurs du disque ; index sur `entree_journal.day` | Appliqué au démarrage par `init_db` (`app/db.py`), relançable et testé |
 
-`create_all` crée les tables manquantes mais ne modifie pas une table existante : au-delà de ce projet, ces évolutions
-seraient gérées par un outil de migration (Alembic).
+`create_all` crée les tables manquantes mais ne modifie pas une table existante : `init_db` applique donc lui-même ces deux
+changements. Il n'y a pas de retour arrière : une version antérieure à la 2.3.3 attend la colonne supprimée. Au-delà de ce
+projet, ces évolutions seraient gérées par un outil de migration (Alembic).

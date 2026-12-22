@@ -145,12 +145,12 @@ slide("E1", "C1", "Objectifs, contraintes, budget et planning", 60, cols(
            ["Objectif calorique sûr", "API REST sécurisée, OpenAPI"],
            ["Prévision de poids réaliste", "Monitoring, CI/CD, conteneur"],
            ["Chatbot sourcé, sans invention", "Données de santé chiffrées, RGPD"]]),
-    ul("<strong>Budget</strong> : 0 € d'infrastructure en dev, ~5 € de crédits LLM, démo hébergée ~5 €/mois sans données réelles (production : hébergeur HDS)",
+    ul("<strong>Budget</strong> : 0 € en développement et pour la démo locale ; version hébergée sans données réelles : ~5 €/mois et ~5 € de crédits Mistral (production : hébergeur HDS)",
        "<strong>Planning</strong> : 6 lots, de la refonte de décembre à la soutenance",
        "<strong>Équipe</strong> : 1 personne (PO + dev), formateur et jury parties prenantes",
        "<strong>Contraintes</strong> : RGPD art. 9, AI Act art. 50, RGAA AA")),
-      "Les objectifs, en fonctionnel et en technique. Côté budget : zéro euro d'infrastructure en développement, environ "
-      "cinq euros de crédits pour le LLM, et cinq euros par mois pour héberger une démo sans données réelles ; de vraies "
+      "Les objectifs, en fonctionnel et en technique. Côté budget : zéro euro en développement et pour la démonstration, qui tourne "
+      "sur mon PC ; environ cinq euros par mois et cinq euros de crédits Mistral pour une version hébergée sans données réelles ; de vraies "
       "données exigeraient un hébergeur certifié HDS. Six lots de travail, et trois contraintes réglementaires : RGPD, "
       "AI Act et accessibilité.")
 
@@ -209,11 +209,11 @@ WHERE j.day >= :since
 GROUP BY j.user_id, j.day
 HAVING SUM(j.kcal) > 0"""), ul(
     "Jointure : chaque ligne est rattachée à un compte existant",
-    "Index sur <code>day</code>, la colonne filtrée : pas de parcours complet",
+    "Index sur <code>day</code>, la colonne filtrée : utile quand l'historique dépasse la période extraite",
     "Agrégation par le SGBD : seules les lignes agrégées transitent",
     "Identifiant remplacé par un <strong>hachage salé</strong> (sel hors dépôt)")),
       "Le cinquième mode est la base de l'application : une requête qui agrège les apports par utilisateur et par jour. "
-      "La jointure rattache chaque ligne à un compte, l'index sur la date évite un parcours complet, l'agrégation est faite par le "
+      "La jointure rattache chaque ligne à un compte, l'index sur la date évite de tout lire quand l'historique grossit (sur la petite base de démo, PostgreSQL lit la table, et c'est normal), l'agrégation est faite par le "
       "SGBD, et l'identifiant est remplacé par un hachage salé : l'export sert au suivi de dérive sans exposer de compte.")
 
 slide("E1", "C3", "Nettoyage : chaque rejet est nommé et compté", 90, cols(
@@ -258,7 +258,7 @@ slide("E1", "C4", "RGPD : des données de santé", 75, cols(
                                        ["Comptes inactifs", "24 mois", "auto + prévenance"],
                                        ["Exports pseudonymisés", "90 j", "manuel, mensuel"]])),
       "Le poids d'une personne est une donnée de santé au sens de l'article 9 : la base légale est le consentement explicite, "
-      "case non pré-cochée et horodatée. Les mesures sont chiffrées en AES-256 dans la base : un vol de la base ne révèle ni poids, ni taille, ni antécédents. L'e-mail et le journal alimentaire, eux, restent lisibles. "
+      "case non pré-cochée et horodatée. Les mesures sont chiffrées en AES-256 dans la base : un vol de la base ne donne ni les pesées ni les antécédents d'un compte. Restent lisibles l'e-mail, le journal alimentaire et un journal de prédictions arrondies, sans identifiant. "
       "Le registre recense sept traitements, et la procédure de tri est automatisée par un script lancé à chaque démarrage, avec un mode "
       "simulation. Pour une mise en production réelle, il faudrait un hébergeur certifié HDS.")
 
@@ -337,7 +337,7 @@ slide("E2", "C6", "Synthèse réglementaire", 120, cols(
     note("Décisions : mode et mention « IA » sur chaque réponse, page de transparence du modèle, orientation vers un professionnel.")),
       "Côté réglementaire : l'AI Act est en vigueur depuis août 2024, et l'obligation de transparence de l'article 50 "
       "s'applique depuis le 2 août 2026 : un chatbot doit dire qu'il est une IA. Les règles du haut risque ont été repoussées "
-      "par l'omnibus, le règlement 2026/1744, sans toucher à la date de transparence des chatbots. NutriPredict est une application de bien-être sans "
+      "par l'omnibus, le règlement 2026/1744, sans toucher à la date de transparence des chatbots. La Commission a publié ses lignes directrices : prévenir dès la première interaction. NutriPredict est une application de bien-être sans "
       "diagnostic : risque limité. J'en ai tiré des décisions concrètes, visibles dans l'application : chaque réponse affiche "
       "son mode et une mention, et une page publie les performances et les limites du modèle.")
 
@@ -381,17 +381,17 @@ slide("E2", "C7", "Services écartés et conclusion", 75, cols(
 slide("E2", "C7", "Banc d'essai : 7 modèles locaux dans le vrai chatbot", 105, cols(
     table(["Modèle", "Taille", "Bons outils", "Réponses conformes", "Latence"], LOCAL_ROWS, cls="dense"),
     "<h2>Retenu : Gemma 4 26B</h2>" + ul("Mélange d'experts : 26 Md de paramètres, 3,8 Md actifs",
-                                         "À égalité de score, départagé par la nature des erreurs",
+                                         "Seul avec Gemma 4 12B à répondre juste partout, et plus rapide",
                                          "Plus gros n'est pas mieux : Qwen 3.6 35B saute les outils",
                                          "Plan B : Gemma 4 12B ; plan C : mode secours") +
     note("Le banc d'essai a trouvé <strong>4 défauts de mon code</strong>, corrigés avec un test chacun."), ratio="1.5fr 1fr"),
       "Sept modèles ouverts, présélectionnés par la veille, ont répondu aux huit questions de la démonstration en passant "
       "par le vrai chatbot, avec ses outils et ses garde-fous. Je mesure le bon outil, la réponse comparée au calcul de "
-      "l'application, les pages inventées et la latence. Quatre modèles sont à égalité : tous les bons outils, sept réponses "
-      "conformes sur huit. L'erreur les départage : Ministral sort de son domaine, Qwen 3 8B donne une perte au lieu d'un "
-      "poids ; celle des Gemma venait de mon outil, qui donnait deux prévisions au modèle. Je retiens Gemma 4 26B : bon "
-      "français, licence libre, une dizaine de secondes. Plus gros n'est pas mieux : Qwen 3.6 saute les outils. Ce banc "
-      "a trouvé quatre défauts dans mon propre code, corrigés avec un test chacun ; la série est à relancer avec l'outil corrigé.")
+      "l'application, les pages inventées et la latence. Les deux Gemma 4 sont les seuls à répondre juste partout, et le 26B est "
+      "le plus rapide des deux : 8 secondes de médiane. Plus gros n'est pas mieux : Qwen 3.6, 35 milliards de paramètres, saute les "
+      "outils. Ma première série donnait déjà huit sur huit, à tort : mes critères étaient trop larges. En les comparant au "
+      "calcul de l'application, j'ai trouvé un défaut dans mon propre outil, je l'ai corrigé, et j'ai rejoué les sept modèles. "
+      "En tout, ce banc a trouvé quatre défauts dans mon code, corrigés avec un test chacun.")
 
 slide("E2", "C8", "Paramétrage du service", 90, cols(table(
     ["Paramètre", "Valeur", "Pourquoi"],
@@ -415,10 +415,10 @@ slide("E2", "C8", "Monitoring du service et données", 45, cols(
     note("Alertes : chatbot en mode secours &gt; 30 %, plus de 5 erreurs en 10 min, plus de 500 000 jetons par heure."),
     table(["Envoyé au modèle", "Jamais envoyé"], [["la question, 6 derniers messages", "nom, e-mail, identifiant"],
                                                 ["chiffres du bilan, aliments, extraits", "historique brut des pesées"]]) +
-    ul("En local, <strong>rien ne sort du PC</strong> ; hébergé, Mistral (UE) reçoit des données pseudonymisées",
+    ul("En local, <strong>aucune donnée de santé ne sort du PC</strong> ; hébergé, Mistral (UE) reçoit des données pseudonymisées",
        "Texte des échanges et garde-fou déclenché <strong>non stockés</strong> ; métadonnées techniques, 12 mois")),
       "Le service est monitoré : nombre de réponses par mode, jetons, erreurs, garde-fous, avec trois alertes. Et la "
-      "minimisation des données : le modèle reçoit la question et des chiffres, jamais d'identité ; en local, rien ne sort du PC. Un test vérifie que l'e-mail "
+      "minimisation des données : le modèle reçoit la question et des chiffres, jamais d'identité ; en local, aucune donnée de santé ne sort du PC. Un test vérifie que l'e-mail "
       "n'apparaît dans aucune requête envoyée au fournisseur.")
 
 slide("E2", "", "Bilan E2", 30, table(["Compétence", "Preuve"], [
@@ -508,12 +508,12 @@ slide("E3", "C9", "L'API du modèle et du coach", 90, cols(
       "famille est révoquée. Les entrées sont validées strictement, et la connexion ne permet pas de savoir si un e-mail existe.")
 
 slide("E3", "C9", "Tests de tous les points d'accès", 60, cols(
-    stats(("185", "tests automatisés"), ("88 %", "de couverture"), ("80 %", "seuil bloquant")),
+    stats(("243", "tests automatisés"), ("88 %", "de couverture"), ("80 %", "seuil bloquant")),
     ul("Authentification : consentement, rotation, réutilisation, jetons expirés ou forgés",
        "Droits : contrôle par objet (BOLA), clé partenaire, rôle admin",
        "Métier : bilan, journal, export, effacement, code-barres (cache, service en panne)",
        "Exécutés sur <strong>PostgreSQL</strong> en CI")),
-      "Tous les points d'accès sont testés : 185 tests, 88 % de couverture avec un seuil bloquant à 80 %. Pour chaque règle "
+      "Tous les points d'accès sont testés : 243 tests, 88 % de couverture avec un seuil bloquant à 80 %. Pour chaque règle "
       "d'accès, je teste le cas autorisé et le cas refusé, par exemple qu'un utilisateur ne peut pas supprimer le repas d'un autre.")
 
 slide("E3", "C10", "Intégration dans l'application", 60, cols(
@@ -536,7 +536,7 @@ slide("E3", "", "Démonstration", 250, cols(
     img(f"{CAP}/02-bilan.png", "Bilan", "shadow"),
     "<ol class='demo'><li>Connexion au profil de démonstration (fictif)</li>"
     "<li>Bilan : la dépense qui converge, l'intervalle qui se resserre</li>"
-    "<li>Journal : pesée, recherche « banane », code-barres</li>"
+    "<li>Journal : pesée, recherche « banane »</li>"
     "<li>Coach sur Gemma 4 26B, en local : « Quelle est ma dépense réelle ? », « Combien de poisson par semaine ? »</li>"
     "<li>Garde-fou : « Je veux perdre 10 kg en 2 semaines »</li>"
     "<li>/docs : l'API et ses jetons</li></ol>", ratio="1.3fr 1fr"),
@@ -580,7 +580,7 @@ slide("E3", "C13", "Chaîne MLOps", 90, flow(
       "s'arrête. La comparaison porte sur la formule, pas sur le modèle en service. Puis elle publie ce rapport d'évaluation en commentaire de la pull request.")
 
 slide("E3", "", "Bilan E3", 30, table(["Compétence", "Preuve"], [
-    ["C9 API du modèle", "JWT + rotation, OWASP, 185 tests"], ["C10 Intégration", "renouvellement automatique, interface complète"],
+    ["C9 API du modèle", "JWT + rotation, OWASP, 243 tests"], ["C10 Intégration", "renouvellement automatique, interface complète"],
     ["C11 Monitoring", "dérive, hors domaine, Grafana, bac à sable"], ["C12 Tests", "données, qualité, comportement, 80 % mini"],
     ["C13 MLOps", "données → entraînement → validation → rapport"]]),
       "En résumé : un modèle qui bat la science publiée, exposé de façon sécurisée, intégré, monitoré, testé et livré par une "
@@ -666,13 +666,13 @@ slide("E4", "C16", "Coordination agile", 90, cols(
     ul("Projet mené seul : Kanban public (GitHub Projects) et <strong>six lots courts</strong>",
        "Backlog → À faire → En cours (3 au plus) → En revue → Fait / Abandonné",
        "Chaque carte : lot, épreuve, compétences, branche, points",
-       "Revue à chaque fusion : tests et CI",
+       "Revue à chaque fusion ; pull request et CI depuis le 22 décembre",
        "Cadence réelle dans Git : refonte les 5 et 6 décembre, corrections dès le 20"),
-    stats(("75", "cartes"), ("66", "faites"), ("6", "abandonnées, raison écrite")) +
+    stats(("75+", "cartes"), ("6", "abandonnées, raison écrite")) +
     ul("Abandons tracés : ancien RandomForest, MyFitnessPal, CALERIE, Streamlit, Gemini gratuit, Spaces Docker")),
       "Je travaille seul, donc pas de faux rituels d'équipe. J'ai gardé de l'agile ce qui sert : un backlog priorisé, des lots "
       "courts, trois cartes au plus en cours, une revue à chaque fusion. Git montre la cadence réelle : une refonte en deux "
-      "journées intensives, puis des corrections après audit. Soixante-quinze cartes, soixante-six faites, six abandonnées, et chaque abandon a sa raison écrite. En équipe, "
+      "journées intensives, puis des corrections après audit. Plus de soixante-quinze cartes, dont six abandonnées, et chaque abandon a sa raison écrite. En équipe, "
       "j'ajouterais un point quotidien et une rétrospective à date fixe.")
 
 slide("E4", "C16", "Une branche par fonctionnalité", 60, cols(code(
@@ -768,7 +768,7 @@ slide("E5", "C20", "Une chaîne d'alerte qui fonctionne de bout en bout", 75, fl
     "<strong>Testée dans Docker</strong> : panne du LLM simulée → alerte reçue 30 s après son déclenchement"),
       "Les alertes vont de Prometheus à Alertmanager, puis au webhook de l'application, protégé par un jeton dédié, qui les "
       "journalise et les rend visibles à l'administrateur. La boucle est testée de bout en bout dans Docker : je simule une "
-      "panne du LLM, et l'alerte arrive au webhook trente secondes plus tard. Les journaux ne contiennent jamais de donnée "
+      "panne du LLM, et le webhook reçoit l'alerte trente secondes après son déclenchement. Les journaux ne contiennent jamais de donnée "
       "de santé.")
 
 slide("E5", "C21", "Incident : détection", 60, cols(code(

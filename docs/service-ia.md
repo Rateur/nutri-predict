@@ -24,7 +24,7 @@ Choix du service hébergé : [benchmark de 5 services](veille/benchmark-services
 |---|---|---|
 | `temperature` | 0,3 | Réponses stables et factuelles, peu de variation entre deux questions identiques |
 | `max_tokens` | 600 | Réponses courtes (consigne : 120 mots) et coût borné |
-| `tool_choice` | `auto` | Le modèle décide s'il a besoin d'un outil |
+| `tool_choice` | `auto` | Le modèle décide s'il a besoin d'un outil (champ ignoré par Ollama, où c'est toujours le cas) |
 | Tours d'outils | 4 au maximum, 5 appels par tour | Évite les boucles et borne la latence (OWASP LLM06, LLM10) |
 | Extraits officiels | recherchés avant l'appel et fournis au modèle | Une page citée absente des extraits est retirée de la réponse |
 | Délai | 20 s hébergé, 90 s local (`LLM_TIMEOUT_SECONDS`) | Au-delà, bascule en mode secours |
@@ -34,14 +34,14 @@ Choix du service hébergé : [benchmark de 5 services](veille/benchmark-services
 
 ## Données impliquées
 
-| Envoyé au modèle (hébergé : au fournisseur ; local : rien ne sort du poste) | Jamais envoyé |
+| Envoyé au modèle (hébergé : au fournisseur ; local : la question reste sur le poste) | Jamais envoyé |
 |---|---|
 | La question de l'utilisateur et les 6 derniers messages | Nom, e-mail, identifiant du compte |
 | Les résultats des outils : chiffres du bilan (dépense, objectif, IMC…), valeurs d'aliments, extraits officiels | Historique complet des pesées, journal brut |
 
 Le texte des échanges n'est pas stocké par l'application ; seules des métadonnées le sont (latence, jetons, outils
-appelés, repli) dans `evenement_chat`, conservées 12 mois. Le garde-fou déclenché n'y figure pas : relié à un compte, ce
-serait une donnée de santé. Il est seulement compté, sans le compte, dans `nutripredict_guardrail_triggers_total`.
+appelés, repli) dans `evenement_chat`, conservées 12 mois. Quand un garde-fou répond, l'échange est enregistré sans
+le compte ni le motif : relié à une personne, ce serait une donnée de santé. Le motif est seulement compté dans `nutripredict_guardrail_triggers_total`.
 
 ## Dépendances et interconnexions
 

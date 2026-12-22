@@ -13,7 +13,7 @@ Projet mené seul : **Kanban et lots courts**, sans prétendre à des rituels d'
 | Pratique | Quand | Trace |
 |---|---|---|
 | Choisir le lot suivant dans le backlog | avant chaque lot | cartes estimées en points, trois au plus « En cours » |
-| Revue | à chaque fusion | tests et CI verts, commit de merge, carte déplacée |
+| Revue | à chaque fusion | tests lancés en local, commit de merge, carte déplacée ; CI sur `dev` et `main` depuis le 5 décembre, sur chaque pull request depuis le 22 |
 | Bilan | fin de lot, ou après un incident | [incidents](incidents/), décisions abandonnées ci-dessous |
 
 **Cadence réelle**, lisible dans Git : première version les 28 et 29 octobre 2026 ; refonte complète en deux journées
@@ -32,7 +32,8 @@ j'ajouterais ce que ce rythme ne permettait pas : un point quotidien et une rét
 - **Git** : `main` toujours stable, `dev` intégration, une branche par sujet (`feature/*`, `fix/*`, `docs/*`,
   `chore/*`), fusion avec commit de merge (`--no-ff`) pour garder la trace de chaque sujet dans l'historique.
 - **CI** : chaque push sur ces branches lance les tests. Depuis le 22 décembre 2026, une branche entre dans `dev` par une
-  pull request, fusionnée une fois la CI verte ; avant, les fusions se faisaient en local.
+  pull request, fusionnée une fois la CI verte ; avant, les fusions se faisaient en local
+  (la « pull request #2 » d'octobre, visible dans l'historique, vient du premier dépôt, remplacé par celui-ci le 5 décembre).
 
 ## Lots
 

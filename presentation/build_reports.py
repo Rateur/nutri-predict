@@ -134,7 +134,8 @@ fiches obsolètes ou sans données nutritionnelles, tri par scans uniques puis `
 requêtes / 5 min) ; elle passe désormais par le CDN (`docs/incidents/2026-12-05-hf-429.md`).
 
 **Base de l'application** — `pipeline/extract_app_db.py` : jointure `entree_journal` / `utilisateur`,
-filtre sur la date servi par l'index `ix_entree_journal_day` (sans lui, PostgreSQL parcourt toute la table), agrégation `SUM` / `COUNT` par le SGBD,
+filtre sur la date servi par l'index `ix_entree_journal_day` (sur 292 000 lignes et sept jours extraits, PostgreSQL
+passe d'un parcours complet à l'index ; sur la petite base de démo, il lit la table, ce qui est normal), agrégation `SUM` / `COUNT` par le SGBD,
 `HAVING` pour écarter les journées vides ; paramètres liés (`:since`), jamais de concaténation de chaîne.
 """),
         ("C3 — Agrégation et nettoyage", f"""
@@ -307,7 +308,7 @@ Fichier `.github/workflows/ci.yml`, déclenché à chaque push sur `main`, `dev`
 | Image Docker | construite (buildx, cache) puis démarrée, `/ready` doit répondre | oui |
 
 Les secrets de test sont générés à chaque exécution ; les rapports JUnit et de couverture sont joints. Première
-exécution sur `main` (5 décembre 2026) : les quatre étapes sont au vert.
+exécution sur `main` (5 décembre 2026) : les quatre étapes d'alors étaient au vert ; le lancement complet a été ajouté ensuite.
 """),
         ("C19 — Livraison continue", """
 Fichier `.github/workflows/cd.yml`, déclenché par un tag `vX.Y.Z`. 1) La CI complète est rejouée. 2) **Packaging** :

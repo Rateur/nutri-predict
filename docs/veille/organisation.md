@@ -34,7 +34,7 @@ Une source n'entre dans la liste que si elle remplit les cinq critères :
 2. **Contenu daté et récent** (moins de 12 mois pour la technique), sourcé, en langue correcte.
 3. **Source structurée** : flux stable, archives consultables.
 4. **Accessible** : gratuite, sans compte, lisible au lecteur d'écran.
-5. **Recoupable** : toute information réglementaire est vérifiée dans le texte officiel (EUR-Lex, Légifrance, site de la CNIL) avant d'être reprise.
+5. **Recoupable** : toute information réglementaire est vérifiée à la source officielle (texte sur EUR-Lex ou Légifrance, page de la Commission ou de la CNIL) avant d'être reprise.
 
 ## Diffusion
 
