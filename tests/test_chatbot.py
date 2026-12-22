@@ -346,6 +346,9 @@ def test_summary_is_joined_when_the_question_is_about_the_person(client, headers
     reply = client.post("/api/v1/chat", headers=headers, json={"message": message, "history": history}).json()
     system = " ".join(m["content"] for m in sent[0] if m["role"] == "system")
     assert ("objectif_calorique" in system) is joined and ("get_user_summary" in reply["tools"]) is joined
+    # Banc du 22/12 : la prévision jointe ne disait pas son écart, un modèle l'adaptait de tête (81,2 kg au lieu de 79,7).
+    assert bool(re.search(r'"ecart_kcal_de_la_prevision": -?\d+, "prevision": \{', system)) is joined
+    assert ("forecast_weight pour un autre écart calorique" in system) is joined
 
 
 def _mock_llm(monkeypatch, handler):
