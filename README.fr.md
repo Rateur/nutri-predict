@@ -126,7 +126,7 @@ flowchart LR
     change["Données ou ml/ modifiés,<br/>1er du mois"] --> mlops["Tests des données, entraînement,<br/>validation, rapport"]
 ```
 
-- **478 tests**, 90 % de couverture, exécutés sur PostgreSQL en CI. Chaque exécution est publique dans [Actions](https://github.com/Rateur/nutri-predict/actions).
+- **528 tests**, 90 % de couverture, exécutés sur PostgreSQL en CI. Chaque exécution est publique dans [Actions](https://github.com/Rateur/nutri-predict/actions).
 - **Sécurité** : jetons de 15 minutes avec rotation, contrôle d'accès par objet, données de santé chiffrées en AES-256-GCM, CSP stricte, image non root, Top 10 OWASP API et LLM.
 - **Supervision** : la chaîne d'alerte est testée de bout en bout dans Docker. Trois vrais incidents, dont deux trouvés grâce à elle, sont [documentés](docs/incidents) avec leur correctif et leur test de non-régression.
 
@@ -141,7 +141,7 @@ Sept modèles ouverts ont répondu aux huit questions de la démo en passant par
 | Gemma 4 12B | 8/8 | 8/8 | 9,4 s |
 | gpt-oss 20B | 8/8 | 6/8 | 7,6 s |
 
-Conforme : le chiffre est celui du calcul de l'application ou de la recommandation officielle. Trois modèles répondent juste partout. Gemma 4 26B est retenu : 8/8 dans les deux séries de mesures. Plus gros n'est pas mieux : Ministral 8B fait 8/8, gpt-oss 20B 6/8. Tous les résultats : [docs/veille/modeles-locaux.md](docs/veille/modeles-locaux.md). Sans carte graphique, le même code fonctionne avec l'API de Mistral.
+Conforme : le chiffre est celui du calcul de l'application ou de la recommandation officielle. Trois modèles répondent juste partout. Gemma 4 26B est retenu : 8/8 dans les deux dernières séries de mesures. Plus gros n'est pas mieux : Ministral 8B fait 8/8, gpt-oss 20B 6/8. Tous les résultats : [docs/veille/modeles-locaux.md](docs/veille/modeles-locaux.md). Sans carte graphique, le même code fonctionne avec l'API de Mistral.
 
 ## Pour le jury
 
@@ -161,7 +161,7 @@ Votre poids, vos mensurations et vos antécédents sont chiffrés en base. Avec 
 
 ## Versions
 
-- **[2.4.0](https://github.com/Rateur/nutri-predict/releases/tag/v2.4.0)** : le coach part de votre bilan, et la prévision demandée (« 300 kcal de moins, dans 3 mois ») est calculée par l'application, jamais par le modèle de langage. La recherche donne le bon aliment en premier, le premier jour est guidé, et le Journal n'efface plus une saisie en cours. Les rapports se lisent sur le site.
+- **[2.4.0](https://github.com/Rateur/nutri-predict/releases/tag/v2.4.0)** : le coach part de votre bilan, et la prévision demandée (« 300 kcal de moins, dans 3 mois ») est calculée par l'application, jamais par le modèle de langage. Les aliments courants sortent en premier dans la recherche, le premier jour est guidé, et un chargement lent n'efface plus la saisie du Journal. Les rapports se lisent sur le site.
 - **[2.3.3](https://github.com/Rateur/nutri-predict/releases/tag/v2.3.3)** : une relecture complète du projet. Les garde-fous du coach reconnaissent les formulations courantes, aucune perte n'est proposée sous un IMC de 18,5, rien ne passe d'un compte à l'autre, et `/docs` marche sans internet.
 - **[2.3.2](https://github.com/Rateur/nutri-predict/releases/tag/v2.3.2)** : l'interface ne déconnecte plus l'utilisateur quand deux appels renouvellent la session en même temps (le Journal, 15 minutes après la connexion).
 - **[2.3.1](https://github.com/Rateur/nutri-predict/releases/tag/v2.3.1)** : l'interface corrigée après un audit d'accessibilité WCAG 2.2 (focus visible, erreurs affichées et reliées aux champs, lisible à 320 px, graphiques nommés par leurs chiffres) ; en mode secours, une question sur un aliment n'est plus prise pour une question d'objectif.

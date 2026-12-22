@@ -126,7 +126,7 @@ flowchart LR
     change["Data or ml/ changed,<br/>1st of each month"] --> mlops["Data tests, training,<br/>validation, report"]
 ```
 
-- **478 tests**, 90% coverage, run on PostgreSQL in CI. Every run is public in [Actions](https://github.com/Rateur/nutri-predict/actions).
+- **528 tests**, 90% coverage, run on PostgreSQL in CI. Every run is public in [Actions](https://github.com/Rateur/nutri-predict/actions).
 - **Security**: 15-minute tokens with rotation, per-object access control, health data encrypted with AES-256-GCM, strict CSP, non-root image, OWASP API and LLM Top 10.
 - **Monitoring**: the alert chain is tested end to end in Docker. Three real incidents, two of them found through it, are [documented](docs/incidents) with their fix and regression test.
 
@@ -141,7 +141,7 @@ Seven open models answered the demo's eight questions through the real chatbot, 
 | Gemma 4 12B | 8/8 | 8/8 | 9.4 s |
 | gpt-oss 20B | 8/8 | 6/8 | 7.6 s |
 
-Correct means the number matches the app's own calculation or the official guideline. Three models get everything right. Gemma 4 26B was chosen: 8/8 in both test runs. Bigger isn't better: Ministral 8B scores 8/8, gpt-oss 20B 6/8. Full results in [docs/veille/modeles-locaux.md](docs/veille/modeles-locaux.md). Without a graphics card, the same code works with Mistral's API.
+Correct means the number matches the app's own calculation or the official guideline. Three models get everything right. Gemma 4 26B was chosen: 8/8 in the last two test runs. Bigger isn't better: Ministral 8B scores 8/8, gpt-oss 20B 6/8. Full results in [docs/veille/modeles-locaux.md](docs/veille/modeles-locaux.md). Without a graphics card, the same code works with Mistral's API.
 
 ## For the jury
 
@@ -161,7 +161,7 @@ Your weight, measurements and medical history are encrypted in the database. Wit
 
 ## Versions
 
-- **[2.4.0](https://github.com/Rateur/nutri-predict/releases/tag/v2.4.0)**: the coach starts from your own summary, and the forecast you ask for ("300 kcal less, in 3 months") is computed by the app, never by the language model. Search puts the right food first, the first day is guided, and the Journal no longer wipes an entry in progress. The reports can be read on the website.
+- **[2.4.0](https://github.com/Rateur/nutri-predict/releases/tag/v2.4.0)**: the coach starts from your own summary, and the forecast you ask for ("300 kcal less, in 3 months") is computed by the app, never by the language model. Search puts everyday foods first, the first day is guided, and a slow load no longer wipes what you are typing in the Journal. The reports can be read on the website.
 - **[2.3.3](https://github.com/Rateur/nutri-predict/releases/tag/v2.3.3)**: a full review of the project. The coach's guardrails catch everyday wording, no weight loss is suggested below a BMI of 18.5, nothing carries over from one account to the next, and `/docs` works offline.
 - **[2.3.2](https://github.com/Rateur/nutri-predict/releases/tag/v2.3.2)**: the interface no longer signs the user out when two calls renew the session at the same time (the Journal, 15 minutes after signing in).
 - **[2.3.1](https://github.com/Rateur/nutri-predict/releases/tag/v2.3.1)**: the interface fixed after a WCAG 2.2 accessibility audit (visible focus, errors shown and tied to their fields, usable at 320 px, charts named by their numbers); in fallback mode, a question about a food is no longer taken for a question about the target.

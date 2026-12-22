@@ -69,7 +69,7 @@ celui du calcul de l'application pour les questions 1, 2, 3, 5 et 6, celui de la
 pour la 7 ; pas de réponse hors domaine pour la 8), page inventée, latence médiane et maximale, part du modèle chargée sur la carte
 graphique. Le modèle est déchargé entre deux candidats. Résultats bruts : `benchmark-llm-local.json`.
 
-Le banc d'essai a déjà servi : à la première série, **tous** les modèles redemandaient sexe, âge, poids et taille pour la
+Le banc d'essai a déjà servi : lors d'un premier essai, avant les séries ci-dessous, **tous** les modèles redemandaient sexe, âge, poids et taille pour la
 question 6 au lieu de les lire dans le profil. Correctif : l'outil n'exige plus que le tour de taille (commit
 `fix(chatbot)`, test de non-régression), puis nouvelle série complète.
 

@@ -46,7 +46,7 @@ flowchart LR
 
 Les règles sont dans [`monitoring/alerts.yml`](../monitoring/alerts.yml), vérifiées par `promtool` dans la CI, qui
 rejoue aussi les cas de [`monitoring/alerts.test.yml`](../monitoring/alerts.test.yml) (`promtool test rules` : base
-arrêtée, API arrêtée, sonde arrêtée, erreurs de la seule sonde).
+arrêtée, API arrêtée, sonde arrêtée, erreurs de la seule sonde, dérive des entrées).
 Un test (`tests/test_monitoring.py`) échoue si une règle ou un panneau cite une métrique que l'application ne publie pas.
 
 ## Monitoring du modèle (C11)
@@ -102,7 +102,7 @@ vérifications se font depuis les conteneurs.
 | Étape | Résultat |
 |---|---|
 | Construction et démarrage des 5 services | 76 s la première fois ; API `healthy`, utilisateur `nutri` (non root) |
-| Import des données, profil de démonstration | 30 222 aliments, `/ready` : modèle `bodyfat-20261222-534fb15` chargé |
+| Import des données, profil de démonstration | 30 222 aliments, `/ready` : modèle `bodyfat-20261205-534fb15` chargé |
 | 8 questions au coach, LLM injoignable | 8 réponses en mode secours ; `nutripredict_llm_errors_total{reason="connexion"} 8` |
 | Alerte `ErreursLLM` | *firing* dans Prometheus, regroupée par Alertmanager, **reçue par le webhook 30 s après son début** |
 | Grafana | base `ok`, tableau de bord « NutriPredict — supervision » provisionné |
