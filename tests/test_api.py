@@ -359,11 +359,20 @@ def test_food_search_prefers_the_base_food(client):
                  group="fruits", kcal=132),
             Food(source="ciqual", source_id="13005", name="Banane, chair sans peau, crue",
                  name_search="banane, chair sans peau, crue", group="fruits", kcal=90),
+            Food(source="ciqual", source_id="18066", name="Thé, feuille", name_search="the, feuille", group="boissons",
+                 kcal=232),
+            Food(source="ciqual", source_id="18155", name="Thé infusé, sans sucres ajoutés",
+                 name_search="the infuse, sans sucres ajoutes", group="boissons", kcal=0.4),
+            Food(source="ciqual", source_id="23421", name="Pâte brisée, cuite", name_search="pate brisee, cuite",
+                 group="céréales", kcal=473),
+            Food(source="ciqual", source_id="25154", name="Pâtes fraîches, cuites", name_search="pates fraiches, cuites",
+                 group="céréales", kcal=198),
         ])
         session.commit()
     headers = auth(register(client, "banane@test.fr"))
-    names = [f["name"] for f in client.get("/api/v1/foods/search", params={"q": "banane"}, headers=headers).json()]
-    assert names[0] == "Banane, chair sans peau, crue"
+    for q, first in (("banane", "Banane, chair sans peau, crue"), ("banane de 120 g", "Banane, chair sans peau, crue"),
+                     ("thé", "Thé infusé, sans sucres ajoutés"), ("200 g de pâtes cuites", "Pâtes fraîches, cuites")):
+        assert client.get("/api/v1/foods/search", params={"q": q}, headers=headers).json()[0]["name"] == first, q
 
 
 def test_food_search_ignores_punctuation_and_quantities(client):

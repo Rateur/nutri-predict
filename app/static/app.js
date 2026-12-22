@@ -312,7 +312,7 @@ function renderSummary(sum) {
   const noted = sum.historique.slice(-29, -1).filter((p) => p.apport != null).length;
   const guided = !sum.profil.antecedents.includes("tca");   // aucune consigne de contrôle quotidien après un tel antécédent
   if (d.fiable) {
-    detail.append("La formule annonçait ", h("s", {}, `${fmt(d.theorique)} kcal`), `. Mesurée sur ${d.pesees} pesées en ${d.jours} jours, à ± ${fmt((d.haute - d.basse) / 2)} kcal près.`);
+    detail.append("La formule annonçait ", h("s", {}, `${fmt(d.theorique)} kcal`), `. Mesurée sur ${d.pesees} pesées en ${d.jours} jours, à ± ${fmt((d.haute - d.basse) / 2)} kcal près si tous vos repas sont notés.`);
   } else {
     detail.append(`Calculée par la formule de Mifflin-St Jeor. La mesure tirée de vos pesées et de vos repas est encore à ± ${fmt((d.haute - d.basse) / 2)} kcal près ; sous ± 300 kcal, elle prendra le relais.`);
     if (guided && sum.historique.length > 28 && noted < 24) detail.append(` Vos repas sont notés ${noted} jours sur les 28 derniers : il en faut presque tous.`);

@@ -11,12 +11,13 @@ from collections import Counter
 STOPWORDS = set("""a au aux avec ce ces dans de des du elle en et eux il je la le les leur lui ma mais me meme mes moi
 mon ne nos notre nous on ou par pas pour qu que qui sa se ses son sur ta te tes toi ton tu un une vos votre vous
 c d j l m n s t y est sont ete etre avoir fait plus moins comme si tout tous toute toutes cette cet aussi
-quoi quel quelle quels quelles combien comment pourquoi faut dois peux puis""".split())
+quoi quel quelle quels quelles combien comment pourquoi faut dois peux puis
+faire assez trop bien vite quand depuis deux semaine semaines mois temps""".split())
 
 
 # Mots de la question dits autrement dans le document, ou qui égarent la recherche (« verre » n'y est que d'alcool).
-SYNONYMS = {"boire": ("boisson",), "bois": ("boisson",), "vin": ("alcool",), "biere": ("alcool",), "verre": (), "verres": (),
-            "manger": ()}
+SYNONYMS = {"boire": ("boisson",), "bois": ("boisson",), "vin": ("alcool",), "biere": ("alcool",), "bieres": ("alcool",),
+            "verre": (), "verres": (), "manger": ()}
 TITLE = 120   # un passage commence par son titre, puis sa recommandation principale
 # Le rapport raconte aussi comment les messages ont été testés (« mort, maladie, guerre… ») : le coach ne lit que ses
 # recommandations finales et leurs repères. L'API de données garde les 102 passages.

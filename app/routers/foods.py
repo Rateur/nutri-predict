@@ -18,7 +18,8 @@ router = APIRouter(prefix="/api/v1/foods", tags=["Aliments"])
 
 
 # « 150 g », « 200g », « 1 500 g », « 12,5 g », « 1 kg » : le nombre entier, puis l'unité.
-QUANTITY = re.compile(r"(?<![\d.,])(?P<n>\d{1,3}(?: \d{3})+|\d+(?:[.,]\d+)?) ?(?P<unit>kg|kilos?|g(?:r|rammes?)?|ml|cl|l)\b")
+QUANTITY = re.compile(r"(?:\bde )?"   # « une pomme de 150 g » cherche « pomme », pas « pomme de »
+                      r"(?<![\d.,])(?P<n>\d{1,3}(?: \d{3})+|\d+(?:[.,]\d+)?) ?(?P<unit>kg|kilos?|g(?:r|rammes?)?|ml|cl|l)\b")
 LEADING = re.compile(r"^\W*(?:\d+\W+)?(?:de la|de l|de|du|des|d|la|le|les|l|une|un)?\b\W*")
 
 
@@ -33,13 +34,13 @@ def search_foods(session: Session, q: str, limit: int) -> list[Food]:
     exact, one = " ".join(words), " ".join(singular)
     # D'abord l'aliment de base (« banane, crue » avant « banane plantain »), puis les noms qui commencent par la
     # recherche, puis par son premier mot ; à rang égal, Ciqual (aliments génériques) avant les produits de marque,
-    # l'aliment moyen d'abord et la poudre en dernier.
+    # l'aliment moyen d'abord ; la poudre, la feuille sèche et l'allégé en dernier.
     plain = func.replace(Food.name_search, ",", "")   # « riz blanc cuit » vise « riz blanc, cuit », pas « riz blanc étuvé, cuit »
     base = or_(*(Food.name_search.like(f"{k},%") | plain.like(f"{k} cru%") for k in {exact, one}))
-    rank = case((and_(base, Food.source == "ciqual"), 0),
-                (plain.like(f"{exact}%"), 1), (plain.like(f"{one}%"), 2), (Food.name_search.like(f"{singular[0]}%"), 3), else_=4)
-    usual = case((Food.name_search.like("%aliment moyen%"), 0),
-                 (or_(*(Food.name_search.like(f"%{w}%") for w in ("poudre", "moulu", "lyophilis"))), 2), else_=1)
+    odd = or_(*(Food.name_search.like(f"%{w}%") for w in ("poudre", "moulu", "lyophilis", ", feuille", "allege")))
+    rank = case((and_(base, Food.source == "ciqual", ~odd), 0), (plain.like(f"{exact}%"), 1), (plain.like(f"{one}%"), 2),
+                (Food.name_search.like(f"{words[0]}%"), 3), (Food.name_search.like(f"{singular[0]}%"), 4), else_=5)
+    usual = case((odd, 2), (Food.name_search.like("%aliment moyen%"), 0), else_=1)
     stems = [w[:-1] if len(w) > 4 and w.endswith("s") else w for w in useful]
     return session.scalars(select(Food).where(and_(*(Food.name_search.like(f"%{w}%") for w in stems)))
                            .order_by(rank, case((Food.source == "ciqual", 0), else_=1), usual, Food.name).limit(limit)).all()
