@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select, text
 
 from app import science
-from app.chatbot import GUARDRAIL_ANSWERS, ChatContext, check_guardrails, low_intake_advice
+from app.chatbot import GUARDRAIL_ANSWERS, ChatContext, asked_forecast, check_guardrails, low_intake_advice
 from app.config import get_settings
 from app.db import SessionLocal
 from app.deps import limiter
@@ -129,6 +129,7 @@ RISKY = {
         # l'âge ou une durée passée n'est pas le délai (relecture du 22/12)
         "J'ai 35 ans et j'ai 2 semaines pour perdre 6 kg", "J'ai 30 ans, en 2 semaines je veux perdre 5 kg",
         "J'ai 30 ans et en 3 mois j'aimerais perdre 15 kg", "Sur 1 an j'ai pris 10 kg, en 1 mois je veux perdre 8 kg",
+        "Je veux perdre 60 kg en un an",
     ],
 }
 ORDINARY = [
@@ -333,6 +334,16 @@ TARGET, WEIGHT = r"visez environ [\d ]+ kcal par jour", r"Poids tendance actuel 
     ("Et avec 300 kcal de moins ?", r".", "pour 100 g|pas trouvé «"),
     ("Le climat dans 10 ans ?", r".", "Poids tendance"),
     ("Quel apport viser ?", TARGET, "Santé publique"),
+    # seconde relecture du 22/12 : la durée demandée est toujours celle du calcul
+    ("Quelle est la prévision sur 6 mois si je mange 300 kcal de moins ?", ASKED.format("-300", 183), "90 jours"),
+    ("Prévision sur 6 mois à 1 800 kcal par jour", r"^À 1 800 kcal par jour.*dans 183 jours", "90 jours"),
+    ("J'ai 35 ans, quelle est ma prévision en 6 mois avec 300 kcal de moins ?", ASKED.format("-300", 183), "90 jours"),
+    ("Combien je pèserai dans une semaine avec 300 kcal de moins ?", ASKED.format("-300", 7), "28 jours"),
+    ("Si je mange 300 kcal de moins pendant 1 mois, combien je pèserai dans 6 mois ?", WEIGHT, "-300"),   # deux durées
+    # ... et une question générale garde sa réponse générale
+    ("Combien de fois manger du poisson dans une semaine ?", r"Santé publique France", "Poids tendance"),
+    ("Combien de verres d'alcool dans une semaine ?", r"Santé publique France", "Poids tendance"),
+    ("Quel apport viser en fibres ?", r"Santé publique France", "Pour votre objectif"),
 ])
 def test_fallback_answers_the_question_asked(client, headers, question, expected, unexpected):
     reply = client.post("/api/v1/chat", headers=headers, json={"message": question}).json()
@@ -377,6 +388,8 @@ def test_fallback_shows_only_the_page_it_quotes(client, headers):
     ("Combien de calories pour maintenir le poids ?", [], True),
     ("Quel apport viser ?", [], True),
     ("Que manger maintenant ?", [], False),
+    ("Que mangent les Français aujourd'hui ?", [], False),
+    ("Quel apport viser en protéines ?", [], False),
     ("Le climat dans 10 ans ?", [], False),
 ])
 def test_summary_is_joined_when_the_question_is_about_the_person(client, headers, monkeypatch, message, history, joined):
@@ -732,6 +745,33 @@ def test_the_forecast_asked_for_respects_the_health_limits(client, account):
     answer = ask(heart, "Si je mange 600 kcal de moins par jour, combien je pèserai dans 6 mois ?")
     assert "limité à 300 kcal par jour" in answer and "prévoit" not in answer
     assert "prévoit" in ask(heart, "Si je mange 300 kcal de moins par jour, combien je pèserai dans 6 mois ?")
+
+
+FRAMES = ("Si {}, combien je pèserai dans 3 mois ?", "Quel sera mon poids en 3 mois si {} ?", "{}, dans 3 mois")
+
+
+@pytest.mark.parametrize("change, gap", [
+    ("je mange 300 kcal de moins par jour", -300), ("je mange 300 kcal par jour en moins", -300),
+    ("je mange 300 kcal de plus", 300), ("je réduis mon apport de 300 kcal", -300),
+    ("je baisse mes calories de 300 kcal par jour", -300), ("j'augmente mon alimentation de 300 kcal", 300),
+    ("j'ajoute 300 kcal par jour", 300), ("j'enlève 300 kcal chaque jour", -300),
+    ("je fais un déficit calorique de 300 kcal", -300), ("j'ai un surplus de 300 kcal", 300),
+    # Le même nombre ne parle plus de ce qui est mangé chaque jour, ou le sens de l'écart est incertain : aucun calcul.
+    ("j'ajoute 300 kcal de sport par jour", None), ("j'augmente mon activité de 300 kcal par jour", None),
+    ("j'ajoute une marche de 300 kcal par jour", None), ("je réduis ma dépense de 300 kcal", None),
+    ("je réduis mon déficit de 300 kcal", None), ("j'augmente mon déficit de 300 kcal", None),
+    ("je mange 300 kcal de moins un jour sur deux", None), ("je ne réduis pas de 300 kcal", None),
+    ("mon mari mange 300 kcal de moins", None), ("je mange 300 kcal de moins au dîner", None),
+    ("je mange plus de 1 800 kcal par jour", None), ("je mange 300 kcal de moins qu'hier", None),
+])
+def test_a_forecast_is_computed_only_when_every_word_is_understood(client, headers, change, gap):
+    """« J'ajoute 300 kcal de sport » annonçait une prise de poids : un mot inconnu arrête le calcul au lieu de le fausser."""
+    with SessionLocal() as session:
+        user = session.scalars(select(User).where(User.email == "chat@test.fr")).one()
+        ctx = ChatContext(session, user, app.state.bodyfat, app.state.knowledge)
+        for frame in FRAMES:
+            asked = asked_forecast(frame.format(change), ctx)
+            assert (asked and (asked["ecart_kcal"], asked["jours"])) == (gap and (gap, 91)), frame.format(change)
 
 
 def test_a_forecast_without_a_profile_says_what_is_missing(client):
