@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Lance la démonstration NutriPredict en une commande : modèle local (Ollama), application, navigateur.
 

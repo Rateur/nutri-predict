@@ -63,7 +63,7 @@ jobs:
       - name: Notes de version
         run: |
           {
-            echo "Image : \`ghcr.io/${{ github.repository }}:${GITHUB_REF_NAME#v}\` (digest \`${{ needs.packaging.outputs.digest }}\`)"
+            echo "Image : \`ghcr.io/${GITHUB_REPOSITORY,,}:${GITHUB_REF_NAME#v}\` (digest \`${{ needs.packaging.outputs.digest }}\`)"
             echo
             echo "\`\`\`bash"
             echo "bash scripts/start.sh        # Linux ; Windows : powershell -ExecutionPolicy Bypass -File scripts\start.ps1"
