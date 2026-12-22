@@ -63,3 +63,14 @@ def test_site_figures_come_from_their_source():
         assert (check_guardrails(scenario["q"]) is not None) == stopped, key
         if stopped:
             assert plain(scenario["normal"]["answer"]) == plain(GUARDRAIL_ANSWERS[check_guardrails(scenario["q"])])
+
+
+def test_install_commands_work_as_copied():
+    """Il manquait « cd nutri-predict » : le script n'existait pas dans le dossier courant, et le bouton copiait les
+    commandes Windows et Linux ensemble."""
+    for t in (site_build.FR, site_build.EN):
+        blocks = re.findall(r"<pre><code>(.*?)</code></pre>", site_build.render(t, DATA), re.S)
+        assert [block.splitlines()[:2] for block in blocks] == [
+            ["git clone https://github.com/Rateur/nutri-predict", "cd nutri-predict"]] * 2
+        assert [block.splitlines()[2:] for block in blocks] == [[".\\scripts\\start.ps1"], ["bash scripts/start.sh"]]
+        assert (ROOT / "scripts" / "start.ps1").exists() and (ROOT / "scripts" / "start.sh").exists()

@@ -71,10 +71,13 @@ a:hover { text-decoration-thickness: 4px; }
 }
 .button:hover { background: var(--muted); }
 .button:active { transform: translateY(2px); }
-.hero-title { grid-column: 5 / -1; grid-row: 2; align-self: center; font-size: var(--step-display); line-height: 0.95; letter-spacing: -0.015em; padding-top: 6vh; }
+/* Taille plafonnée pour que chaque moitié du titre tienne sur une ligne : l'anglais, plus long, passait sur quatre. */
+.hero-title { grid-column: 5 / -1; grid-row: 2; align-self: center; font-size: min(var(--step-display), 7.2vw); line-height: 0.95; letter-spacing: -0.015em; padding-top: 6vh; }
+.hero-title:lang(en) { font-size: min(var(--step-display), 6.3vw); }
 .hero-title .line { display: block; overflow: hidden; padding-bottom: 0.14em; margin-bottom: -0.08em; }   /* jambages du « p » non rognés */
 .hero-title .line > span { display: block; }
-.hero-picture { grid-column: 5 / -1; grid-row: 3; margin: 6vh 0 0; position: relative; height: 34svh; min-height: 220px; }
+/* 104 px : la moitié haute du bloc jaune, qui dépasse au-dessus de la gravure, ne touche jamais le titre. */
+.hero-picture { grid-column: 5 / -1; grid-row: 3; margin: max(6vh, 104px) 0 0; position: relative; height: 34svh; min-height: 220px; }
 .hero-picture img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
 .figure-block {
   position: absolute; z-index: 1; left: 0; top: 0; transform: translateY(-50%); width: min(290px, 70%);
@@ -267,6 +270,7 @@ th, td { text-align: left; padding: 14px 16px 14px 0; vertical-align: top; }
 .ruler .measure { stroke: var(--ink); stroke-width: 2.5; fill: none; }
 .ruler .mark { fill: var(--yolk); stroke: var(--ink); stroke-width: 1; }
 .ruler text { font-size: 12px; font-family: inherit; fill: var(--muted); font-variant-numeric: tabular-nums; }
+.ruler .missed { fill: none; }
 .ruler .ours { fill: var(--ink); font-weight: 700; }
 
 /* ---------- À propos : le portrait en lettrine ---------- */
@@ -284,13 +288,17 @@ th, td { text-align: left; padding: 14px 16px 14px 0; vertical-align: top; }
 .strip div { overflow: hidden; }
 .strip img { width: 100%; height: 100%; object-fit: cover; }
 .band { background: var(--yolk); color: var(--ink); padding: 72px var(--margin) 80px; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gap); position: relative; }
-.band-text { grid-column: 1 / 9; }
+.band-text { grid-column: 1 / -1; }
 .band h2 { font-size: var(--step-lead); letter-spacing: -0.02em; margin-bottom: 24px; }
 .band-statement { font-size: var(--step-lead); line-height: 1.2; letter-spacing: -0.01em; font-weight: 600; max-width: 26ch; }
 .band-statement a { text-decoration-thickness: 4px; text-underline-offset: 6px; }
 .band p:not(.band-statement) { margin-top: 32px; max-width: 52ch; }
 .band pre { position: relative; margin: 28px 0 0; background: var(--ink); color: var(--field-ink); padding: 20px 22px; overflow-x: auto; font-size: var(--step-small); line-height: 1.6; }
 .band code { font-family: monospace; }
+.commands { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr)); gap: 28px 24px; margin-top: 36px; }
+.commands > div { position: relative; }
+.commands h3 { font: 700 var(--step-small)/32px Luciole, sans-serif; letter-spacing: 0; margin: 0; }
+.commands pre { margin-top: 4px; }
 
 /* ---------- Pied de page ---------- */
 .footer { background: var(--field); color: var(--field-ink); min-height: 85svh; display: grid; grid-template-rows: auto 1fr auto auto; padding: 40px var(--margin) 24px; }
@@ -357,9 +365,9 @@ th, td { text-align: left; padding: 14px 16px 14px 0; vertical-align: top; }
 .demo figcaption { margin-top: 12px; font-size: var(--step-small); }
 .needs { font-size: var(--step-small); font-weight: 600; }
 /* ---------- Copier la commande d'installation ---------- */
-.copy { position: absolute; top: 10px; right: 10px; font: inherit; font-size: var(--step-small); font-weight: 600; color: var(--ink); background: var(--yolk); border: 0; padding: 6px 12px; cursor: pointer; }
-.copy:hover { background: var(--field-soft); }
-.copy:focus-visible { outline: 2px solid var(--yolk); outline-offset: 2px; }
+.copy { position: absolute; top: 0; right: 0; height: 36px; font: inherit; font-size: var(--step-small); font-weight: 600; color: var(--field-ink); background: var(--ink); border: 0; padding: 0 16px; cursor: pointer; }
+.copy:hover { text-decoration: underline; text-underline-offset: 3px; }
+.copy:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
 /* ---------- Mentions légales : une colonne de lecture, sans ornement ---------- */
 .page-head { display: flex; justify-content: space-between; align-items: center; gap: 24px; padding: 28px var(--margin); }
@@ -425,6 +433,7 @@ th, td { text-align: left; padding: 14px 16px 14px 0; vertical-align: top; }
   .nav { grid-column: 1 / -1; grid-row: 2; margin-top: 16px; gap: 4px 20px; }
   .nav .lang { margin-left: 0; }
   .hero-title { grid-column: 1 / -1; grid-row: 3; font-size: clamp(2.2rem, 9.6vw, 5rem); line-height: 0.95; padding-top: 10vh; }
+  .hero-title:lang(en) { font-size: clamp(2rem, 8.6vw, 5rem); }
   .hero-talk { grid-column: 1 / -1; grid-row: 4; padding-top: 24px; }
   .hero-lede { max-width: 30ch; }
   .button { display: block; text-align: center; }
@@ -474,7 +483,6 @@ th, td { text-align: left; padding: 14px 16px 14px 0; vertical-align: top; }
 }
 @media (max-width: 520px) { .calc-form { grid-template-columns: 1fr; } }
 @media (max-width: 600px) {
-  .band pre { padding-top: 52px; }   /* le bouton Copier ne cache plus la commande */
   .hall text { font-size: 26px; }    /* textes des figures lisibles sur téléphone */
   .hall .curve-label { transform: translateY(-10px); }
   .scatter .ticks text, .scatter .axis { font-size: 22px; }
