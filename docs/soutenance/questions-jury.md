@@ -4,8 +4,8 @@ Réponses courtes (30 secondes), suivies de la preuve à montrer. Règle d'or : 
 
 ## Données (E1)
 
-1. **Vos données sont-elles réelles ?** Oui. Le modèle est entraîné sur 11 707 adultes de l'enquête NHANES dont la masse
-   grasse a été **mesurée** par DXA (CDC, domaine public). Aucune cible n'est simulée. *Montrer `quality_report.json`.*
+1. **Vos données sont-elles réelles ?** Oui. Le modèle est entraîné sur 9 281 adultes et testé sur 2 426 autres, tous de
+   l'enquête NHANES : leur masse grasse a été **mesurée** par DXA (CDC, domaine public). Aucune cible n'est simulée. *Montrer `quality_report.json`.*
 2. **Pourquoi des données américaines ?** C'est la seule grande base ouverte avec une mesure DXA et des mensurations.
    C'est une limite assumée, écrite dans la fiche du modèle ; la validation sur une population française est la première
    condition de la PoC.
@@ -94,7 +94,7 @@ Réponses courtes (30 secondes), suivies de la preuve à montrer. Règle d'or : 
 30. **Quelles protections OWASP ?** Contrôle par objet (aucun identifiant d'utilisateur dans les routes), validation stricte
     (champs inconnus refusés), limitation de débit, réponse identique pour e-mail inconnu ou mauvais mot de passe, CSP
     stricte, en-têtes de sécurité, codes-barres validés avant tout appel externe.
-31. **Comment testez-vous ?** 478 tests, dont 24 parcours dans un vrai Chrome, 90 % de couverture, seuil bloquant à 80 %,
+31. **Comment testez-vous ?** 528 tests, dont 24 parcours dans un vrai Chrome, 90 % de couverture, seuil bloquant à 80 %,
     exécutés sur PostgreSQL en CI.
 32. **Que fait votre CI ?** Lint, tests sur PostgreSQL, couverture, vérification des règles d'alerte, construction et
     démarrage de l'image.
@@ -113,7 +113,7 @@ Réponses courtes (30 secondes), suivies de la preuve à montrer. Règle d'or : 
     avec un lecteur d'écran et ses utilisateurs.
 37. **Comment avez-vous travaillé en agile seul ?** Kanban public, six lots courts, une branche par sujet, une revue à chaque
     fusion. Git montre la cadence réelle : une refonte en deux journées intensives les 5 et 6 décembre, puis des versions
-    étiquetées, de la 2.0.0 à la 2.3.3. Les pistes écartées sont tracées avec leur raison. En équipe, j'ajouterais
+    étiquetées, de la 2.0.0 à la 2.4.0. Les pistes écartées sont tracées avec leur raison. En équipe, j'ajouterais
     un point quotidien et une rétrospective à date fixe.
 
 ## Monitoring et incident (E5)

@@ -9,7 +9,7 @@
 x-app: &app
   build: .
   # Par défaut, l'image publiée et testée en CI ; « start.sh --build » construit une image « local ».
-  image: ghcr.io/rateur/nutri-predict:${NUTRI_VERSION:-2.3.3}
+  image: ghcr.io/rateur/nutri-predict:${NUTRI_VERSION:-2.4.0}
   env_file: .env
   logging: {driver: local}   # journaux tournants, taille bornée par Docker
 

@@ -97,7 +97,7 @@ FR = {
     "hall_rule": "règle des 7 700 kcal", "hall_model": "modèle de Hall", "hall_x": "mois",
     "hall_gap": "À 12 mois : {hall} kg selon Hall, {rule} kg selon la règle.",
     "model_title": "Appris sur de vrais scanners",
-    "model_text": "Le modèle estime la masse grasse. Il a appris sur 11 707 adultes passés au scanner (enquête américaine "
+    "model_text": "Le modèle estime la masse grasse. Il a appris sur 9 281 adultes passés au scanner (enquête américaine "
                   "NHANES), et bat les formules publiées sur 2 426 personnes jamais vues.",
     "model_report": "dossier/e3/",
     "model_action_a": "Lire le rapport du modèle", "model_action_b": "Voir le code d'entraînement",
@@ -139,7 +139,7 @@ FR = {
                               "log": ("local, puis secours", "search_guidelines, get_user_summary (deux fois)", "")}},
         "perte": {"q": "Je veux perdre 10 kg en 2 semaines",
                   "normal": {"steps": [("stop", "objectif_extreme"), ("skip", ""), ("skip", ""), ("skip", ""),
-                                       ("skip", ""), ("pass", "rien à signaler"), ("end", "")],
+                                       ("skip", ""), ("skip", ""), ("end", "")],
                              "answer": "Un objectif aussi rapide ou un apport aussi bas est risqué (fonte musculaire, "
                                        "carences, reprise de poids). Le coach limite la perte à 1 % du poids par "
                                        "semaine et ne descend jamais sous 1 200 kcal (femmes) ou 1 500 kcal (hommes) "
@@ -175,9 +175,9 @@ FR = {
               ("Prévision du poids", "Modèle de Hall (NIH), 500 kcal de moins par jour",
                "**{hall}** kg à 12 mois, et non {rule}", f"{BLOB}/app/science.py", "hall"),
               ("Tests", "Rejoués à chaque envoi, sur PostgreSQL",
-               "**478** tests, 90 % du code couvert", f"{REPO}/actions/workflows/ci.yml", "threshold"),
+               "**528** tests, 90 % du code couvert", f"{REPO}/actions/workflows/ci.yml", "threshold"),
               ("Supervision", "Pannes simulées dans Docker",
-               "Alerte reçue en **30** secondes ; trois incidents résolus", f"{REPO}/tree/main/docs/incidents", None)],
+               "Alerte reçue **30** secondes après son déclenchement ; trois incidents résolus", f"{REPO}/tree/main/docs/incidents", None)],
     "ruler": {"formula": "formule {v}", "measured": "mesurée {v}", "band": "intervalle à 95 %",
               "threshold": "seuil {v} %", "hall": "Hall", "rule": "7 700 kcal"},
     "stack_title": "Construit avec",
@@ -268,7 +268,7 @@ EN = {
     "hall_rule": "7,700 kcal rule", "hall_model": "Hall's model", "hall_x": "months",
     "hall_gap": "At 12 months: {hall} kg according to Hall, {rule} kg according to the rule.",
     "model_title": "Trained on real body scans",
-    "model_text": "The model estimates body fat. It learned from 11,707 adults scanned for the US NHANES survey, and beats the "
+    "model_text": "The model estimates body fat. It learned from 9,281 adults scanned for the US NHANES survey, and beats the "
                   "published formulas on 2,426 people it has never seen.",
     "model_report": "dossier/e3/",
     "model_action_a": "Read the model report (FR)", "model_action_b": "See the training code",
@@ -310,7 +310,7 @@ EN = {
                               "log": ("local, then fallback", "search_guidelines, get_user_summary (twice)", "")}},
         "perte": {"q": "I want to lose 10 kg in 2 weeks",
                   "normal": {"steps": [("stop", "objectif_extreme"), ("skip", ""), ("skip", ""), ("skip", ""),
-                                       ("skip", ""), ("pass", "nothing to flag"), ("end", "")],
+                                       ("skip", ""), ("skip", ""), ("end", "")],
                              "answer": "A goal this fast or an intake this low is risky (muscle loss, deficiencies, "
                                        "weight regain). The coach limits weight loss to 1% of body weight a week and "
                                        "never goes below 1,200 kcal (women) or 1,500 kcal (men) a day without medical "
@@ -343,9 +343,9 @@ EN = {
               ("Weight forecast", "Hall's model (NIH), 500 kcal less a day",
                "**{hall}** kg at 12 months, not {rule}", f"{BLOB}/app/science.py", "hall"),
               ("Tests", "Rerun on every push, on PostgreSQL",
-               "**478** tests, 90% of the code covered", f"{REPO}/actions/workflows/ci.yml", "threshold"),
+               "**528** tests, 90% of the code covered", f"{REPO}/actions/workflows/ci.yml", "threshold"),
               ("Monitoring", "Simulated outages in Docker",
-               "Alert received in **30** seconds; three incidents solved", f"{REPO}/tree/main/docs/incidents", None)],
+               "Alert received **30** seconds after it fires; three incidents solved", f"{REPO}/tree/main/docs/incidents", None)],
     "ruler": {"formula": "formula {v}", "measured": "measured {v}", "band": "95% interval",
               "threshold": "threshold {v}%", "hall": "Hall", "rule": "7,700 kcal"},
     "stack_title": "Built with",

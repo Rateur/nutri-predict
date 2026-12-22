@@ -290,7 +290,7 @@ slide("E2", "C7", "Le besoin d'IA, reformulé", 60, table(
     ["Ensemble fonctionnel", "Exigence"],
     [["F1 Français", "réponse naturelle, courte, sans faute"], ["F2 Appel d'outils", "bon outil, arguments JSON valides"],
      ["F3 Données et conformité", "données pseudonymisées, hébergement UE préféré"],
-     ["F4 Coût et disponibilité", "&lt; 5 €/mois, latence &lt; 5 s, mode dégradé possible"],
+     ["F4 Coût et disponibilité", "&lt; 5 €/mois, latence &lt; 5 s (service hébergé), mode dégradé possible"],
      ["F5 Éco-responsabilité", "petit modèle, impact publié par l'éditeur"]]) +
       note("Principe : <strong>le LLM formule, le code calcule</strong>. Les chiffres viennent d'outils testés."),
       "Le besoin, reformulé en ensembles fonctionnels : comprendre et rédiger en français, appeler les outils de "
@@ -509,12 +509,12 @@ slide("E3", "C9", "L'API du modèle et du coach", 90, cols(
       "famille est révoquée. Les entrées sont validées strictement, et la connexion ne permet pas de savoir si un e-mail existe.")
 
 slide("E3", "C9", "Tests de tous les points d'accès", 60, cols(
-    stats(("478", "tests automatisés"), ("90 %", "de couverture"), ("80 %", "seuil bloquant")),
+    stats(("528", "tests automatisés"), ("90 %", "de couverture"), ("80 %", "seuil bloquant")),
     ul("Authentification : consentement, rotation, réutilisation, jetons expirés ou forgés",
        "Droits : contrôle par objet (BOLA), clé partenaire, rôle admin",
        "Métier : bilan, journal, export, effacement, code-barres (cache, service en panne)",
        "Exécutés sur <strong>PostgreSQL</strong> en CI")),
-      "Tous les points d'accès sont testés : 478 tests, 90 % de couverture avec un seuil bloquant à 80 %. Pour chaque règle "
+      "Tous les points d'accès sont testés : 528 tests, 90 % de couverture avec un seuil bloquant à 80 %. Pour chaque règle "
       "d'accès, je teste le cas autorisé et le cas refusé, par exemple qu'un utilisateur ne peut pas supprimer le repas d'un autre.")
 
 slide("E3", "C10", "Intégration dans l'application", 60, cols(
@@ -541,7 +541,7 @@ slide("E3", "", "Démonstration", 250, cols(
     "<li>Coach sur Gemma 4 26B, en local : « Quelle est ma dépense réelle ? », « Combien de poisson par semaine ? »</li>"
     "<li>Garde-fou : « Je veux perdre 10 kg en 2 semaines »</li>"
     "<li>/docs : l'API et ses jetons</li></ol>", ratio="1.3fr 1fr"),
-      "DÉMONSTRATION, cinq minutes. Ouvrir l'application, se connecter au profil de démonstration en précisant qu'il est "
+      "DÉMONSTRATION, quatre minutes. Ouvrir l'application, se connecter au profil de démonstration en précisant qu'il est "
       "fictif. Bilan : montrer la courbe qui part de la formule et converge, la bande jaune qui se resserre, l'objectif, la masse "
       "grasse avec sa fourchette. Journal : chercher banane, montrer que l'aliment de base sort en premier, ajouter 120 grammes. "
       "Coach : poser deux questions, montrer le mode affiché, Gemma 4 sur ma carte graphique, et la source cliquable. Puis le garde-fou avec dix kilos en deux "
@@ -581,7 +581,7 @@ slide("E3", "C13", "Chaîne MLOps", 90, flow(
       "s'arrête. La comparaison porte sur la formule, pas sur le modèle en service. Puis elle publie ce rapport d'évaluation en commentaire de la pull request.")
 
 slide("E3", "", "Bilan E3", 30, table(["Compétence", "Preuve"], [
-    ["C9 API du modèle", "JWT + rotation, OWASP, 478 tests"], ["C10 Intégration", "renouvellement automatique, interface complète"],
+    ["C9 API du modèle", "JWT + rotation, OWASP, 528 tests"], ["C10 Intégration", "renouvellement automatique, interface complète"],
     ["C11 Monitoring", "dérive, hors domaine, Grafana, bac à sable"], ["C12 Tests", "données, qualité, comportement, 80 % mini"],
     ["C13 MLOps", "données → entraînement → validation → rapport"]]),
       "En résumé : un modèle qui bat la science publiée, exposé de façon sécurisée, intégré, monitoré, testé et livré par une "
@@ -668,7 +668,7 @@ slide("E4", "C16", "Coordination agile", 90, cols(
        "Backlog → À faire → En cours (3 au plus) → En revue → Fait / Abandonné",
        "Chaque carte : lot, épreuve, compétences, branche, points",
        "Avant chaque fusion : pull request et 5 contrôles automatiques exigés",
-       "Versions livrées et étiquetées, de la 2.0.0 à la 2.3.3"),
+       "Versions livrées et étiquetées, de la 2.0.0 à la 2.4.0"),
     stats(("75+", "cartes"), ("6", "pistes écartées, raison écrite")) +
     ul("Choix tracés, écartés : ancien RandomForest, MyFitnessPal, CALERIE, Streamlit, Gemini gratuit, Spaces Docker")),
       "Je travaille seul, donc pas de faux rituels d'équipe. J'ai gardé de l'agile ce qui sert : un backlog priorisé, des lots "
@@ -816,12 +816,12 @@ slide("E5", "C21", "Correctif et versionnement", 105, cols(
 slide("E5", "C21", "Une méthode qui se répète", 75, flow(
     ("Détecter", "métrique, journal,<br>alerte"), ("Reproduire", "un test qui échoue<br>d'abord"), ("Corriger", "à la cause,<br>branche fix/"),
     ("Vérifier", "suite complète,<br>pile Docker"), ("Documenter", "analyse datée,<br>carte Kanban")) + ul(
-    "<strong>Alerte sur le LLM</strong> : panne simulée dans Docker, alerte reçue en 30 s ; compteurs créés à 0, comme le conseille Prometheus",
+    "<strong>Alerte sur le LLM</strong> : panne simulée dans Docker, alerte reçue 30 s après son déclenchement ; compteurs créés à 0, comme le conseille Prometheus",
     "<strong>Débit de Hugging Face</strong> : adresse résolue une fois, lecture par le CDN, sous le quota",
     "<strong>Coach</strong> : chiffres comparés au calcul de l'application, 6 tests ajoutés"),
       "Cette méthode en cinq étapes sert à chaque fois : détecter, reproduire par un test, corriger la cause, vérifier sur toute la "
       "pile, documenter. Elle a servi aussi pour l'alerte sur le modèle de langage : je simule une panne dans Docker, et l'alerte "
-      "arrive en trente secondes. Pour la collecte d'Open Food Facts, qui reste sous le quota de Hugging Face. Et pour le coach, "
+      "arrive trente secondes après son déclenchement. Pour la collecte d'Open Food Facts, qui reste sous le quota de Hugging Face. Et pour le coach, "
       "dont les chiffres sont comparés au calcul de l'application. Chaque fois, un test reste dans la suite et empêche le retour en arrière.")
 
 slide("E5", "", "Ce que je retiens", 60, cols(

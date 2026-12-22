@@ -18,7 +18,7 @@ Projet mené seul : **Kanban et lots courts**, sans prétendre à des rituels d'
 
 **Cadence réelle**, lisible dans Git : première version les 28 et 29 octobre 2026 ; refonte complète en deux journées
 intensives, les 5 et 6 décembre (environ 160 commits) ; puis des versions étiquetées,
-de la 2.0.0 à la 2.3.3. Dans une équipe, j'ajouterais un point quotidien et une rétrospective à date fixe.
+de la 2.0.0 à la 2.4.0. Dans une équipe, j'ajouterais un point quotidien et une rétrospective à date fixe.
 
 ## Outils de pilotage
 
