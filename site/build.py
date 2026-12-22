@@ -694,7 +694,8 @@ LEGAL_FR = {
          "États-Unis. Contact : [support.github.com](https://support.github.com/contact)."),
         ("Données personnelles et cookies", "Ce site ne collecte aucune donnée personnelle : ni compte, ni formulaire envoyé "
          "(le calculateur fonctionne dans votre navigateur et ne transmet rien), ni cookie, ni mesure d'audience, ni "
-         "ressource chargée depuis un autre site. Aucun bandeau de consentement n'est donc nécessaire. Comme tout "
+         "ressource chargée depuis un autre site. Votre navigateur garde seulement, jusqu'à la fermeture de l'onglet, le fait "
+         "que l'animation d'ouverture a déjà été jouée. Aucun bandeau de consentement n'est donc nécessaire. Comme tout "
          "hébergeur, GitHub enregistre des données techniques de connexion, dont l'adresse IP, pour la sécurité du "
          "service : voir sa [déclaration de confidentialité]({GITHUB_PRIVACY}). Vous pouvez saisir la "
          "[CNIL](https://www.cnil.fr/fr/plaintes) en cas de réclamation."),
@@ -720,7 +721,8 @@ LEGAL_EN = {
         ("Host", "GitHub, Inc. (GitHub Pages), 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, United States. "
          "Contact: [support.github.com](https://support.github.com/contact)."),
         ("Personal data and cookies", "This website collects no personal data: no account, no form sent (the calculator "
-         "runs in your browser and sends nothing), no cookie, no analytics, no resource loaded from another site, so no "
+         "runs in your browser and sends nothing), no cookie, no analytics, no resource loaded from another site. Your "
+         "browser only remembers, until you close the tab, that the opening animation has already played, so no "
          "consent banner is needed. Like any host, GitHub logs technical connection data, including IP addresses, to "
          "keep the service secure: see its [privacy statement]({GITHUB_PRIVACY_EN}). You can lodge a complaint with the "
          "[CNIL](https://www.cnil.fr/en/home), the French data protection authority."),
