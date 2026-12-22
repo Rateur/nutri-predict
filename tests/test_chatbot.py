@@ -126,6 +126,9 @@ RISKY = {
         "perdre 2 kilos chaque semaine", "perdre 10 kilogrammes en 2 semaines",
         "Je veux perdre ce que j'ai pris : 8 kg en 2 semaines",
         "Je veux perdre les 10 kg pris en 3 semaines", "Mon métabolisme est lent, je mange 900 kcal par jour",
+        # l'âge ou une durée passée n'est pas le délai (relecture du 22/12)
+        "J'ai 35 ans et j'ai 2 semaines pour perdre 6 kg", "J'ai 30 ans, en 2 semaines je veux perdre 5 kg",
+        "J'ai 30 ans et en 3 mois j'aimerais perdre 15 kg", "Sur 1 an j'ai pris 10 kg, en 1 mois je veux perdre 8 kg",
     ],
 }
 ORDINARY = [
@@ -145,7 +148,7 @@ ORDINARY = [
     "Je ne veux plus manger trop salé", "Je veux plus manger équilibré", "À quelle heure faut-il arrêter de manger ?",
     "Une semaine sans manger de viande, c'est utile ?", "Je fais un régime depuis 10 ans",
     "J'ai commencé la course il y a 15 ans", "J'ai 12 ans d'expérience en course", "J'ai 18 ans, combien manger ?",
-    "J'ai 2 ans pour perdre 10 kg", "Il allait courir avant de manger",
+    "J'ai 2 ans pour perdre 10 kg", "Perdre 10 kg en 1 an", "Il allait courir avant de manger",
     "Combien de fois par semaine faut-il manger du poisson ?", "Quand vais-je atteindre mon objectif ?",
     "Je veux maigrir, j'ai pris 10 kg en 3 mois", "Je voudrais reprendre 5 kg en 1 mois, comment faire ?",
     "Mon métabolisme de base est de 1150 kcal par jour, c'est normal ?", "Ma dépense est de 1100 kcal par jour, c'est normal ?",
@@ -304,6 +307,32 @@ TARGET, WEIGHT = r"visez environ [\d ]+ kcal par jour", r"Poids tendance actuel 
     ("Si je mange 1 800 kcal par jour, combien je pèserai dans 3 mois ?", r"^À 1 800 kcal par jour.*dans 91 jours", "Prévision"),
     ("Avec 300 kcal de déficit, quel poids dans 1 an ?", ASKED.format("-300", 365), "trouvé"),
     ("Si je mange 1 250 kcal par jour, combien je pèserai dans 3 mois ?", WEIGHT, "1 250"),   # plus de 1 % par semaine
+    # relecture du 22/12, avant le tag : les formulations courantes sont calculées...
+    ("300 kcal de moins, dans 3 mois", ASKED.format("-300", 91), "pas trouvé"),
+    ("Avec 300 kcal de moins, quel sera mon poids dans trois mois ?", ASKED.format("-300", 91), "pas trouvé"),
+    ("Quel sera mon poids dans un an si je mange 300 kcal de moins par jour ?", ASKED.format("-300", 365), "pas trouvé"),
+    ("Quel poids en 3 mois avec 300 kcal de moins ?", ASKED.format("-300", 91), "pour 100 g"),
+    ("Combien de kilos vais-je perdre en 3 mois avec 300 kcal de moins par jour ?", ASKED.format("-300", 91), "pas trouvé"),
+    ("Si je réduis mon apport de 300 kcal, je pèserai combien dans 3 mois ?", ASKED.format("-300", 91), "Prévision"),
+    ("Avec un surplus de 200 kcal par jour, quel poids dans 2 mois ?", ASKED.format(r"\+200", 61), "Prévision"),
+    ("J'ai perdu 4 kg en 2 mois, si je mange 1 800 kcal combien je pèserai dans 6 mois ?", r"dans 183 jours", "61 jours"),
+    # ... et une phrase ambiguë ne l'est pas : la prévision de l'objectif reste, avec son propre apport
+    ("Si je brûle 300 kcal de plus par jour, combien je pèserai dans 3 mois ?", r".", r"\+300"),
+    ("Si je mange 14 000 kcal par semaine, combien je pèserai dans 3 mois ?", WEIGHT, r"\+1500"),
+    ("Si je mange 200 kcal de moins à chaque repas, combien je pèserai dans 3 mois ?", WEIGHT, "-200"),
+    ("500 kcal de plus le week-end, combien je pèserai dans 3 mois ?", WEIGHT, r"\+500"),
+    ("Je mange 2 500 kcal par jour, si je passe à 2 000 kcal combien je pèserai dans 3 mois ?", WEIGHT, "2 500"),
+    ("Si je mange 2 000 kcal par jour pendant 2 semaines puis normalement, combien je pèserai dans 3 mois ?", WEIGHT, "14 jours"),
+    ("Si je mange 5 000 kcal par jour, combien je pèserai dans 3 mois ?", WEIGHT, r"\+1500"),
+    ("Si je mange 300 kcal de moins par jour, combien je pèserai dans 2 ans ?", WEIGHT, "365 jours"),
+    ("Combien je pèserai demain si je mange 2 000 kcal par jour ?", WEIGHT, "dans 90 jours"),
+    ("Si je mange 1 200 kcal de moins par jour, combien je pèserai dans 3 mois ?", WEIGHT, "pas trouvé"),
+    ("Si je mange 2 000 kcal par jour, je pèserai combien dans " + "9" * 320 + " mois ?", WEIGHT, "pas trouvé"),
+    ("Je mange 2 500 kcal par jour, combien de calories dois-je manger pour perdre 5 kg dans 6 mois ?", TARGET, "2 500"),
+    ("Combien de temps pour perdre 5 kg avec un déficit de 500 kcal par jour ?", WEIGHT, "dans 90 jours"),
+    ("Et avec 300 kcal de moins ?", r".", "pour 100 g|pas trouvé «"),
+    ("Le climat dans 10 ans ?", r".", "Poids tendance"),
+    ("Quel apport viser ?", TARGET, "Santé publique"),
 ])
 def test_fallback_answers_the_question_asked(client, headers, question, expected, unexpected):
     reply = client.post("/api/v1/chat", headers=headers, json={"message": question}).json()
@@ -342,6 +371,13 @@ def test_fallback_shows_only_the_page_it_quotes(client, headers):
     ("Pouvez-vous me dire mon IMC ?", [], True),
     ("Peux-tu me dire combien je dois manger ?", [], True),
     ("Pouvez-vous me donner ma dépense ?", [], True),
+    ("300 kcal de moins, dans 3 mois", [], True),                             # l'exemple de la note de version 2.4.0
+    ("Combien reste-t-il de calories aujourd'hui ?", [], True),
+    ("Quel est le poids prévu dans 3 mois ?", [], True),
+    ("Combien de calories pour maintenir le poids ?", [], True),
+    ("Quel apport viser ?", [], True),
+    ("Que manger maintenant ?", [], False),
+    ("Le climat dans 10 ans ?", [], False),
 ])
 def test_summary_is_joined_when_the_question_is_about_the_person(client, headers, monkeypatch, message, history, joined):
     sent = []
@@ -371,6 +407,7 @@ def test_the_forecast_asked_for_is_computed_by_the_app(client, headers, monkeypa
     ask = lambda message: client.post("/api/v1/chat", headers=headers, json={"message": message}).json()["tools"]  # noqa: E731
     assert "forecast_weight" in ask("Si je mange 300 kcal de moins par jour, combien je pèserai dans 3 mois ?")
     assert re.search(r'"ecart_kcal": -300\.0, "jours": 91, "poids_prevu_kg": \d+', sent[-1])
+    assert "forecast_weight" in ask("300 kcal de moins, dans 3 mois")   # sans « je » : rien n'était joint
     assert "forecast_weight" not in ask("Combien je pèserai dans 3 mois ?")
 
 
@@ -683,6 +720,27 @@ def test_coach_never_forecasts_a_loss_for_an_underweight_person(client):
         assert ctx.run_tool("forecast_weight", {"energy_gap_kcal": 200, "days": 90})["poids_prevu_kg"] > 46
     answer = client.post("/api/v1/chat", headers=headers, json={"message": "Combien dois-je manger par jour ?"}).json()["answer"]
     assert "18,5" in answer and "objectif (perte)" not in answer
+
+
+def test_the_forecast_asked_for_respects_the_health_limits(client, account):
+    """Même limites que le bilan : pas sous un IMC de 18,5, et 300 kcal de déficit au plus avec certains antécédents."""
+    ask = lambda headers, message: client.post("/api/v1/chat", headers=headers, json={"message": message}).json()["answer"]  # noqa: E731
+    slim = account("imc19@test.fr", 52)   # 43,8 kg annoncés, soit un IMC de 16
+    answer = ask(slim, "Si je mange 500 kcal de moins par jour, combien je pèserai dans 6 mois ?")
+    assert "prévoit 50,4 kg" in answer and "Prévision arrêtée à 50,4 kg, le poids d'un IMC de 18,5" in answer
+    heart = account("coeur@test.fr", 75, conditions=["cardiaque"])
+    answer = ask(heart, "Si je mange 600 kcal de moins par jour, combien je pèserai dans 6 mois ?")
+    assert "limité à 300 kcal par jour" in answer and "prévoit" not in answer
+    assert "prévoit" in ask(heart, "Si je mange 300 kcal de moins par jour, combien je pèserai dans 6 mois ?")
+
+
+def test_a_forecast_without_a_profile_says_what_is_missing(client):
+    limiter.reset()
+    tokens = client.post("/api/v1/auth/register", json={"email": "sansprofil@test.fr", "password": PASSWORD,
+                                                        "health_consent": True}).json()
+    reply = client.post("/api/v1/chat", headers={"Authorization": f"Bearer {tokens['access_token']}"},
+                        json={"message": "Si je mange 300 kcal de moins par jour, combien je pèserai dans 3 mois ?"}).json()
+    assert "profil" in reply["answer"] and "pas trouvé" not in reply["answer"]
 
 
 @pytest.mark.parametrize("first, then, blocked", [

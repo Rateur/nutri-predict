@@ -96,7 +96,7 @@ def build_summary(session: Session, user: User, model: BodyFatModel, drift: Drif
     recent_intake = [complete[d] for d in days[-14:] if d in complete]
     forecast = science.forecast_weight(adaptive.trend_weight_kg, target["ecart_kcal"], 182)
     # Le coach repasse au maintien à un IMC de 18,5 : la prévision s'arrête au même poids.
-    lowest = round(science.BMI_UNDERWEIGHT * (profile.height_cm / 100) ** 2, 2)
+    lowest = science.lowest_weight(profile.height_cm)
     stopped = target["ecart_kcal"] < 0 and forecast[-1]["hall"] < lowest
     if stopped:
         forecast = [{**p, "hall": max(p["hall"], lowest), "regle_7700": max(p["regle_7700"], lowest)} for p in forecast]
@@ -114,8 +114,7 @@ def build_summary(session: Session, user: User, model: BodyFatModel, drift: Drif
     if not adaptive.reliable and "tca" not in conditions:   # pas de consigne de contrôle quotidien après un tel antécédent
         warnings.append("Dépense réelle encore incertaine : pesez-vous et notez vos repas chaque jour, environ 4 semaines.")
     if stopped:
-        limit = f"{lowest:.1f}".replace(".", ",")
-        warnings.append(f"Prévision arrêtée à {limit} kg, le poids d'un IMC de 18,5 : le coach ne propose pas d'aller plus bas.")
+        warnings.append(science.lowest_weight_advice(lowest))
     if target["plancher_applique"]:
         warnings.append("Objectif ramené au plancher calorique de sécurité.")
     if waist is None:

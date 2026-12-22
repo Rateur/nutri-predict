@@ -98,6 +98,16 @@ ADVICE = {
 }
 
 
+def lowest_weight(height_cm: float) -> float:
+    """Le poids d'un IMC de 18,5 : aucune prévision de perte ne descend plus bas."""
+    return round(BMI_UNDERWEIGHT * (height_cm / 100) ** 2, 2)
+
+
+def lowest_weight_advice(lowest: float) -> str:
+    limit = f"{lowest:.1f}".replace(".", ",")
+    return f"Prévision arrêtée à {limit} kg, le poids d'un IMC de 18,5 : le coach ne propose pas d'aller plus bas."
+
+
 def deficit_refusal(conditions: tuple[str, ...], bmi: float | None) -> str | None:
     """Pourquoi aucun déficit ne doit être proposé à cette personne (maigreur, antécédent), ou None."""
     if bmi is not None and bmi < BMI_UNDERWEIGHT:
