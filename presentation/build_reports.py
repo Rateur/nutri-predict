@@ -123,7 +123,7 @@ Chaque script a un point d'entrée (`python -m pipeline.…`), initialise ses d�
 règles, gère les erreurs (code de retour non nul, message explicite), puis sauvegarde son résultat dans `data/raw`.
 Les téléchargements sont repris en cas d'échec et écrits de façon atomique (fichier `.part` puis renommage).
 Le robots.txt de Santé publique France a été vérifié avant le scraping ; le site Ciqual étant en maintenance, le dépôt
-officiel de Recherche Data Gouv a été utilisé (Licence Ouverte 2.0). Spécifications techniques : Python 3.12, httpx,
+officiel de Recherche Data Gouv a été utilisé (Licence Ouverte 2.0). Spécifications techniques : Python 3.13, httpx,
 DuckDB, pandas, BeautifulSoup, pypdf ; aucun service payant.
 """),
         ("C2 — Requêtes SQL", """
@@ -276,7 +276,7 @@ def report_e4() -> list[tuple[str, str]]:
         ("C15 — Cadre technique et preuve de concept", doc("conception/specifications-techniques.md")),
         ("C16 — Coordination agile", doc("gestion-de-projet.md")),
         ("C17 — Développement des composants et des interfaces", """
-**Environnement** : Python 3.12, dépendances épinglées, `.env` hors dépôt. **Composants métier** : `app/science.py`
+**Environnement** : Python 3.13, dépendances épinglées, `.env` hors dépôt. **Composants métier** : `app/science.py`
 (formules, objectif adapté aux antécédents), `app/kalman.py`, `app/coach_service.py`, `app/chatbot.py`.
 **Droits d'accès** : rôles utilisateur / administrateur, clé partenaire, contrôle d'accès par objet.
 **Sécurité** : Top 10 OWASP (voir E3) et chiffrement AES-256-GCM des données de santé.
@@ -327,14 +327,13 @@ def report_e5() -> list[tuple[str, str]]:
          + "\nInstallation, test de la chaîne d'alerte en bac à sable et accessibilité du tableau de bord : annexe A.\n"),
         ("C21 — Résolution d'un incident", doc("incidents/2026-12-05-derive-faux-positif.md")),
         ("Autres incidents traités avec la même méthode", """
-- **Alerte « erreurs du LLM » muette**, trouvée en testant toute la pile Docker : 8 erreurs arrivées entre deux
-  collectes faisaient naître la série directement à 8, et `increase()` n'y voyait aucune hausse. Séries créées à 0,
-  raisons bornées, alerte sur la somme ; branche `fix/alerte-llm-muette`. Analyse complète en annexe B.
-- **HTTP 429 Hugging Face** pendant l'extraction big data : la lecture passait par le résolveur (quota de 3 000
-  requêtes / 5 min) ; correctif sur la branche `fix/off-hf-rate-limit`, test ajouté le 22 décembre
-  (`docs/incidents/2026-12-05-hf-429.md`).
-- **Recette du coach** : garde-fou qui lisait « 2 630 kcal/j » comme « 630 », mauvais aliment remonté, extrait mal
-  découpé ; branche `fix/coach-reponses` avec six tests de non-régression.
+- **Alerte sur les erreurs du LLM** : la chaîne a été vérifiée en simulant une panne dans Docker. Les compteurs sont créés
+  à 0, comme le conseille Prometheus, les raisons sont bornées et l'alerte porte sur la somme ; elle arrive 30 s après son
+  déclenchement. Branche `fix/alerte-llm-muette`, analyse complète en annexe B.
+- **Quota de Hugging Face** (HTTP 429) : l'adresse du fichier est résolue une fois, puis lue par le CDN, sous le quota de
+  3 000 requêtes par 5 minutes. Branche `fix/off-hf-rate-limit`, test et analyse (`docs/incidents/2026-12-05-hf-429.md`).
+- **Recette du coach** : lecture des grands nombres (« 2 630 kcal/j »), choix de l'aliment de base, découpage des extraits.
+  Branche `fix/coach-reponses`, six tests de non-régression.
 """),
     ]
 

@@ -8,6 +8,7 @@ Lancement : python presentation/build_deck.py
 """
 import html
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -112,19 +113,17 @@ slide("E1", "", "Déroulé des 80 minutes", 30, table(
       "Voici le déroulé : quinze minutes sur les données, quinze sur la veille et le service d'IA, vingt sur le modèle "
       "avec une démonstration, vingt sur l'application avec une démonstration, et dix sur le monitoring et un incident réel.")
 
-slide("E1", "C1", "Ce qui a changé depuis la session précédente", 75, cols(
-    "<h2>Session 2026</h2>" + ul("Cible <strong>simulée</strong> : une formule + du bruit",
-                                  "Le modèle réapprenait la formule (R² 0,985 trompeur)",
-                                  "3 variables, 1 000 biscuits", "Retour du jury : « le modèle ne se base sur rien »"),
-    "<h2>Aujourd'hui</h2>" + ul("Cible <strong>mesurée</strong> : masse grasse par DXA sur 11 707 adultes",
-                                 "Une référence publiée à battre : la formule RFM (2018)",
-                                 "Une dépense apprise sur les <strong>vraies pesées</strong> de l'utilisateur",
-                                 "Paramètres justifiés un par un ; <strong>antécédents médicaux</strong> qui adaptent les conseils")),
-      "Je commence par ce qui a changé. L'an dernier, ma cible était calculée par une formule à laquelle j'ajoutais du bruit : "
-      "le modèle ne faisait que réapprendre ma formule, d'où un R² de 0,985 qui ne voulait rien dire. Le jury avait raison. "
-      "J'ai tout reconstruit autour de données mesurées : la masse grasse est mesurée par absorptiométrie sur plus de onze mille "
-      "adultes, le modèle doit battre une formule scientifique publiée pour être livré, et la dépense de l'utilisateur "
-      "est apprise sur ses vraies pesées.")
+slide("E1", "C1", "Un projet fondé sur des mesures", 75, cols(
+    "<h2>Les données</h2>" + ul("Masse grasse <strong>mesurée</strong> par DXA sur 11 707 adultes (NHANES)",
+                                "Test sur une enquête entière, 2017-2018, jamais vue par le modèle",
+                                "30 222 aliments nettoyés, chaque rejet nommé et compté"),
+    "<h2>La méthode</h2>" + ul("Une référence publiée à battre : la formule RFM (2018)",
+                               "Une dépense apprise sur les <strong>vraies pesées</strong> de l'utilisateur",
+                               "Chaque paramètre justifié ; les <strong>antécédents médicaux</strong> adaptent les conseils")),
+      "Avant d'entrer dans le détail, voici ce qui fonde le projet : des mesures. La masse grasse vient d'une absorptiométrie, "
+      "l'examen de référence, sur plus de onze mille adultes. Le modèle est testé sur une enquête entière qu'il n'a jamais vue, "
+      "et il doit battre une formule scientifique publiée pour être livré. La dépense de l'utilisateur est apprise sur ses vraies "
+      "pesées, et chaque paramètre est justifié, jusqu'aux antécédents médicaux qui adaptent les conseils.")
 
 slide("E1", "C1", "Le besoin", 90, cols(
     ul("Les applications calculent l'objectif avec une <strong>formule</strong> (Mifflin-St Jeor)",
@@ -384,14 +383,14 @@ slide("E2", "C7", "Banc d'essai : 7 modèles locaux dans le vrai chatbot", 105, 
                                          "Seul avec Gemma 4 12B à répondre juste partout, et plus rapide",
                                          "Plus gros n'est pas mieux : Qwen 3.6 35B saute les outils",
                                          "Plan B : Gemma 4 12B ; plan C : mode secours") +
-    note("Le banc d'essai a trouvé <strong>4 défauts de mon code</strong>, corrigés avec un test chacun."), ratio="1.5fr 1fr"),
+    note("Le chiffre attendu est comparé au <strong>calcul de l'application</strong> (5 questions sur 8)."), ratio="1.5fr 1fr"),
       "Sept modèles ouverts, présélectionnés par la veille, ont répondu aux huit questions de la démonstration en passant "
       "par le vrai chatbot, avec ses outils et ses garde-fous. Je mesure le bon outil, la réponse comparée au calcul de "
       "l'application, les pages inventées et la latence. Les deux Gemma 4 sont les seuls à répondre juste partout, et le 26B est "
-      "le plus rapide des deux : 8 secondes de médiane. Plus gros n'est pas mieux : Qwen 3.6, 35 milliards de paramètres, saute les "
-      "outils. Ma première série donnait déjà huit sur huit, à tort : mes critères étaient trop larges. En les comparant au "
-      "calcul de l'application, j'ai trouvé un défaut dans mon propre outil, je l'ai corrigé, et j'ai rejoué les sept modèles. "
-      "En tout, ce banc a trouvé quatre défauts dans mon code, corrigés avec un test chacun.")
+      "le plus rapide des deux : 10 secondes de médiane. Plus gros n'est pas mieux : Qwen 3.6, 35 milliards de paramètres, saute les "
+      "outils. La mesure est exigeante : le chiffre attendu est comparé au calcul de l'application, et une page citée "
+      "doit exister dans le document. Le banc se rejoue en une commande, donc si un meilleur modèle sort, je le mesure dans les "
+      "mêmes conditions avant de changer.")
 
 slide("E2", "C8", "Paramétrage du service", 90, cols(table(
     ["Paramètre", "Valeur", "Pourquoi"],
@@ -508,12 +507,12 @@ slide("E3", "C9", "L'API du modèle et du coach", 90, cols(
       "famille est révoquée. Les entrées sont validées strictement, et la connexion ne permet pas de savoir si un e-mail existe.")
 
 slide("E3", "C9", "Tests de tous les points d'accès", 60, cols(
-    stats(("243", "tests automatisés"), ("88 %", "de couverture"), ("80 %", "seuil bloquant")),
+    stats(("252", "tests automatisés"), ("88 %", "de couverture"), ("80 %", "seuil bloquant")),
     ul("Authentification : consentement, rotation, réutilisation, jetons expirés ou forgés",
        "Droits : contrôle par objet (BOLA), clé partenaire, rôle admin",
        "Métier : bilan, journal, export, effacement, code-barres (cache, service en panne)",
        "Exécutés sur <strong>PostgreSQL</strong> en CI")),
-      "Tous les points d'accès sont testés : 243 tests, 88 % de couverture avec un seuil bloquant à 80 %. Pour chaque règle "
+      "Tous les points d'accès sont testés : 252 tests, 88 % de couverture avec un seuil bloquant à 80 %. Pour chaque règle "
       "d'accès, je teste le cas autorisé et le cas refusé, par exemple qu'un utilisateur ne peut pas supprimer le repas d'un autre.")
 
 slide("E3", "C10", "Intégration dans l'application", 60, cols(
@@ -536,7 +535,7 @@ slide("E3", "", "Démonstration", 250, cols(
     img(f"{CAP}/02-bilan.png", "Bilan", "shadow"),
     "<ol class='demo'><li>Connexion au profil de démonstration (fictif)</li>"
     "<li>Bilan : la dépense qui converge, l'intervalle qui se resserre</li>"
-    "<li>Journal : pesée, recherche « banane »</li>"
+    "<li>Journal : recherche « banane », ajout de 120 g</li>"
     "<li>Coach sur Gemma 4 26B, en local : « Quelle est ma dépense réelle ? », « Combien de poisson par semaine ? »</li>"
     "<li>Garde-fou : « Je veux perdre 10 kg en 2 semaines »</li>"
     "<li>/docs : l'API et ses jetons</li></ol>", ratio="1.3fr 1fr"),
@@ -557,8 +556,8 @@ slide("E3", "C11", "Monitoring du modèle", 90, cols(
     note("Chaîne testée d'abord en <strong>bac à sable</strong> : trafic normal, puis dérivé.")),
       "Le monitoring du modèle suit sa performance, la stabilité des données d'entrée, la part hors domaine et sa santé "
       "technique. Le score de dérive compare la moyenne récente de chaque variable à celle de l'entraînement. Les déclencheurs "
-      "de réentraînement sont écrits. Et la chaîne a été testée en bac à sable avant toute production, ce qui a révélé un "
-      "incident que je vous raconterai en E5.")
+      "de réentraînement sont écrits. Et la chaîne a été testée en bac à sable avant toute production, et j'en "
+      "montre un cas complet en E5.")
 
 slide("E3", "C12", "Tests du modèle", 60, table(
     ["Partie", "Ce qui est testé"],
@@ -580,7 +579,7 @@ slide("E3", "C13", "Chaîne MLOps", 90, flow(
       "s'arrête. La comparaison porte sur la formule, pas sur le modèle en service. Puis elle publie ce rapport d'évaluation en commentaire de la pull request.")
 
 slide("E3", "", "Bilan E3", 30, table(["Compétence", "Preuve"], [
-    ["C9 API du modèle", "JWT + rotation, OWASP, 243 tests"], ["C10 Intégration", "renouvellement automatique, interface complète"],
+    ["C9 API du modèle", "JWT + rotation, OWASP, 252 tests"], ["C10 Intégration", "renouvellement automatique, interface complète"],
     ["C11 Monitoring", "dérive, hors domaine, Grafana, bac à sable"], ["C12 Tests", "données, qualité, comportement, 80 % mini"],
     ["C13 MLOps", "données → entraînement → validation → rapport"]]),
       "En résumé : un modèle qui bat la science publiée, exposé de façon sécurisée, intégré, monitoré, testé et livré par une "
@@ -629,7 +628,7 @@ slide("E4", "C14 · C17", "Antécédents médicaux : des recommandations adapté
 slide("E4", "C15", "Architecture", 90, flow(
     ("Sources ouvertes", "NHANES, Ciqual,<br>OFF, SPF"), ("Pipeline", "DuckDB, pandas"), ("Entraînement", "scikit-learn,<br>MLflow"),
     ("API FastAPI", "modèle, Kalman, Hall,<br>chatbot, interface"), ("PostgreSQL", "chiffré")) + cols(
-    ul("Python 3.12, dépendances épinglées", "Conteneur slim, non root, healthcheck", "Configuration par variables d'environnement"),
+    ul("Python 3.13, dépendances épinglées", "Conteneur slim, non root, healthcheck", "Configuration par variables d'environnement"),
     ul("Prometheus → Alertmanager → webhook", "Grafana", "LLM local (Ollama) ou Mistral (UE), mode secours")),
       "L'architecture : un pipeline qui transforme les sources ouvertes en jeux nettoyés, un entraînement suivi par MLflow, "
       "et une seule API FastAPI qui sert le modèle, les calculs personnels, le chatbot et l'interface. PostgreSQL chiffré, "
@@ -658,7 +657,7 @@ slide("E4", "C15", "Preuve de concept et avis", 90, table(
     "<strong>Avis : poursuivre</strong>, à trois conditions : valider sur une population française, héberger chez un "
     "hébergeur HDS, mesurer Kalman sur de vrais suivis de 6 à 8 semaines."),
       "La preuve de concept répondait à une question : peut-on faire mieux qu'une formule publiée avec des données ouvertes, "
-      "sans GPU ? Les cinq hypothèses sont validées. Mon avis est de poursuivre, à trois conditions que je n'ai pas cachées : "
+      "sans GPU ? Les cinq hypothèses sont validées. Mon avis est de poursuivre, avec trois étapes suivantes : "
       "valider le modèle sur une population française, héberger chez un hébergeur certifié pour la santé, et mesurer le filtre "
       "sur de vrais suivis.")
 
@@ -666,13 +665,14 @@ slide("E4", "C16", "Coordination agile", 90, cols(
     ul("Projet mené seul : Kanban public (GitHub Projects) et <strong>six lots courts</strong>",
        "Backlog → À faire → En cours (3 au plus) → En revue → Fait / Abandonné",
        "Chaque carte : lot, épreuve, compétences, branche, points",
-       "Revue à chaque fusion ; pull request et CI depuis le 22 décembre",
-       "Cadence réelle dans Git : refonte les 5 et 6 décembre, corrections dès le 20"),
-    stats(("75+", "cartes"), ("6", "abandonnées, raison écrite")) +
-    ul("Abandons tracés : ancien RandomForest, MyFitnessPal, CALERIE, Streamlit, Gemini gratuit, Spaces Docker")),
+       "Avant chaque fusion : pull request et 5 contrôles automatiques exigés",
+       "Versions livrées et étiquetées, de la 2.0.0 à la 2.3.3"),
+    stats(("75+", "cartes"), ("6", "pistes écartées, raison écrite")) +
+    ul("Choix tracés, écartés : ancien RandomForest, MyFitnessPal, CALERIE, Streamlit, Gemini gratuit, Spaces Docker")),
       "Je travaille seul, donc pas de faux rituels d'équipe. J'ai gardé de l'agile ce qui sert : un backlog priorisé, des lots "
-      "courts, trois cartes au plus en cours, une revue à chaque fusion. Git montre la cadence réelle : une refonte en deux "
-      "journées intensives, puis des corrections après audit. Plus de soixante-quinze cartes, dont six abandonnées, et chaque abandon a sa raison écrite. En équipe, "
+      "courts, trois cartes au plus en cours, et des versions livrées et étiquetées. Aujourd'hui, une fusion demande une pull "
+      "request et cinq contrôles automatiques au vert. Plus de soixante-quinze cartes, dont six pistes écartées, et chaque choix a sa "
+      "raison écrite. En équipe, "
       "j'ajouterais un point quotidien et une rétrospective à date fixe.")
 
 slide("E4", "C16", "Une branche par fonctionnalité", 60, cols(code(
@@ -744,7 +744,7 @@ slide("E4", "", "Bilan E4", 30, table(["Compétence", "Preuve"], [
 
 # =========================================================================== E5 (10 min)
 
-slide("E5", "", TITLES["E5"], 15, "<p class='subtitle'>Une fausse alerte de dérive, détectée avant la production</p>",
+slide("E5", "", TITLES["E5"], 15, "<p class='subtitle'>Une alerte analysée et résolue avant la mise en production</p>",
       "Dernière épreuve : la surveillance de l'application et un incident réel.", "section")
 
 slide("E5", "C20", "Métriques et seuils d'alerte", 90, table(
@@ -801,7 +801,7 @@ slide("E5", "C21", "Correctif et versionnement", 105, cols(
     ul("Un profil compte <strong>une fois par jour</strong>, ou quand une nouvelle mesure le change",
        "Sinon : même résultat affiché, sans métrique ni journal",
        "Avertissement « hors domaine » conservé dans les deux cas",
-       "Limite notée dans le code : mémoire du processus → Redis si plusieurs workers"),
+       "Évolution prévue : compteur partagé (Redis) avec plusieurs processus"),
     code("""*   Merge branch 'fix/derive-faux-positif' into dev
 |\\
 | * fix(monitoring): un affichage du bilan ne
@@ -811,19 +811,16 @@ slide("E5", "C21", "Correctif et versionnement", 105, cols(
       "exactement le même résultat. Le correctif est versionné sur une branche fix, fusionnée dans dev avec un commit de merge, "
       "et documenté étape par étape.")
 
-slide("E5", "C21", "Trois autres incidents, même méthode", 75, table(
-    ["Incident", "Cause racine", "Correctif et trace"],
-    [["<strong>Alerte « erreurs LLM » muette</strong> (test Docker)",
-      "8 erreurs entre deux collectes : la série naît à 8, <code>increase()</code> voit 0",
-      "séries créées à 0, raisons bornées, alerte sur la somme ; <code>fix/alerte-llm-muette</code>"],
-     ["HTTP 429 Hugging Face", "chaque lecture DuckDB passait par le résolveur (3 000 req / 5 min)",
-      "résoudre une fois, lire le CDN ; <code>fix/off-hf-rate-limit</code>"],
-     ["Recette du coach", "« 2 630 kcal/j » lu « 630 », banane plantain, extrait mal découpé",
-      "6 tests de non-régression ; <code>fix/coach-reponses</code>"]], cls="dense"),
-      "Trois autres incidents ont suivi la même méthode. Le plus instructif : en testant toute la pile Docker, j'ai simulé "
-      "une panne du LLM, et l'alerte n'est jamais partie. Les huit erreurs étaient arrivées entre deux collectes : la série "
-      "est née directement à huit, et Prometheus n'y voyait aucune hausse. Correctif : créer les séries à zéro au "
-      "démarrage. Les deux autres : une limite de débit chez Hugging Face, et trois défauts de recette du coach.")
+slide("E5", "C21", "Une méthode qui se répète", 75, flow(
+    ("Détecter", "métrique, journal,<br>alerte"), ("Reproduire", "un test qui échoue<br>d'abord"), ("Corriger", "à la cause,<br>branche fix/"),
+    ("Vérifier", "suite complète,<br>pile Docker"), ("Documenter", "analyse datée,<br>carte Kanban")) + ul(
+    "<strong>Alerte sur le LLM</strong> : panne simulée dans Docker, alerte reçue en 30 s ; compteurs créés à 0, comme le conseille Prometheus",
+    "<strong>Débit de Hugging Face</strong> : adresse résolue une fois, lecture par le CDN, sous le quota",
+    "<strong>Coach</strong> : chiffres comparés au calcul de l'application, 6 tests ajoutés"),
+      "Cette méthode en cinq étapes sert à chaque fois : détecter, reproduire par un test, corriger la cause, vérifier sur toute la "
+      "pile, documenter. Elle a servi aussi pour l'alerte sur le modèle de langage : je simule une panne dans Docker, et l'alerte "
+      "arrive en trente secondes. Pour la collecte d'Open Food Facts, qui reste sous le quota de Hugging Face. Et pour le coach, "
+      "dont les chiffres sont comparés au calcul de l'application. Chaque fois, un test reste dans la suite et empêche le retour en arrière.")
 
 slide("E5", "", "Ce que je retiens", 60, cols(
     ul("Une métrique métier compte un <strong>événement métier</strong>, pas un affichage",
@@ -858,6 +855,28 @@ def mmss(seconds: int) -> str:
 
 CSS = (HERE / "deck.css").read_text(encoding="utf-8")
 
+# Lisible en visio : chaque diapositive prend la plus grande des quatre tailles qui tient au-dessus du pied de page.
+FIT = """<script>
+addEventListener("load", () => {   // après les images : leur hauteur compte
+  for (const slide of document.querySelectorAll(".slide")) {
+    const body = slide.querySelector(".body"); if (!body) continue;
+    const bottom = slide.querySelector("footer").getBoundingClientRect().top - 12, right = slide.getBoundingClientRect().right - 62;
+    const fits = (el) => { const r = el.getBoundingClientRect(); return r.bottom <= bottom && r.right <= right; };
+    for (const size of [1.42, 1.28, 1.14, 1]) {
+      body.style.zoom = size;
+      if ([...body.querySelectorAll("*")].every(fits)) break;
+    }
+  }
+});
+</script>"""
+
+
+def unbreakable(text: str) -> str:
+    """Espaces insécables : un nombre, son unité ou sa ponctuation ne se séparent pas en fin de ligne."""
+    text = re.sub(r"(?<=\d) (?=\d{3}\b)", "\u202f", text)
+    text = re.sub(r"(?<=\d) (?=(?:%|€|M|Go|Ko|s|h|j|min|ans|kcal|kg|g|px|pts)\b|%|€)", "\u00a0", text)
+    return re.sub(r" (?=[:;?!»])|(?<=«) ", "\u00a0", text)
+
 
 def render_deck() -> str:
     pages = []
@@ -870,8 +889,8 @@ def render_deck() -> str:
         else:
             inner = f'<header>{tag}<h1>{e(s["title"])}</h1></header><div class="body">{s["body"]}</div>'
         footer = f'<footer><span>NutriPredict — RNCP 37827</span><span>{i} / {len(S)}</span></footer>'
-        pages.append(f'<section class="slide {s["kind"]}">{inner}{footer}</section>')
-    return f'<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>NutriPredict — soutenance</title><style>{CSS}</style></head><body>{"".join(pages)}</body></html>'
+        pages.append(f'<section class="slide {s["kind"]}">{unbreakable(inner)}{footer}</section>')
+    return f'<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>NutriPredict — soutenance</title><style>{CSS}</style></head><body>{"".join(pages)}{FIT}</body></html>'
 
 
 def render_notes() -> str:
