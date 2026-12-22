@@ -40,7 +40,8 @@ Choix du service hébergé : [benchmark de 5 services](veille/benchmark-services
 | Les résultats des outils : chiffres du bilan (dépense, objectif, IMC…), valeurs d'aliments, extraits officiels | Historique complet des pesées, journal brut |
 
 Le texte des échanges n'est pas stocké par l'application ; seules des métadonnées le sont (latence, jetons, outils
-appelés, repli, garde-fou) dans `evenement_chat`, conservées 12 mois.
+appelés, repli) dans `evenement_chat`, conservées 12 mois. Le garde-fou déclenché n'y figure pas : relié à un compte, ce
+serait une donnée de santé. Il est seulement compté, sans le compte, dans `nutripredict_guardrail_triggers_total`.
 
 ## Dépendances et interconnexions
 

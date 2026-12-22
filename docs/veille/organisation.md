@@ -9,7 +9,8 @@
 
 ## Planification
 
-- **1 h par semaine minimum**, le lundi de 9 h à 10 h, inscrite au Kanban (tâche récurrente « Veille hebdomadaire »).
+- **Rythme prévu : 1 h par semaine**, le lundi de 9 h à 10 h, inscrite au Kanban (tâche récurrente « Veille hebdomadaire »).
+  Ce qui a vraiment été tenu est dans le [journal des sessions](#journal-des-sessions).
 - 15 min : génération et tri de la synthèse automatique (`python veille/rss_digest.py`).
 - 30 min : lecture des 3 à 5 articles retenus, annotation « impact pour NutriPredict ».
 - 15 min : mise à jour des synthèses thématiques et, si besoin, création d'une tâche dans le Kanban.

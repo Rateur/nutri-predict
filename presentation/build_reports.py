@@ -133,8 +133,8 @@ fiches obsolètes ou sans données nutritionnelles, tri par scans uniques puis `
 `list_filter` sans dépivotage. Incident résolu : la lecture passait par le résolveur Hugging Face (quota de 3 000
 requêtes / 5 min) ; elle passe désormais par le CDN (`docs/incidents/2026-12-05-hf-429.md`).
 
-**Base de l'application** — `pipeline/extract_app_db.py` : jointure `entree_journal` / `utilisateur` (exclut les lignes
-orphelines), filtre sur la date servi par l'index composite `(user_id, day)`, agrégation `SUM` / `COUNT` par le SGBD,
+**Base de l'application** — `pipeline/extract_app_db.py` : jointure `entree_journal` / `utilisateur`,
+filtre sur la date servi par l'index `ix_entree_journal_day` (sans lui, PostgreSQL parcourt toute la table), agrégation `SUM` / `COUNT` par le SGBD,
 `HAVING` pour écarter les journées vides ; paramètres liés (`:since`), jamais de concaténation de chaîne.
 """),
         ("C3 — Agrégation et nettoyage", f"""
@@ -235,8 +235,8 @@ Le point d'accès du modèle : authentification obligatoire, limitation de débi
          + "\nLe renouvellement du jeton, avec rotation et détection de réutilisation :\n"
          + source("app/routers/auth.py", "refresh")),
         ("C10 — Intégration dans l'application", """
-L'interface (HTML, CSS et JavaScript sans framework) consomme tous les points d'accès : bilan, journal, coach, page du
-modèle, compte. Une fonction unique `api()` ajoute le jeton, et sur une réponse 401 renouvelle le jeton puis rejoue la
+L'interface (HTML, CSS et JavaScript sans framework) est branchée sur l'API : bilan, journal, coach, page du modèle,
+compte. Une fonction unique `api()` ajoute le jeton, et sur une réponse 401 renouvelle le jeton puis rejoue la
 requête une fois ; le jeton de renouvellement est gardé en `sessionStorage` (effacé à la fermeture de l'onglet), le
 jeton d'accès en mémoire. Aucune donnée n'est insérée en HTML brut (`textContent`), ce qui ferme la porte aux injections
 de script. Accessibilité : libellés, focus visible, graphiques décrits, navigation au clavier. Tests d'intégration :
@@ -260,7 +260,8 @@ Fichier `.github/workflows/mlops.yml`. **Déclencheurs** : modification de `data
 | 3. Validation | `pytest tests/test_model.py` : battre RFM, couverture de l'intervalle, comportement | oui |
 | 4. Rapport | tableau MAE / RMSE / R² / équité dans le résumé et en commentaire de la PR | — |
 
-Le script d'entraînement refuse lui-même de livrer un modèle qui ne bat pas la formule RFM (code retour 1). Les
+Le script d'entraînement refuse lui-même de livrer un modèle qui ne bat pas la formule RFM (code retour 1, transmis à la
+chaîne par `pipefail`). La comparaison porte sur la formule, pas sur le modèle en service : un recul se lit dans le rapport. Les
 artefacts (modèle, fiche, figures, base MLflow) sont joints à l'exécution. Installation et test de la chaîne : il suffit
 d'ouvrir une pull request qui modifie un fichier du pipeline ou de lancer le workflow depuis l'onglet Actions.
 """),
@@ -279,8 +280,8 @@ def report_e4() -> list[tuple[str, str]]:
 **Droits d'accès** : rôles utilisateur / administrateur, clé partenaire, contrôle d'accès par objet.
 **Sécurité** : Top 10 OWASP (voir E3) et chiffrement AES-256-GCM des données de santé.
 **Éco-conception** : polices système, aucune bibliothèque JavaScript, graphiques SVG générés, interface de moins de
-100 Ko, modèle sur CPU en moins de 10 ms. **Accessibilité** : critères RGAA dans chaque user story, contrastes de 6,5:1
-à 13,5:1. **Tests** : composants métier et gestion des accès couverts (voir le plan de tests).
+100 Ko, modèle sur CPU en moins de 10 ms. **Accessibilité** : critères RGAA dans chaque user story, textes à 5,2:1 ou
+plus (seuil 4,5). **Tests** : composants métier et gestion des accès couverts (voir le plan de tests).
 
 ### Extraits du code
 
@@ -294,14 +295,15 @@ Les antécédents médicaux adaptent l'objectif calorique (pas de déficit, ou d
          + figure("03-journal.png", "Journal : recherche d'aliments", folder="captures", width=80)
          + figure("04-coach.png", "Coach : mode affiché, sources citées, garde-fou", folder="captures", width=70)),
         ("C18 — Intégration continue", """
-Fichier `.github/workflows/ci.yml`, déclenché à chaque push sur `main`, `dev`, `feature/**`, `fix/**` et sur les pull
-requests. Il est réutilisé par la livraison continue.
+Fichier `.github/workflows/ci.yml`, déclenché à chaque push sur `main`, `dev` et les branches `feature/**`, `fix/**`,
+`docs/**`, `chore/**`, et sur les pull requests. Il est réutilisé par la livraison continue.
 
 | Étape | Outil | Bloquante |
 |---|---|---|
 | Qualité du code | ruff (style, imports, bugbear, sécurité) | oui |
 | Tests et couverture ≥ 80 % | pytest + pytest-cov sur un service PostgreSQL 16 | oui |
 | Configurations de supervision | promtool, amtool, `docker compose config` | oui |
+| Lancement complet sur une machine neuve | `scripts/start.sh`, deux fois ; sauvegarde et restauration | oui |
 | Image Docker | construite (buildx, cache) puis démarrée, `/ready` doit répondre | oui |
 
 Les secrets de test sont générés à chaque exécution ; les rapports JUnit et de couverture sont joints. Première
@@ -328,7 +330,8 @@ def report_e5() -> list[tuple[str, str]]:
   collectes faisaient naître la série directement à 8, et `increase()` n'y voyait aucune hausse. Séries créées à 0,
   raisons bornées, alerte sur la somme ; branche `fix/alerte-llm-muette`. Analyse complète en annexe B.
 - **HTTP 429 Hugging Face** pendant l'extraction big data : la lecture passait par le résolveur (quota de 3 000
-  requêtes / 5 min) ; correctif sur la branche `fix/off-hf-rate-limit` (`docs/incidents/2026-12-05-hf-429.md`).
+  requêtes / 5 min) ; correctif sur la branche `fix/off-hf-rate-limit`, test ajouté le 22 décembre
+  (`docs/incidents/2026-12-05-hf-429.md`).
 - **Recette du coach** : garde-fou qui lisait « 2 630 kcal/j » comme « 630 », mauvais aliment remonté, extrait mal
   découpé ; branche `fix/coach-reponses` avec six tests de non-régression.
 """),

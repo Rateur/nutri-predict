@@ -2,7 +2,8 @@
 
 Deux démonstrations pendant l'oral : **E3** (5 min : bilan, journal, coach, garde-fou, API) et **E4** (3 min : clavier,
 mobile, page du modèle, export et suppression). Tout tourne sur ce PC, **sans dépendre d'internet** : modèle de langage
-local (Ollama, hors Docker), base PostgreSQL et supervision dans Docker, données déjà nettoyées.
+local (Ollama, hors Docker), base PostgreSQL et supervision dans Docker, données déjà nettoyées, page `/docs` comprise.
+Seule exception, à éviter en démo : un code-barres absent de la base est cherché sur Open Food Facts.
 
 ## Lancer la démo (une commande)
 

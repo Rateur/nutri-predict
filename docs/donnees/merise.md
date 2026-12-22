@@ -98,7 +98,7 @@ erDiagram
 - **aliment** (<u>id</u>, source, source_id, name, name_search, brand, groupe, kcal, protein_g, carbs_g, fat_g, sugars_g, fiber_g, sat_fat_g, salt_g, nutriscore) — unique (source, source_id)
 - **entree_journal** (<u>id</u>, #user_id, #food_id, day, label, quantity_g, kcal, protein_g, carbs_g, fat_g, created_at)
 - **jeton_renouvellement** (<u>jti</u>, #user_id, expires_at, revoked)
-- **evenement_chat** (<u>id</u>, #user_id, created_at, provider, latency_ms, prompt_tokens, completion_tokens, tools, fallback, guardrail)
+- **evenement_chat** (<u>id</u>, #user_id, created_at, provider, latency_ms, prompt_tokens, completion_tokens, tools, fallback)
 - **journal_prediction** (<u>id</u>, created_at, model_version, sex, age, weight_kg, height_cm, waist_cm, body_fat_pct, latency_ms)
 
 Clés étrangères : `ON DELETE CASCADE` depuis utilisateur (droit à l'effacement en une requête),
@@ -112,7 +112,8 @@ Le MPD est le code SQLAlchemy de `app/models.py`. Le script PostgreSQL correspon
 
 Contraintes portées par la base (et pas seulement par l'API) : unicités, `CHECK` sur sexe / activité /
 objectif / source / énergie (0–900 kcal) / quantité (0–3 kg), clés étrangères.
-Index : `ix_aliment_name_search` (recherche d'aliment), `ix_journal_user_day` (journal d'un utilisateur sur une période).
+Index : `ix_aliment_name_search` (recherche d'aliment), `ix_journal_user_day` (journal d'un utilisateur sur une période),
+`ix_entree_journal_day` (extraction de tous les comptes depuis une date).
 
 ## Choix du SGBD
 

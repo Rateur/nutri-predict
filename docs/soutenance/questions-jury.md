@@ -61,13 +61,15 @@ Réponses courtes (30 secondes), suivies de la preuve à montrer. Règle d'or : 
     un serveur sans GPU, Mistral Small : meilleur en français au benchmark de 5 services, société et hébergement
     européens, impact publié. Gemini gratuit est exclu par ses propres CGU.
 22. **Pourquoi Gemma 4 26B ?** Banc d'essai de 7 modèles dans le vrai chatbot, sur les 8 questions de la démo : 8/8 bons
-    outils, 8/8 chiffres exacts, aucune page inventée, 10,6 s de médiane par réponse. C'est un mélange d'experts : 26 milliards
-    de paramètres mais 3,8 actifs par jeton, donc il tient le débordement en mémoire vive. Plus gros n'est pas mieux :
+    outils, 7/8 réponses conformes, aucune page inventée, 10,6 s de médiane. Trois autres modèles font le même score ; ce qui
+    les sépare est l'erreur : Ministral sort de son domaine, Qwen3 8B donne une perte au lieu d'un poids. Celle de Gemma venait
+    de mon outil, qui lui donnait deux prévisions ; c'est corrigé, et la série est à relancer. C'est un mélange d'experts : 26
+    milliards de paramètres mais 3,8 actifs par jeton, donc il tient le débordement en mémoire vive. Plus gros n'est pas mieux :
     Qwen 3.6 35B sautait les outils et a inventé un objectif calorique.
 23. **Et si le modèle tombe ou rame pendant la démo ?** Mode de secours automatique : mêmes outils, mêmes chiffres, sans
     LLM. L'alerte `ChatbotEnModeSecours` prévient l'équipe. Plan B : `gemma4:12b-it-qat`, même score.
-24. **Votre banc d'essai a-t-il servi à quelque chose ?** Oui, il a trouvé trois défauts de **mon** code, corrigés avec un
-    test chacun : l'outil de masse grasse redemandait des mesures déjà dans le profil, la recherche ne trouvait pas
+24. **Votre banc d'essai a-t-il servi à quelque chose ?** Oui, il a trouvé quatre défauts de **mon** code, corrigés avec un
+    test chacun : l'outil de prévision donnait deux poids au modèle, qui citait le mauvais ; l'outil de masse grasse redemandait des mesures déjà dans le profil, la recherche ne trouvait pas
     « riz blanc cuit » à cause d'une virgule, et rien ne limitait les appels d'outils par tour (41 recherches en 75 s).
 25. **Comment empêchez-vous le chatbot d'halluciner ?** Il ne produit aucun chiffre lui-même : bilan, aliments, masse grasse
     et prévision viennent d'outils testés. Les extraits officiels sont fournis avant l'appel, et une page citée qui n'y
@@ -87,11 +89,13 @@ Réponses courtes (30 secondes), suivies de la preuve à montrer. Règle d'or : 
 30. **Quelles protections OWASP ?** Contrôle par objet (aucun identifiant d'utilisateur dans les routes), validation stricte
     (champs inconnus refusés), limitation de débit, réponse identique pour e-mail inconnu ou mauvais mot de passe, CSP
     stricte, en-têtes de sécurité, codes-barres validés avant tout appel externe.
-31. **Comment testez-vous ?** 132 tests, 87 % de couverture, seuil bloquant à 80 %, exécutés sur PostgreSQL en CI.
+31. **Comment testez-vous ?** 185 tests, 88 % de couverture, seuil bloquant à 80 %, exécutés sur PostgreSQL en CI.
 32. **Que fait votre CI ?** Lint, tests sur PostgreSQL, couverture, vérification des règles d'alerte, construction et
     démarrage de l'image.
 33. **Et la chaîne MLOps ?** Tests des données, entraînement suivi par MLflow, validation (le modèle doit battre RFM sinon
-    rien n'est livré), rapport d'évaluation posté sur la pull request.
+    la chaîne s'arrête), rapport d'évaluation posté sur la pull request. La comparaison porte sur la formule, pas sur le
+    modèle en service : un recul se lit dans la fiche du modèle avant de fusionner. Jusqu'au 22 décembre, un `| tee` avalait
+    le code d'erreur et la chaîne serait restée verte : trouvé en relisant, corrigé avec un test.
 34. **Comment livrez-vous ?** Sur un tag de version : la CI est rejouée, l'image est publiée sur GHCR, puis la release est
     créée avec la fiche du modèle.
 35. **Pourquoi pas de React ?** Pas d'étape de build, page légère, CSP stricte sans exception : c'est aussi un choix
@@ -101,8 +105,10 @@ Réponses courtes (30 secondes), suivies de la preuve à montrer. Règle d'or : 
     graphiques nommés par leur légende au lieu de leurs chiffres. Tous corrigés, et verrouillés par 5 tests
     (`test_interface.py`) ; détail dans `docs/accessibilite.md`. Limite assumée : pas encore de test avec un vrai lecteur
     d'écran.
-37. **Comment avez-vous travaillé en agile seul ?** Sprints d'une semaine, Kanban (Notion, repris sur GitHub Projects), une branche par carte, revue
-    et rétrospective chaque vendredi ; les pistes abandonnées sont tracées avec leur raison.
+37. **Comment avez-vous travaillé en agile seul ?** Kanban public, six lots courts, une branche par sujet, une revue à chaque
+    fusion (tests et CI). Pas de faux rituels : Git montre la cadence réelle, une refonte en deux journées intensives les 5 et
+    6 décembre, puis des corrections après audit. Les pistes abandonnées sont tracées avec leur raison. En équipe, j'ajouterais
+    un point quotidien et une rétrospective à date fixe.
 
 ## Monitoring et incident (E5)
 
@@ -113,7 +119,7 @@ Réponses courtes (30 secondes), suivies de la preuve à montrer. Règle d'or : 
     en écarts-types. Au-delà de 0,5 (effet « moyen » de Cohen) pendant 30 minutes : alerte.
 40. **Vos alertes fonctionnent-elles vraiment ?** Prometheus → Alertmanager → webhook de l'application protégé par jeton
     → journal JSON, compteur et liste pour l'administrateur. Testé de bout en bout dans Docker : je simule une panne du
-    LLM, l'alerte arrive au webhook en 30 s. Et ce test a d'abord **échoué** : c'est mon second incident.
+    LLM, le webhook reçoit l'alerte 30 s après son déclenchement. Et ce test a d'abord **échoué** : c'est mon second incident.
 41. **Pourquoi l'alerte ne partait-elle pas ?** Les 8 erreurs sont arrivées entre deux collectes de Prometheus : la série
     du compteur est née directement à 8, et `increase()` ne voyait aucune hausse. Correctif : créer les séries à 0 au
     démarrage, borner les raisons d'erreur (4 valeurs au lieu du nom de l'exception) et alerter sur la somme. Leçon :

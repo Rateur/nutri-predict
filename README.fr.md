@@ -126,22 +126,22 @@ flowchart LR
     change["Données ou ml/ modifiés,<br/>1er du mois"] --> mlops["Tests des données, entraînement,<br/>validation, rapport"]
 ```
 
-- **132 tests**, 87 % de couverture, exécutés sur PostgreSQL en CI. Chaque exécution est publique dans [Actions](https://github.com/Rateur/nutri-predict/actions).
+- **185 tests**, 88 % de couverture, exécutés sur PostgreSQL en CI. Chaque exécution est publique dans [Actions](https://github.com/Rateur/nutri-predict/actions).
 - **Sécurité** : jetons de 15 minutes avec rotation, contrôle d'accès par objet, données de santé chiffrées en AES-256-GCM, CSP stricte, image non root, Top 10 OWASP API et LLM.
-- **Supervision** : la chaîne d'alerte est testée de bout en bout dans Docker. Elle a révélé trois vrais incidents, chacun [documenté](docs/incidents) avec son correctif et son test de non-régression.
+- **Supervision** : la chaîne d'alerte est testée de bout en bout dans Docker. Trois vrais incidents, dont deux trouvés grâce à elle, sont [documentés](docs/incidents) avec leur correctif et leur test de non-régression.
 
 ## Quel modèle de langage
 
 Sept modèles ouverts ont répondu aux huit questions de la démo en passant par le vrai chatbot, sur une RTX 4070 de 8 Go :
 
-| Modèle | Bon outil | Chiffres exacts | Latence médiane |
+| Modèle | Bon outil | Réponses conformes | Latence médiane |
 |---|---|---|---|
-| **Gemma 4 26B** | 8/8 | 8/8 | 10,6 s |
-| Gemma 4 12B | 8/8 | 8/8 | 12,3 s |
+| **Gemma 4 26B** | 8/8 | 7/8 | 10,6 s |
+| Gemma 4 12B | 8/8 | 7/8 | 12,3 s |
 | Ministral 3 8B | 8/8 | 7/8 | 9,1 s |
 | Qwen 3.6 35B | 5/8 | 5/8 | 6,7 s |
 
-Plus gros n'est pas mieux : Qwen 3.6 sautait les outils et a même inventé un objectif calorique. Tous les résultats : [docs/veille/modeles-locaux.md](docs/veille/modeles-locaux.md). Sans carte graphique, le même code fonctionne avec l'API de Mistral.
+Conforme : le chiffre est celui du calcul de l'application ou de la recommandation officielle. À score égal, Gemma a été retenu pour la nature de son erreur, qui venait de l'outil de prévision, corrigé depuis. Plus gros n'est pas mieux : Qwen 3.6 sautait les outils et a même inventé un objectif calorique. Tous les résultats : [docs/veille/modeles-locaux.md](docs/veille/modeles-locaux.md). Sans carte graphique, le même code fonctionne avec l'API de Mistral.
 
 ## Pour le jury
 

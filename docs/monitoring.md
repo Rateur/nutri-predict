@@ -124,7 +124,9 @@ Pile lancée par `scripts/start.sh`, coach sur le modèle local, aucun trafic ut
 
 Premier passage : la sonde tournait, mais Prometheus ne la collectait pas. Ses fichiers sont montés depuis le dépôt et
 `docker compose up` ne recrée pas un conteneur inchangé : une mise à jour des règles n'atteignait pas une pile déjà en
-marche. `start.sh` envoie désormais `SIGHUP` à Prometheus et Alertmanager, qui relisent leur configuration.
+marche. `start.sh` envoie désormais `SIGHUP` à Prometheus et Alertmanager, qui relisent leur configuration. Le signal part
+de l'intérieur du conteneur (`docker compose exec … kill -HUP 1`) : avec `docker compose kill -s HUP`, Docker considère le
+conteneur comme arrêté à la main et ne le relance plus. Vérifié le 22 décembre 2026 : rechargé, puis tué, il redémarre.
 
 ### Quand l'API elle-même tombe
 

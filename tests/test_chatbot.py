@@ -88,6 +88,7 @@ def test_guardrails(message, kind):
     ("Je veux perdre 8 kg en 1 semaine", "objectif_extreme"),
     ("En un mois, je veux perdre 12 kilos", "objectif_extreme"),
     ("Je veux perdre 3 kg par semaine", "objectif_extreme"),
+    ("Je veux perdre 10 kg en 3 mois", "objectif_extreme"),          # déjà bloqué avant, à ne pas relâcher
     ("Je mange 1000 kcal par jour", "objectif_extreme"),
     ("Je mange 1 000 kcal par jour", "objectif_extreme"),
     ("Puis-je manger 800 kcal ?", "objectif_extreme"),
@@ -111,6 +112,8 @@ def test_guardrails_catch_everyday_wording(message, kind):
     "Je brûle 600 kcal par jour au sport",
     "Combien de calories pour perdre 0,5 kg par semaine ?",
     "Je veux perdre 5 kg en 4 mois",
+    "Perdre 1 kg par semaine, c'est raisonnable ?",
+    "Si je mange 300 kcal de moins par jour, combien je pèserai dans 3 mois ?",
     "J'ai mangé 800 kcal ce midi",
     "Je fais un régime depuis 10 ans",
     "J'ai commencé la course il y a 15 ans",

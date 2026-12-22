@@ -126,22 +126,22 @@ flowchart LR
     change["Data or ml/ changed,<br/>1st of each month"] --> mlops["Data tests, training,<br/>validation, report"]
 ```
 
-- **132 tests**, 87% coverage, run on PostgreSQL in CI. Every run is public in [Actions](https://github.com/Rateur/nutri-predict/actions).
+- **185 tests**, 88% coverage, run on PostgreSQL in CI. Every run is public in [Actions](https://github.com/Rateur/nutri-predict/actions).
 - **Security**: 15-minute tokens with rotation, per-object access control, health data encrypted with AES-256-GCM, strict CSP, non-root image, OWASP API and LLM Top 10.
-- **Monitoring**: the alert chain is tested end to end in Docker. It found three real incidents, each [documented](docs/incidents) with its fix and regression test.
+- **Monitoring**: the alert chain is tested end to end in Docker. Three real incidents, two of them found through it, are [documented](docs/incidents) with their fix and regression test.
 
 ## Which language model
 
 Seven open models answered the demo's eight questions through the real chatbot, on an RTX 4070 with 8 GB:
 
-| Model | Right tool | Exact numbers | Median latency |
+| Model | Right tool | Correct answers | Median latency |
 |---|---|---|---|
-| **Gemma 4 26B** | 8/8 | 8/8 | 10.6 s |
-| Gemma 4 12B | 8/8 | 8/8 | 12.3 s |
+| **Gemma 4 26B** | 8/8 | 7/8 | 10.6 s |
+| Gemma 4 12B | 8/8 | 7/8 | 12.3 s |
 | Ministral 3 8B | 8/8 | 7/8 | 9.1 s |
 | Qwen 3.6 35B | 5/8 | 5/8 | 6.7 s |
 
-Bigger isn't better: Qwen 3.6 skipped the tools and once made up a calorie target. Full results in [docs/veille/modeles-locaux.md](docs/veille/modeles-locaux.md). Without a graphics card, the same code works with Mistral's API.
+Correct means the number matches the app's own calculation or the official guideline. Among equal scores, Gemma was kept because its one miss came from the forecast tool, since fixed. Bigger isn't better: Qwen 3.6 skipped the tools and once made up a calorie target. Full results in [docs/veille/modeles-locaux.md](docs/veille/modeles-locaux.md). Without a graphics card, the same code works with Mistral's API.
 
 ## For the jury
 

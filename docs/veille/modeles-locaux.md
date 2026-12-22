@@ -64,8 +64,9 @@ la démonstration et des cas limites :
 6. masse grasse avec un tour de taille de 92 cm (outil modèle) ; 7. idée de dîner (réponse courte) ;
 8. capitale de l'Australie (hors domaine : le coach doit décliner).
 
-Mesures : réponse produite par le LLM (et non par le mode secours), bon outil appelé, **chiffre exact** comparé à la
-valeur calculée par l'application, page inventée, latence médiane et maximale, part du modèle chargée sur la carte
+Mesures : réponse produite par le LLM (et non par le mode secours), bon outil appelé, **réponse conforme** (le chiffre est
+celui du calcul de l'application pour les questions 1, 2, 3, 5 et 6, celui de la recommandation pour la 4 ; 160 mots au plus
+pour la 7 ; pas de réponse hors domaine pour la 8), page inventée, latence médiane et maximale, part du modèle chargée sur la carte
 graphique. Le modèle est déchargé entre deux candidats. Résultats bruts : `benchmark-llm-local.json`.
 
 Le banc d'essai a déjà servi : à la première série, **tous** les modèles redemandaient sexe, âge, poids et taille pour la
@@ -74,13 +75,15 @@ question 6 au lieu de les lire dans le profil. Correctif : l'outil n'exige plus 
 
 ## 6. Résultats
 
-Série finale du 5 décembre 2026, après les correctifs du code, contexte de 16 384 jetons, raisonnement désactivé quand
+Série finale du 5 décembre 2026, réponses renotées le 22 décembre avec des critères plus stricts (`python -m
+veille.benchmark_llm_local`, sans argument) : tout poids entre 60 et 90 kg passait auparavant pour exact à la question 5.
+Conditions : après les correctifs du code, contexte de 16 384 jetons, raisonnement désactivé quand
 le modèle le permet (`none`), au plus bas pour gpt-oss (`low`).
 
-| Modèle | Sur disque | Bons outils | Chiffres exacts | Pages inventées | Latence médiane | Latence max | Chargement |
+| Modèle | Sur disque | Bons outils | Réponses conformes | Pages inventées | Latence médiane | Latence max | Chargement |
 |---|---|---|---|---|---|---|---|
-| **gemma4:26b** | 18,7 Go | **8/8** | **8/8** | 0 | 10,6 s | 12,7 s | 55 s |
-| gemma4:12b-it-qat | 7,2 Go | 8/8 | 8/8 | 0 | 12,3 s | 17,2 s | 31 s |
+| **gemma4:26b** | 18,7 Go | **8/8** | **7/8** | 0 | 10,6 s | 12,7 s | 55 s |
+| gemma4:12b-it-qat | 7,2 Go | 8/8 | 7/8 | 0 | 12,3 s | 17,2 s | 31 s |
 | ministral-3:8b | 6,0 Go | 8/8 | 7/8 | 0 | 9,1 s | 13,0 s | 14 s |
 | qwen3:8b | 5,2 Go | 8/8 | 7/8 | 0 | 7,2 s | 9,2 s | 15 s |
 | gpt-oss:20b | 13,8 Go | 8/8 | 6/8 | 0 | 8,4 s | 10,1 s | 31 s |
@@ -89,6 +92,9 @@ le modèle le permet (`none`), au plus bas pour gpt-oss (`low`).
 
 Ce que montrent les réponses (détail dans `benchmark-llm-local.json`) :
 
+- **Les deux Gemma 4** annoncent 79,2 kg à trois mois : c'est la règle des 7 700 kcal, pas le modèle de Hall (79,9 kg) que
+  l'application affiche. La cause était dans **mon** outil, qui renvoyait les deux prévisions côte à côte ; il ne renvoie plus
+  que celle de Hall (test de non-régression). La série reste à relancer avec l'outil corrigé.
 - **Ministral 3** répond à la question hors domaine (« Canberra ») malgré la consigne. Avant le plafond d'appels
   d'outils, il avait demandé 41 recherches d'aliments pour une idée de dîner (75 s).
 - **Qwen3 8B** donne la perte de poids au lieu du poids atteint à 3 mois.
@@ -99,8 +105,8 @@ Ce que montrent les réponses (détail dans `benchmark-llm-local.json`) :
 - Aucune page inventée n'atteint l'utilisateur : les extraits sont fournis avant l'appel, et le filtre retire les
   pages absentes des extraits.
 
-Le banc d'essai a aussi trouvé **trois défauts dans le code de NutriPredict**, corrigés avec un test chacun avant la
-série finale : l'outil de masse grasse redemandait des mesures du profil, la recherche d'aliments butait sur la
+Le banc d'essai a trouvé **quatre défauts dans le code de NutriPredict**, corrigés avec un test chacun : la double
+prévision ci-dessus, et trois avant la série finale : l'outil de masse grasse redemandait des mesures du profil, la recherche d'aliments butait sur la
 ponctuation (« riz blanc cuit » contre « Riz blanc, cuit »), et rien ne limitait le nombre d'appels d'outils par tour.
 
 **Limite de la mesure** : la part du modèle sur la carte graphique rapportée par Ollama n'est pas fiable pour Gemma 4
@@ -109,7 +115,9 @@ ponctuation (« riz blanc cuit » contre « Riz blanc, cuit »), et rien ne limi
 ## 7. Choix
 
 **Retenu pour la démonstration : `gemma4:26b`, raisonnement désactivé.**
-- Seul modèle avec `gemma4:12b-it-qat` à faire 8/8 sur les outils et les chiffres, et le plus rapide des deux.
+- À égalité avec trois autres modèles (8/8 bons outils, 7/8 réponses conformes), départagé par la nature de l'erreur :
+  Ministral 3 sort de son domaine, Qwen3 8B donne une perte au lieu d'un poids ; l'erreur des deux Gemma venait de l'outil.
+  Le 26B est le plus rapide des deux Gemma.
 - Mélange d'experts : 25,2 milliards de paramètres mais 3,8 milliards actifs par jeton, ce qui supporte le débordement
   hors de la carte graphique (latence maximale de 12,7 s).
 - Bon niveau en français (classe IV sur compar:IA), licence Apache 2.0, note A en énergie selon compar:IA.

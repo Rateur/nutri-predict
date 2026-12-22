@@ -13,7 +13,7 @@ Registre tenu au titre de l'article 30 du RGPD. Responsable de traitement : port
 | 1 | Gestion des comptes | Authentifier l'utilisateur | Exécution du service (art. 6.1.b) | e-mail, mot de passe haché, rôle, dates | Utilisateurs | Application | Jusqu'à suppression du compte, ou **24 mois** d'inactivité | scrypt, JWT courts (15 min), jetons de renouvellement révocables |
 | 2 | Suivi nutritionnel | Estimer dépense, masse grasse, prévision de poids | **Consentement explicite** (art. 9.2.a) | sexe, année de naissance, taille, poids, tour de taille, objectif, journal alimentaire, antécédents déclarés (facultatifs) | Utilisateurs | Application | Comme le compte ; effacement immédiat sur demande (`DELETE /api/v1/me`) | Chiffrement AES-256-GCM des mesures et des antécédents, accès limité au titulaire du compte |
 | 3 | Chatbot nutrition | Répondre aux questions avec les outils du coach | Consentement explicite (art. 9.2.a) | question, valeurs du profil **sans identité** | Utilisateurs | Modèle local (démonstration : aucun transfert) ; en version hébergée, sous-traitant Mistral AI (UE) | Non conservé par l'application (texte jamais stocké) | Pseudonymisation : aucun nom ni e-mail envoyé ; garde-fous santé |
-| 4 | Journal des échanges du chatbot | Superviser le service (latence, coût, erreurs) | Intérêt légitime (art. 6.1.f) | date, fournisseur, latence, nombre de jetons, outils appelés | Utilisateurs | Équipe technique | **12 mois** | Aucun texte de conversation |
+| 4 | Journal des échanges du chatbot | Superviser le service (latence, coût, erreurs) | Intérêt légitime (art. 6.1.f) | compte, date, fournisseur, latence, nombre de jetons, outils appelés | Utilisateurs | Équipe technique | **12 mois** | Aucun texte de conversation ; le garde-fou déclenché (trouble alimentaire, grossesse…) serait une donnée de santé : il est seulement compté dans Prometheus, jamais relié au compte |
 | 5 | Journal des prédictions | Détecter la dérive du modèle | Intérêt légitime (art. 6.1.f) | sexe, âge, mesures **arrondies**, résultat, version du modèle | Aucune personne identifiable | Équipe technique | **90 jours** | Anonyme dès l'écriture (pas d'identifiant) |
 | 6 | Journaux techniques (logs) | Sécurité, diagnostic d'incidents | Intérêt légitime (art. 6.1.f) | route, statut, latence, identifiant de requête | Utilisateurs | Équipe technique | 30 jours (rotation de l'hébergeur) | Pas de corps de requête ni de donnée de santé dans les logs |
 | 7 | Export pseudonymisé | Suivi de dérive, préparation d'un réentraînement | Intérêt légitime (art. 6.1.f) | apports quotidiens agrégés, identifiant haché salé | Utilisateurs | Équipe data | 90 jours | Hachage SHA-256 salé, sel hors dépôt |
@@ -49,8 +49,8 @@ chaque mise en production d'une nouvelle règle.
 ## Sauvegardes (mesure de sécurité, art. 32.1.c)
 
 Une sauvegarde n'est pas un traitement de plus : c'est une mesure de sécurité du traitement 2.
-- **Contenu** : toute la base, au format `pg_dump -Fc`. Mesures, taille, objectif et antécédents restent chiffrés en
-  AES-256-GCM ; l'e-mail et le journal alimentaire sont en clair, comme dans la base.
+- **Contenu** : toute la base, au format `pg_dump -Fc`. Mesures, taille, poids visé et antécédents restent chiffrés en
+  AES-256-GCM ; l'e-mail, le sexe, l'année de naissance et le journal alimentaire sont en clair, comme dans la base.
 - **Clé** : `ENCRYPTION_KEY` n'est jamais rangée dans `sauvegardes/` ; sans elle, une sauvegarde ne rend pas les données
   de santé lisibles.
 - **Emplacement** : dossier `sauvegardes/` du projet, sur le disque de la machine, ignoré par Git et par Docker ; accès

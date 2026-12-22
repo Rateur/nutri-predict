@@ -4,7 +4,7 @@ name: CI
 
 on:
   push:
-    branches: [main, dev, "feature/**", "fix/**"]
+    branches: [main, dev, "feature/**", "fix/**", "docs/**", "chore/**"]
   pull_request:
     branches: [main, dev]
   workflow_call:          # réutilisé par la livraison continue (cd.yml) avant toute publication
