@@ -15,6 +15,11 @@ def test_the_model_runs_on_one_thread():
     assert '$env:OMP_NUM_THREADS = "1"' in read("scripts/demo.ps1")
 
 
+def test_the_container_lives_in_the_user_time_zone():
+    """En UTC, une pesée faite entre minuit et 1 h (2 h l'été) était refusée comme « dans le futur »."""
+    assert "ENV TZ=Europe/Paris" in read("Dockerfile")
+
+
 def test_the_demo_without_docker_refreshes_its_profile():
     """demo.ps1 ne créait le profil qu'avec la base : le 8 janvier, celle du 5 décembre aurait affiché 2 882 ± 270."""
     script = read("scripts/demo.ps1")

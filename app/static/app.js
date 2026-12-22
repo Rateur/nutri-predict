@@ -46,7 +46,12 @@ function errorText(payload, status) {
 async function api(path, { method = "GET", body, retry = true } = {}) {
   const headers = { "Content-Type": "application/json" };
   if (state.access) headers.Authorization = `Bearer ${state.access}`;
-  const response = await fetch(path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+  let response;
+  try {
+    response = await fetch(path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+  } catch {   // serveur arrêté ou réseau coupé : le navigateur dit « Failed to fetch »
+    throw new ApiError(0, "L'application ne répond pas. Vérifiez qu'elle est lancée, puis réessayez.");
+  }
   if (response.status === 401 && retry && state.refresh && !path.startsWith("/api/v1/auth/")) {
     if (await refreshTokens()) return api(path, { method, body, retry: false });
     endSession("Votre session a expiré. Reconnectez-vous.", true);
@@ -94,7 +99,8 @@ function refreshTokens() {
     try {
       storeTokens(await api("/api/v1/auth/refresh", { method: "POST", body: { refresh_token: state.refresh }, retry: false }));
       return true;
-    } catch {
+    } catch (error) {
+      if (error.status !== 401) throw error;   // service arrêté ou trop sollicité : la session reste valable
       return false;
     } finally {
       refreshing = null;
@@ -168,7 +174,7 @@ function lineChart(svg, { series, band, target, xLabel, yUnit, height = 300, ani
     axis.append(label);
   }
   const [xMin, xMax] = [Math.min(...xs), Math.max(...xs)];
-  const steps = width < 500 ? 2 : 4;
+  const steps = Math.min(width < 500 ? 2 : 4, Math.max(1, Math.round(xMax - xMin)));   // jamais deux fois la même date
   for (let i = 0; i <= steps; i++) {
     const value = xMin + ((xMax - xMin) * i) / steps;
     const label = s("text", { x: x(value), y: height - 8, "text-anchor": i === 0 ? "start" : i === steps ? "end" : "middle" });
@@ -207,6 +213,11 @@ function lineChart(svg, { series, band, target, xLabel, yUnit, height = 300, ani
       svg.append(label);
     }
   }
+  // Deux courbes qui finissent au même endroit : leurs noms s'écartent au lieu de se superposer.
+  const names = [...svg.querySelectorAll(".series-label")].sort((a, b) => a.getAttribute("y") - b.getAttribute("y"));
+  names.forEach((name, i) => {
+    if (i) name.setAttribute("y", Math.max(Number(name.getAttribute("y")), Number(names[i - 1].getAttribute("y")) + 15));
+  });
 }
 
 function barChart(svg, rows, unit) {
@@ -278,9 +289,13 @@ async function loadSummary() {
     try {
       await api("/api/v1/me/profile");
       $("#profile-form").hidden = true;
-      $("#bilan-empty h2").textContent = "Il manque une pesée";
-      $("#bilan-empty p").textContent = "Enregistrez votre poids du jour dans le journal pour obtenir votre bilan.";
-    } catch { $("#profile-form").hidden = false; }
+      $("#bilan-empty h2").textContent = "Étape 2 sur 2 : votre première pesée";
+      $("#bilan-empty p").textContent = "Votre profil est enregistré. Il ne manque que votre poids du jour pour afficher le bilan.";
+      $("#to-journal").hidden = false;
+    } catch (error) {
+      if (error.status !== 404) throw error;
+      $("#profile-form").hidden = false;
+    }
     return;
   }
   $("#bilan-empty").hidden = true;
@@ -295,9 +310,9 @@ function renderSummary(sum) {
   const detail = $("#expenditure-detail");
   detail.replaceChildren();
   if (d.fiable) {
-    detail.append("La formule annonçait ", h("s", {}, `${fmt(d.theorique)} kcal`), `. Mesurée sur ${d.pesees} pesées en ${d.jours} jours, à ± ${fmt((d.haute - d.basse) / 2)} kcal près.`);
+    detail.append("La formule annonçait ", h("s", {}, `${fmt(d.theorique)} kcal`), `. Mesurée sur ${d.pesees} pesées en ${d.jours} jours, à ± ${fmt((d.haute - d.basse) / 2)} kcal près.`);
   } else {
-    detail.append(`Calculée par la formule de Mifflin-St Jeor. Vos ${d.pesees} pesées ne suffisent pas encore à mesurer la dépense réelle : continuez à vous peser chaque matin.`);
+    detail.append(`Calculée par la formule de Mifflin-St Jeor, à ± ${fmt((d.haute - d.basse) / 2)} kcal près. Vos pesées et vos repas resserrent cette marge ; à ± 300 kcal, votre dépense mesurée prend le relais.`);
   }
 
   const o = sum.objectif_calorique;
@@ -318,7 +333,10 @@ function renderSummary(sum) {
   const start = new Date(sum.historique[0].jour);
   const dayLabel = (i) => new Date(start.getTime() + i * 864e5).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
   const hist = sum.historique.map((p, i) => ({ ...p, i }));
-  lineChart($("#chart-expenditure"), {
+  const starting = hist.length < 7;   // moins d'une semaine : une courbe ne dirait rien, les étapes si
+  $("#first-days").hidden = !starting;
+  $(".hero-chart").hidden = starting;
+  if (!starting) lineChart($("#chart-expenditure"), {
     band: hist.map((p) => [p.i, p.depense - 1.96 * p.depense_sd, p.depense + 1.96 * p.depense_sd]),
     series: [
       { kind: "theory", points: [[0, d.theorique], [hist.length - 1, d.theorique]], label: "formule" },
@@ -329,7 +347,9 @@ function renderSummary(sum) {
   $("#chart-expenditure").setAttribute("aria-label", `Dépense estimée : ${fmt(d.theorique)} kcal par la formule, ${fmt(d.adaptative)} kcal d'après les pesées.`);
 
   const weighed = hist.filter((p) => p.poids != null);
-  lineChart($("#chart-weight"), {
+  $("#weight-later").hidden = weighed.length > 1;
+  $("#weight-figure").classList.toggle("waiting", weighed.length < 2);
+  if (weighed.length > 1) lineChart($("#chart-weight"), {
     series: [
       { kind: "raw", points: weighed.map((p) => [p.i, p.poids]) },
       { kind: "trend", points: hist.map((p) => [p.i, p.tendance]), label: "tendance" },
@@ -365,7 +385,10 @@ $("#profile-form").addEventListener("submit", async (event) => {
     formError(form, null);
     state.summary = null;
     toast("Profil enregistré");
-    if (state.view !== "compte") location.hash = "#journal";
+    if (state.view !== "compte") {
+      const measures = await api("/api/v1/me/measurements?days=730");
+      if (measures.length) loadSummary(); else location.hash = "#journal";
+    }
   } catch (error) { formError(form, error); }
 });
 
@@ -387,7 +410,13 @@ async function loadAccount() {
 
 const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
 
+// Une saisie commencée n'est jamais remplacée par la réponse du serveur, qui arrive parfois après elle.
+const typed = new Set();
+$("#weight-form").addEventListener("input", (event) => typed.add(event.target.name));
+let journalTurn = 0;
+
 async function loadJournal() {
+  const turn = ++journalTurn;
   const dayInput = $("#journal-day");
   // max n'est pas imposé hors d'un formulaire : une date saisie au clavier peut le dépasser.
   dayInput.max = today();
@@ -397,11 +426,15 @@ async function loadJournal() {
   const [meals, measures] = await Promise.all([
     api(`/api/v1/me/meals?day=${encodeURIComponent(day)}`),
     api("/api/v1/me/measurements?days=730"),
+    // L'objectif du jour vient du bilan : redemandé après une pesée. Sans profil ni pesée, il n'y en a pas encore.
+    state.summary || api("/api/v1/coach/summary").then((sum) => (state.summary = sum)).catch((error) => { if (error.status !== 409) throw error; }),
   ]);
+  if (turn !== journalTurn) return;   // le jour a changé entre-temps : une réponse plus récente arrive
+  state.weighed = measures.length > 0;
   const measure = measures.find((m) => m.day === day);
   const form = $("#weight-form");
-  form.weight_kg.value = measure ? measure.weight_kg : "";
-  form.waist_cm.value = measure && measure.waist_cm ? measure.waist_cm : "";
+  if (!typed.has("weight_kg")) form.weight_kg.value = measure ? measure.weight_kg : "";
+  if (!typed.has("waist_cm")) form.waist_cm.value = measure && measure.waist_cm ? measure.waist_cm : "";
   $("#weight-form button").textContent = measure ? "Mettre à jour la pesée" : "Enregistrer la pesée";
 
   const total = { kcal: 0, p: 0, c: 0, f: 0 };
@@ -439,9 +472,15 @@ $("#weight-form").addEventListener("submit", async (event) => {
   try {
     await api("/api/v1/me/measurements", { method: "POST", body });
     formError(form, null);
-    toast("Pesée enregistrée");
+    typed.clear();
     state.summary = null;
-    loadJournal();
+    if (state.weighed === false) {
+      toast("Première pesée enregistrée : voici votre point de départ.");
+      location.hash = "#bilan";
+    } else {
+      toast("Pesée enregistrée");
+      loadJournal();
+    }
   } catch (error) { formError(form, error); }
 });
 
@@ -532,6 +571,7 @@ async function ask(question) {
     state.history.push({ role: "user", content: question }, { role: "assistant", content: reply.answer });
   } catch (error) {
     pending.textContent = error.message;
+    if (!$("#chat-input").value) $("#chat-input").value = question;   // rien à retaper
   } finally {
     pending.classList.remove("pending");
     state.asking = false;
@@ -632,7 +672,13 @@ $("#toggle-auth").addEventListener("click", () => {
 window.addEventListener("hashchange", () => { if (state.access) route(); });
 
 (async function start() {
-  if (state.refresh && !(await refreshTokens())) return endSession("Votre session a expiré. Reconnectez-vous.", true);
+  try {
+    if (state.refresh && !(await refreshTokens())) return endSession("Votre session a expiré. Reconnectez-vous.", true);
+  } catch (error) {
+    showAuth();
+    $("#login-error").textContent = error.message;
+    return;
+  }
   const [notice, expired] = ["np_notice", "np_expired"].map((key) => { const text = sessionStorage.getItem(key); sessionStorage.removeItem(key); return text; });
   if (state.access) await showApp(); else showAuth();
   if (notice) toast(notice);

@@ -103,7 +103,7 @@ def build_summary(session: Session, user: User, model: BodyFatModel, drift: Drif
     if bmi < science.BMI_UNDERWEIGHT and target["objectif_applique"] == profile.goal:  # sinon l'adaptation le dit déjà
         warnings.append("IMC inférieur à 18,5 : une perte de poids n'est pas recommandée. Parlez-en à un professionnel de santé.")
     if not adaptive.reliable:
-        warnings.append("Dépense réelle encore incertaine : continuez à vous peser chaque jour (environ 4 semaines).")
+        warnings.append("Dépense réelle encore incertaine : pesez-vous et notez vos repas chaque jour, environ 4 semaines.")
     if stopped:
         limit = f"{lowest:.1f}".replace(".", ",")
         warnings.append(f"Prévision arrêtée à {limit} kg, le poids d'un IMC de 18,5 : le coach ne propose pas d'aller plus bas.")

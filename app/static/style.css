@@ -54,6 +54,8 @@ button {
   border: 1.5px solid var(--encre); background: transparent; color: var(--encre);
 }
 button:hover { background: var(--vert-pale); }
+.button { display: inline-block; padding: 0.6rem 1.1rem; border: 1.5px solid var(--vert); border-radius: 999px; background: var(--vert); color: var(--surface); font-weight: 600; text-decoration: none; }
+.button:hover { background: var(--vert-fonce); border-color: var(--vert-fonce); }
 button.primary { background: var(--vert); border-color: var(--vert); color: var(--surface); }
 button.primary:hover { background: var(--vert-fonce); border-color: var(--vert-fonce); }
 button.danger { border-color: var(--alerte); color: var(--alerte); }
@@ -94,6 +96,11 @@ main#main { padding: clamp(1.5rem, 4vw, 3rem); max-width: 78rem; margin: 0 auto;
 
 /* ---------- Bilan ---------- */
 .hero { display: grid; grid-template-columns: minmax(16rem, 0.8fr) 1.4fr; gap: clamp(1.5rem, 4vw, 4rem); align-items: center; padding-bottom: 2.5rem; border-bottom: 1px solid var(--ligne); }
+.first-days { background: var(--vert-pale); border-radius: 12px; padding: 1.5rem 1.75rem; }
+.first-days h2 { font-size: var(--t-lg); }
+.first-days ol { margin: 0 0 1rem; padding-left: 1.3rem; }
+.first-days li { margin-bottom: 0.6rem; }
+.first-days p { margin: 0; }
 .kicker { font-weight: 600; color: var(--encre-douce); margin-bottom: 0.2rem; }
 .big-number { font-family: var(--font-display); font-size: clamp(3rem, 7vw, 5.2rem); font-weight: 700; line-height: 1; letter-spacing: -0.03em; color: var(--vert-fonce); margin: 0 0 1rem; }
 .big-number .unit { display: block; font-size: var(--t-md); font-weight: 550; letter-spacing: 0; color: var(--encre); margin-top: 0.5rem; }
@@ -113,6 +120,7 @@ main#main { padding: clamp(1.5rem, 4vw, 3rem); max-width: 78rem; margin: 0 auto;
 
 .two-charts { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(1.5rem, 4vw, 3.5rem); margin-top: 2.5rem; }
 .chart { margin: 0; }
+.chart.waiting > :not(h2, #weight-later) { display: none; }
 .chart svg { width: 100%; height: auto; display: block; overflow: visible; }
 .chart figcaption { color: var(--encre-douce); font-size: var(--t-sm); margin-top: 0.6rem; max-width: 62ch; }
 .chart details { margin-top: 0.6rem; font-size: var(--t-sm); }

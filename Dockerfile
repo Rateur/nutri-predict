@@ -14,6 +14,8 @@ ENV PATH="/venv/bin:$PATH" PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 # Une prédiction porte sur une seule personne : un fil suffit. Avec un fil par cœur, elle attendait jusqu'à 15 s quand
 # la machine était chargée (modèle de langage), contre 48 ms au pire avec un seul (mesures du 21/12/2026).
 ENV OMP_NUM_THREADS=1
+# Le jour courant est celui de l'utilisateur : en UTC, une pesée faite entre minuit et 1 h était refusée comme future.
+ENV TZ=Europe/Paris
 RUN useradd --create-home --uid 10001 nutri
 WORKDIR /srv
 COPY --from=build /venv /venv

@@ -106,3 +106,34 @@ def test_every_end_of_session_reloads_the_page():
     assert script.count('sessionStorage.removeItem("np_refresh")') == 1
     assert script.count("endSession(") == 5                 # la fonction, déconnexion, suppression, session expirée (deux fois)
     assert "form.reset()" in end                            # Firefox garde le contenu des champs d'un chargement à l'autre
+
+
+def _function(name):
+    script = (STATIC / "app.js").read_text(encoding="utf-8")
+    return re.search(rf"(?:async )?function {name}\(.*?\n\}}", script, re.S).group(0)
+
+
+def test_first_day_says_what_to_do_instead_of_drawing_one_point():
+    """Premier jour (QA du 21/12) : un graphique d'un seul point, « Vos 1 pesées », et rien ne menait au bilan."""
+    script, summary = (STATIC / "app.js").read_text(encoding="utf-8"), _function("renderSummary")
+    assert {"first-days", "to-journal", "weight-later"} <= IDS
+    assert '$("#first-days").hidden = !starting' in summary and "hist.length < 7" in summary
+    assert "Vos ${d.pesees} pesées" not in script
+    steps = re.search(r'id="first-days".*?</ol>', HTML, re.S).group(0)
+    assert "chaque matin" in steps and "repas" in steps          # sans les repas, la mesure ne remplace jamais la formule
+    assert 'location.hash = "#bilan"' in script                  # la première pesée mène au bilan
+
+
+def test_journal_never_erases_what_is_being_typed():
+    """Une pesée saisie avant la fin du chargement était effacée ; le rappel d'objectif disparaissait après une pesée."""
+    journal = _function("loadJournal")
+    assert "typed.has(" in journal and "turn !== journalTurn" in journal
+    assert "/api/v1/coach/summary" in journal
+
+
+def test_unreachable_server_is_said_in_plain_words():
+    """« Failed to fetch » s'affichait tel quel, et un service qui redémarrait déconnectait l'utilisateur."""
+    api = _function("api")
+    assert re.search(r"try \{\s*response = await fetch", api) and "ne répond pas" in api
+    script = (STATIC / "app.js").read_text(encoding="utf-8")
+    assert "error.status !== 401" in re.search(r"function refreshTokens\(.*?\n\}", script, re.S).group(0)
