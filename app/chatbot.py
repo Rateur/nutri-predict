@@ -276,7 +276,7 @@ class ChatContext:
                     return {"erreur": refusal}
                 days = max(7, min(365, int(args.get("days", 90))))
                 end = science.forecast_weight(float(weight), gap, days)[-1]
-                # Une seule prévision, celle que l'application affiche : avec la règle des 7 700 kcal à côté, le modèle la citait.
+                # Une seule prévision, celle du modèle de Hall : avec la règle des 7 700 kcal à côté, le modèle la citait.
                 return {"depart_kg": weight, "ecart_kcal": gap, "jours": end["jour"], "poids_prevu_kg": end["hall"],
                         "methode": "modèle de Hall"}
             if name == "search_guidelines":
@@ -421,6 +421,17 @@ def answer(message: str, history: list[dict], ctx: ChatContext, client: httpx.Cl
     tokens, provider, fallback = {"prompt": 0, "completion": 0}, "regles", False
     guardrail = check_guardrails(message)
     profile = ctx.user.profile
+    # Une phrase bloquée ne part pas non plus au modèle dans l'historique, et une situation (âge, grossesse, maladie,
+    # trouble alimentaire) dite plus tôt vaut encore pour une question sur la perte de poids.
+    kept, blocked = [], None
+    for turn in history:
+        if turn["role"] == "user":
+            blocked = check_guardrails(turn["content"])
+            if not guardrail and blocked not in (None, "objectif_extreme") and WEIGHT_LOSS.search(message):
+                guardrail = blocked
+        if not blocked:
+            kept.append(turn)
+    history = kept
     if not guardrail and profile and "tca" in profile.conditions and WEIGHT_LOSS.search(message):
         guardrail = "antecedent_trouble_alimentaire"  # antécédent déclaré : aucune réponse orientée perte de poids
     if guardrail:

@@ -131,7 +131,8 @@ def forecast_weight(weight: float, energy_gap: float, days: int) -> list[dict]:
     """
     tau = RHO_KCAL_PER_KG / EPSILON_KCAL_PER_KG_DAY
     points = []
-    for day in range(0, days + 1, 7 if days > 60 else 1):
+    step = 7 if days > 60 else 1
+    for day in [*range(0, days, step), days]:  # le dernier jour demandé, même entre deux semaines
         hall = energy_gap / EPSILON_KCAL_PER_KG_DAY * (1 - math.exp(-day / tau))
         points.append({"jour": day, "hall": round(weight + hall, 2),
                        "regle_7700": round(weight + energy_gap * day / STATIC_KCAL_PER_KG, 2)})

@@ -79,14 +79,15 @@ def build_summary(session: Session, user: User, model: BodyFatModel, drift: Drif
     weights = {m.day: m.weight_kg for m in measures}
     start = measures[0].day
     days = [start + timedelta(days=i) for i in range((today - start).days + 1)]
-    adaptive = estimate_expenditure([DayLog(weights.get(d), intake.get(d)) for d in days], prior_kcal=theoretical)
+    complete = {d: kcal for d, kcal in intake.items() if d < today}  # la journée en cours n'est pas finie : affichée, pas comptée
+    adaptive = estimate_expenditure([DayLog(weights.get(d), complete.get(d)) for d in days], prior_kcal=theoretical)
     retained = adaptive.kcal if adaptive.reliable else round(theoretical)
     target = science.calorie_target(profile.sex, adaptive.trend_weight_kg, retained, profile.goal,
                                     tuple(profile.conditions), science.bmi(adaptive.trend_weight_kg, profile.height_cm))
     points = dict(zip(days, adaptive.trajectory, strict=True))
     trend = {day: point["poids_tendance"] for day, point in points.items()}
     week_ago = trend.get(today - timedelta(days=7))
-    recent_intake = [intake[d] for d in days[-14:] if d in intake]
+    recent_intake = [complete[d] for d in days[-14:] if d in complete]
     forecast = science.forecast_weight(adaptive.trend_weight_kg, target["ecart_kcal"], 182)
     # Le coach repasse au maintien à un IMC de 18,5 : la prévision s'arrête au même poids.
     lowest = round(science.BMI_UNDERWEIGHT * (profile.height_cm / 100) ** 2, 2)
