@@ -94,7 +94,7 @@ Réponses courtes (30 secondes), suivies de la preuve à montrer. Règle d'or : 
 30. **Quelles protections OWASP ?** Contrôle par objet (aucun identifiant d'utilisateur dans les routes), validation stricte
     (champs inconnus refusés), limitation de débit, réponse identique pour e-mail inconnu ou mauvais mot de passe, CSP
     stricte, en-têtes de sécurité, codes-barres validés avant tout appel externe.
-31. **Comment testez-vous ?** 563 tests, dont 24 parcours dans un vrai Chrome, 90 % de couverture, seuil bloquant à 80 %,
+31. **Comment testez-vous ?** 600 tests, dont 24 parcours dans un vrai Chrome, 90 % de couverture, seuil bloquant à 80 %,
     exécutés sur PostgreSQL en CI.
 32. **Que fait votre CI ?** Lint, tests sur PostgreSQL, couverture, vérification des règles d'alerte, construction et
     démarrage de l'image.
