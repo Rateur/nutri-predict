@@ -26,6 +26,7 @@ def local_rows() -> list[list[str]]:
     out = []
     for r in sorted(rows, key=score, reverse=True):
         name = r["modele"] if r["modele"] != "gemma4:26b" else "<strong>gemma4:26b</strong>"
+        name += f" (coach {r['coach']})" if "coach" in r else ""
         out.append([name, f"{str(r['taille_disque_go']).replace('.', ',')} Go", r["bon_outil"], r["exactes"],
                     f"{str(r['latence_mediane_s']).replace('.', ',')} s"])
     return out
@@ -380,15 +381,15 @@ slide("E2", "C7", "Services écartés et conclusion", 75, cols(
 slide("E2", "C7", "Banc d'essai : 7 modèles locaux dans le vrai chatbot", 105, cols(
     table(["Modèle", "Taille", "Bons outils", "Réponses conformes", "Latence"], LOCAL_ROWS, cls="dense"),
     "<h2>Retenu : Gemma 4 26B</h2>" + ul("Mélange d'experts : 26 Md de paramètres, 3,8 Md actifs",
-                                         "Seul avec Gemma 4 12B à répondre juste partout, et plus rapide",
-                                         "Plus gros n'est pas mieux : Qwen 3.6 35B saute les outils",
+                                         "8/8 dans les deux séries, coach 2.3.3 puis 2.4.0",
+                                         "Plus gros n'est pas mieux : Ministral 8B fait 8/8, gpt-oss 20B 6/8",
                                          "Plan B : Gemma 4 12B ; plan C : mode secours") +
     note("Le chiffre attendu est comparé au <strong>calcul de l'application</strong> (5 questions sur 8)."), ratio="1.5fr 1fr"),
       "Sept modèles ouverts, présélectionnés par la veille, ont répondu aux huit questions de la démonstration en passant "
       "par le vrai chatbot, avec ses outils et ses garde-fous. Je mesure le bon outil, la réponse comparée au calcul de "
-      "l'application, les pages inventées et la latence. Les deux Gemma 4 sont les seuls à répondre juste partout, et le 26B est "
-      "le plus rapide des deux : 10 secondes de médiane. Plus gros n'est pas mieux : Qwen 3.6, 35 milliards de paramètres, saute les "
-      "outils. La mesure est exigeante : le chiffre attendu est comparé au calcul de l'application, et une page citée "
+      "l'application, les pages inventées et la latence. Trois modèles répondent juste partout. J'ai retenu Gemma 4 "
+      "26B : 8 sur 8 dans les deux séries, en 8 secondes de médiane. Ministral 3 8B l'égale dans la seconde, trois fois plus léger : "
+      "plus gros n'est pas mieux. La mesure est exigeante : le chiffre attendu est comparé au calcul de l'application, et une page citée "
       "doit exister dans le document. Le banc se rejoue en une commande, donc si un meilleur modèle sort, je le mesure dans les "
       "mêmes conditions avant de changer.")
 
@@ -508,12 +509,12 @@ slide("E3", "C9", "L'API du modèle et du coach", 90, cols(
       "famille est révoquée. Les entrées sont validées strictement, et la connexion ne permet pas de savoir si un e-mail existe.")
 
 slide("E3", "C9", "Tests de tous les points d'accès", 60, cols(
-    stats(("252", "tests automatisés"), ("88 %", "de couverture"), ("80 %", "seuil bloquant")),
+    stats(("478", "tests automatisés"), ("90 %", "de couverture"), ("80 %", "seuil bloquant")),
     ul("Authentification : consentement, rotation, réutilisation, jetons expirés ou forgés",
        "Droits : contrôle par objet (BOLA), clé partenaire, rôle admin",
        "Métier : bilan, journal, export, effacement, code-barres (cache, service en panne)",
        "Exécutés sur <strong>PostgreSQL</strong> en CI")),
-      "Tous les points d'accès sont testés : 252 tests, 88 % de couverture avec un seuil bloquant à 80 %. Pour chaque règle "
+      "Tous les points d'accès sont testés : 478 tests, 90 % de couverture avec un seuil bloquant à 80 %. Pour chaque règle "
       "d'accès, je teste le cas autorisé et le cas refusé, par exemple qu'un utilisateur ne peut pas supprimer le repas d'un autre.")
 
 slide("E3", "C10", "Intégration dans l'application", 60, cols(
@@ -580,7 +581,7 @@ slide("E3", "C13", "Chaîne MLOps", 90, flow(
       "s'arrête. La comparaison porte sur la formule, pas sur le modèle en service. Puis elle publie ce rapport d'évaluation en commentaire de la pull request.")
 
 slide("E3", "", "Bilan E3", 30, table(["Compétence", "Preuve"], [
-    ["C9 API du modèle", "JWT + rotation, OWASP, 252 tests"], ["C10 Intégration", "renouvellement automatique, interface complète"],
+    ["C9 API du modèle", "JWT + rotation, OWASP, 478 tests"], ["C10 Intégration", "renouvellement automatique, interface complète"],
     ["C11 Monitoring", "dérive, hors domaine, Grafana, bac à sable"], ["C12 Tests", "données, qualité, comportement, 80 % mini"],
     ["C13 MLOps", "données → entraînement → validation → rapport"]]),
       "En résumé : un modèle qui bat la science publiée, exposé de façon sécurisée, intégré, monitoré, testé et livré par une "

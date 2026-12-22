@@ -78,7 +78,7 @@
   ]
  },
  "E3": {
-  "pages": 20,
+  "pages": 21,
   "chapitres": [
    [
     "Le modèle fourni à l'application",
@@ -106,11 +106,11 @@
    ],
    [
     "C13 — Chaîne de livraison continue du modèle (MLOps)",
-    18
+    19
    ],
    [
     "Annexe A — Chaîne MLOps (.github/workflows/mlops.yml)",
-    19
+    20
    ]
   ]
  },

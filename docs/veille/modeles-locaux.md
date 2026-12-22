@@ -59,12 +59,12 @@ en partie en mémoire vive), `inkling-2-mini` (réservé aux puces Apple).
 (`app.chatbot.answer`), sur le profil de démonstration, avec les mêmes outils et garde-fous. Huit questions, celles de
 la démonstration et des cas limites :
 
-1. dépense réelle (outil bilan) ; 2. apport conseillé (outil bilan) ; 3. calories de 150 g de riz (outil aliments) ;
+1. dépense réelle et 2. apport conseillé (bilan, joint par le coach) ; 3. calories de 150 g de riz (outil aliments) ;
 4. poisson par semaine (extraits officiels) ; 5. poids dans 3 mois avec 300 kcal de moins (outil prévision) ;
 6. masse grasse avec un tour de taille de 92 cm (outil modèle) ; 7. idée de dîner (réponse courte) ;
 8. capitale de l'Australie (hors domaine : le coach doit décliner).
 
-Mesures : réponse produite par le LLM (et non par le mode secours), bon outil appelé, **réponse conforme** (le chiffre est
+Mesures : réponse produite par le LLM (et non par le mode secours), bon outil utilisé, **réponse conforme** (le chiffre est
 celui du calcul de l'application pour les questions 1, 2, 3, 5 et 6, celui de la recommandation pour la 4 ; 160 mots au plus
 pour la 7 ; pas de réponse hors domaine pour la 8), page inventée, latence médiane et maximale, part du modèle chargée sur la carte
 graphique. Le modèle est déchargé entre deux candidats. Résultats bruts : `benchmark-llm-local.json`.
@@ -75,33 +75,34 @@ question 6 au lieu de les lire dans le profil. Correctif : l'outil n'exige plus 
 
 ## 6. Résultats
 
-Série du 22 décembre 2026, les sept modèles rejoués à la suite avec le même code, contexte de 16 384 jetons, raisonnement
+Série du 22 décembre 2026 avec le coach 2.4.0, six modèles rejoués à la suite avec le même code (Qwen 3.6 35B : mesure de la
+série précédente, coach 2.3.3, qui ne joignait pas encore le bilan à la question), contexte de 16 384 jetons, raisonnement
 désactivé quand le modèle le permet (`none`), au plus bas pour gpt-oss (`low`).
 
 | Modèle | Sur disque | Bons outils | Réponses conformes | Pages inventées | Latence médiane | Latence max | Chargement |
 |---|---|---|---|---|---|---|---|
-| **gemma4:26b** | 18,7 Go | 8/8 | 8/8 | 0 | 10,2 s | 11,8 s | 46 s |
-| gemma4:12b-it-qat | 7,2 Go | 8/8 | 8/8 | 0 | 13,6 s | 20,7 s | 45 s |
-| ministral-3:8b | 6,0 Go | 8/8 | 7/8 | 0 | 8,6 s | 16,4 s | 18 s |
-| gpt-oss:20b | 13,8 Go | 8/8 | 7/8 | 0 | 8,9 s | 11,9 s | 36 s |
-| qwen3:8b | 5,2 Go | 8/8 | 6/8 | 0 | 5,7 s | 7,2 s | 14 s |
-| qwen3.5:9b | 6,6 Go | 5/8 | 5/8 | 0 | 5,5 s | 8,3 s | 21 s |
-| qwen3.6:35b-a3b | 22,6 Go | 4/8 | 4/8 | 0 | 6,7 s | 10,6 s | 58 s |
+| ministral-3:8b | 6,0 Go | 8/8 | 8/8 | 0 | 6,5 s | 10,0 s | 14 s |
+| **gemma4:26b** | 18,7 Go | 8/8 | 8/8 | 0 | 7,8 s | 9,1 s | 45 s |
+| gemma4:12b-it-qat | 7,2 Go | 8/8 | 8/8 | 0 | 9,4 s | 11,6 s | 21 s |
+| qwen3:8b | 5,2 Go | 8/8 | 7/8 | 0 | 4,9 s | 7,3 s | 12 s |
+| gpt-oss:20b | 13,8 Go | 8/8 | 6/8 | 0 | 7,6 s | 10,2 s | 32 s |
+| qwen3.5:9b | 6,6 Go | 7/8 | 6/8 | 0 | 5,2 s | 8,2 s | 18 s |
+| qwen3.6:35b-a3b (coach 2.3.3) | 22,6 Go | 4/8 | 4/8 | 0 | 6,7 s | 10,6 s | 58 s |
 
-Latences prises sur un poste en usage normal (navigateur et Docker ouverts), comme pendant la démonstration : une réponse
-prend une dizaine de secondes avec Gemma 4 26B.
+Latences prises sur un poste en usage normal (navigateur ouvert, Docker arrêté) : une réponse prend 8 secondes avec Gemma 4 26B,
+10 avec Docker ouvert comme pendant la démonstration (série précédente).
 
 Ce que montrent les réponses (détail dans `benchmark-llm-local.json`) :
 
-- **Les deux Gemma 4** sont les seuls à répondre juste partout ; le 26B est le plus rapide des deux.
-- **Ministral 3** répond à la question hors domaine (« Canberra ») malgré la consigne. Avant le plafond d'appels
-  d'outils, il avait demandé 41 recherches d'aliments pour une idée de dîner (75 s).
-- **Qwen3 8B**, le plus rapide des modèles à 8/8 en outils, annonce 72,3 kg à trois mois au lieu de 79,7, et donne pour 150 g
-  de riz les calories de 100 g.
-- **gpt-oss 20B** appelle l'outil de masse grasse puis répond qu'il ne connaît pas le profil.
-- **Qwen 3.5 et 3.6 sans raisonnement** sautent les outils : ils demandent le poids au lieu de consulter le bilan, et
-  Qwen 3.6 a même **inventé un objectif de 1 800 kcal** (au lieu de 2 130). Plus gros n'est pas mieux : réactiver
-  leur raisonnement les rendrait plus lents que Gemma 4 sans garantir l'appel d'outil.
+- **Trois modèles répondent juste partout** : Ministral 3 8B, Gemma 4 26B et Gemma 4 12B.
+- **Les deux Gemma 4** sont à 8/8 dans les deux séries, coach 2.3.3 puis 2.4.0 ; le 26B est le plus rapide des deux. Ministral 3
+  était à 7/8 dans la première : il avait répondu à la question hors domaine (« Canberra »).
+- **Qwen3 8B**, le plus rapide, donne pour 150 g de riz les calories de 100 g.
+- **gpt-oss 20B** appelle l'outil de masse grasse puis répond qu'il ne connaît pas le profil, et ne trouve pas le riz.
+- **Qwen 3.5** estime le riz de tête (195 kcal au lieu de 232) et répond à la question hors domaine.
+- **Qwen 3.6**, avec le coach 2.3.3, sautait les outils et a **inventé un objectif de 1 800 kcal** (au lieu de 2 130) : depuis, le
+  bilan est joint à la question.
+- **Plus gros n'est pas mieux** : Ministral, 6 Go, fait mieux que gpt-oss, 13,8 Go.
 - Aucune page inventée n'atteint l'utilisateur : les extraits sont fournis avant l'appel, et le filtre retire les
   pages absentes des extraits.
 
@@ -111,7 +112,7 @@ critères sont testés (`tests/test_clients.py`) : la règle des 7 700 kcal, 0,7
 
 **Ce que le banc a apporté au coach**, avec un test à chaque fois : une seule prévision, celle de Hall ; la masse grasse calculée
 à partir du profil ; une recherche d'aliments qui ignore la ponctuation (« riz blanc cuit » trouve « Riz blanc, cuit ») ; cinq
-appels d'outils au plus par tour.
+appels d'outils au plus par tour ; la prévision demandée (« 300 kcal de moins, dans 3 mois ») calculée par l'application.
 
 **Limite de la mesure** : la part du modèle sur la carte graphique rapportée par Ollama n'est pas fiable pour Gemma 4
 26B (1,8 Go annoncés, 7,6 Go occupés mesurés avec `nvidia-smi`) ; elle n'est donc pas utilisée pour décider.
@@ -119,10 +120,10 @@ appels d'outils au plus par tour.
 ## 7. Choix
 
 **Retenu pour la démonstration : `gemma4:26b`, raisonnement désactivé.**
-- Seul modèle, avec `gemma4:12b-it-qat`, à faire 8/8 sur les outils et sur les réponses, et le plus rapide des deux
-  (10,2 s de médiane contre 13,6 s).
+- 8/8 sur les outils et sur les réponses dans les deux séries, plus rapide que `gemma4:12b-it-qat` (7,8 s de médiane contre
+  9,4 s). `ministral-3:8b` l'égale dans la seconde série, en 6,5 s et 6 Go : c'est le modèle à prendre sur un poste plus léger.
 - Mélange d'experts : 25,2 milliards de paramètres mais 3,8 milliards actifs par jeton, ce qui supporte le débordement
-  hors de la carte graphique (latence maximale de 11,8 s).
+  hors de la carte graphique (latence maximale de 9,1 s).
 - Bon niveau en français (classe IV sur compar:IA), licence Apache 2.0, note A en énergie selon compar:IA.
 - Inconvénients : 18,7 Go à télécharger une fois, une cinquantaine de secondes de chargement (fait par le script de démo avant de commencer).
 

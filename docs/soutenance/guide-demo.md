@@ -44,7 +44,7 @@ Pourquoi Ollama hors de Docker (question probable) : dans un conteneur, il serai
 virtuelle WSL (10 Go ici) ; sur la machine, il utilise la carte graphique et les 32 Go de RAM, et le modèle de 18,7 Go
 déjà téléchargé sert tel quel. Le relais n'écoute que sur la passerelle Docker, jamais sur le réseau local.
 
-Le modèle par défaut est **Gemma 4 26B** (`gemma4:26b`, 18 Go, mélange d'experts) : le meilleur des 7 modèles testés sur
+Le modèle par défaut est **Gemma 4 26B** (`gemma4:26b`, 18 Go, mélange d'experts) : retenu parmi 7 modèles testés sur
 les questions de cette démo ([banc d'essai](../veille/modeles-locaux.md)). Une réponse prend une dizaine de secondes :
 c'est normal, le dire (« il tourne sur ma carte graphique, rien ne sort de ce PC »).
 
