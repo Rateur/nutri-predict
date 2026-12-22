@@ -118,6 +118,7 @@ function endSession(notice = "", expired = false) {
   sessionStorage.removeItem("np_refresh");
   sessionStorage.setItem(expired ? "np_expired" : "np_notice", notice);
   for (const form of document.forms) form.reset();
+  if (!expired) history.replaceState(null, "", location.pathname);   // le compte suivant commence au bilan
   location.reload();
 }
 
@@ -250,11 +251,9 @@ function showAuth() {
   $("#login-email").focus();
 }
 
-async function showApp() {
+function showApp() {
   $("#auth-view").hidden = true;
   $("#app-view").hidden = false;
-  const me = await api("/api/v1/me");
-  $("#account-email").textContent = `Connecté avec ${me.email}`;
   route();
 }
 
@@ -287,6 +286,7 @@ async function loadSummary() {
     if (error.status !== 409) throw error;
     // Demandé avant d'afficher quoi que ce soit : un formulaire vide montré à tort effacerait les antécédents enregistrés.
     const profile = await api("/api/v1/me/profile").catch((e) => { if (e.status !== 404) throw e; });
+    if (state.view !== "bilan") return;   // Mon compte s'est ouvert entre-temps : le formulaire y reste
     $("#bilan-content").hidden = true;
     $("#bilan-empty").hidden = false;
     $("#bilan-empty").append($("#profile-form"));
@@ -333,7 +333,7 @@ function renderSummary(sum) {
 
   $("#warnings").replaceChildren(...sum.avertissements.map((w) => h("li", {}, w)));
 
-  const start = new Date(sum.historique[0].jour);
+  const start = new Date(`${sum.historique[0].jour}T12:00`);   // sans heure, une date est lue en UTC : la veille aux Antilles
   const dayLabel = (i) => new Date(start.getTime() + i * 864e5).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
   const hist = sum.historique.map((p, i) => ({ ...p, i }));
   const weighed = hist.filter((p) => p.poids != null);
@@ -397,9 +397,12 @@ $("#profile-form").addEventListener("submit", async (event) => {
 
 async function loadAccount() {
   // Le même formulaire sert à la création (bilan vide) et à la modification (Mon compte).
+  // Caché jusqu'à la réponse : enregistré vide, il effacerait les antécédents.
   const form = $("#profile-form");
+  $("#profile-slot").hidden = true;
   $("#profile-slot").append(form);
   form.hidden = false;
+  $("#account-email").textContent = `Connecté avec ${(await api("/api/v1/me")).email}`;
   try {
     const profile = await api("/api/v1/me/profile");
     form.querySelector(`input[name=sex][value=${profile.sex}]`).checked = true;
@@ -407,6 +410,7 @@ async function loadAccount() {
     form.target_weight_kg.value = profile.target_weight_kg ?? "";
     for (const box of form.querySelectorAll("input[name=conditions]")) box.checked = profile.conditions.includes(box.value);
   } catch (error) { if (error.status !== 404) throw error; }
+  $("#profile-slot").hidden = false;
 }
 
 // ------------------------------------------------------------------ Journal
@@ -418,12 +422,25 @@ const typed = new Set();
 $("#weight-form").addEventListener("input", (event) => typed.add(event.target.name));
 let journalTurn = 0;
 
+// Onglet resté ouvert depuis la veille : le Journal suivait « aujourd'hui », il doit suivre encore. Sinon la pesée du
+// matin remplacerait celle d'hier.
+const dayIsOver = () => { const { value, max } = $("#journal-day"); return max && value === max && max !== today(); };
+
+// Rien d'un jour ne reste sous la date d'un autre, même si la suite tarde ou échoue : ni saisie, ni pesée, ni repas.
+function clearDay() {
+  typed.clear();
+  state.loaded = null;
+  $("#weight-form").reset();
+  formError($("#weight-form"), null);
+  $("#meals-body").replaceChildren();
+  for (const total of ["kcal", "p", "c", "f"]) $(`#total-${total}`).textContent = "";
+  $("#meals-target").textContent = "";
+}
+
 async function loadJournal() {
   const turn = ++journalTurn;
   const dayInput = $("#journal-day");
-  // Onglet resté ouvert depuis la veille : le formulaire suivait « aujourd'hui », il suit encore. Sinon la pesée du matin
-  // remplacerait celle d'hier.
-  if (dayInput.value === dayInput.max && dayInput.max !== today()) { typed.clear(); dayInput.value = today(); }
+  if (dayIsOver()) { clearDay(); dayInput.value = today(); }
   // max n'est pas imposé hors d'un formulaire : une date saisie au clavier peut le dépasser.
   dayInput.max = today();
   if (dayInput.value > dayInput.max) toast("Le journal ne peut pas être dans le futur : retour à aujourd'hui.", true);
@@ -436,6 +453,7 @@ async function loadJournal() {
     state.summary || api("/api/v1/coach/summary").then((sum) => { state.summary = sum; }).catch(() => {}),
   ]);
   if (turn !== journalTurn) return;   // le jour a changé entre-temps : une réponse plus récente arrive
+  state.loaded = day;
   state.weighed = measures.length > 0;
   const measure = measures.find((m) => m.day === day);
   const form = $("#weight-form");
@@ -469,25 +487,38 @@ async function removeMeal(id, index) {
   (buttons[Math.min(index, buttons.length - 1)] || $("#food-query")).focus();
 }
 
-// Changer de jour abandonne la saisie : gardée, elle remplacerait la pesée de l'autre jour.
-$("#journal-day").addEventListener("change", () => { typed.clear(); loadJournal(); });
-document.addEventListener("visibilitychange", () => { if (!document.hidden && state.access && state.view === "journal") loadJournal(); });
+$("#journal-day").addEventListener("change", () => { clearDay(); loadJournal(); });
+const followTheDay = () => { if (!document.hidden && state.access && state.view === "journal" && dayIsOver()) loadJournal(); };
+for (const event of ["visibilitychange", "focusin", "keydown"]) document.addEventListener(event, followTheDay);
 
 $("#weight-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const form = event.currentTarget;
-  if (state.weighing) return;   // double clic : une seule pesée part
-  state.weighing = true;
-  const body = { day: $("#journal-day").value, weight_kg: Number(form.weight_kg.value), waist_cm: form.waist_cm.value ? Number(form.waist_cm.value) : null };
+  const day = $("#journal-day").value;
+  if (state.weighing === day) return;   // double clic : une seule pesée part
+  state.weighing = day;
+  const sent = [...new FormData(form)];
+  const body = { day, weight_kg: Number(form.weight_kg.value), waist_cm: form.waist_cm.value ? Number(form.waist_cm.value) : null };
+  const sameDay = () => state.view === "journal" && $("#journal-day").value === day;
   try {
+    // Jour pas encore lu : le champ vide ne dit pas que le tour de taille manque, et l'envoyer ainsi l'effacerait.
+    if (state.loaded !== day && !typed.has("waist_cm")) {
+      body.waist_cm = (await api("/api/v1/me/measurements?days=730")).find((m) => m.day === day)?.waist_cm ?? null;
+    }
     await api("/api/v1/me/measurements", { method: "POST", body });
-    formError(form, null);
-    typed.clear();
+    if (sameDay()) {
+      formError(form, null);
+      for (const [name, value] of sent) if (form[name].value === value) typed.delete(name);   // pas ce qui a été tapé depuis
+    }
     state.summary = null;
     toast("Pesée enregistrée");
-    if (state.weighed === false) location.hash = "#bilan";   // la première : le bilan, ou le profil s'il manque
-    else loadJournal();
-  } catch (error) { formError(form, error); } finally { state.weighing = false; }
+    if (state.view === "bilan") loadSummary();
+    else if (state.view === "journal" && state.weighed === false) location.hash = "#bilan";   // la première : le bilan, ou le profil s'il manque
+    else if (state.view === "journal") loadJournal();
+  } catch (error) {
+    if (sameDay()) formError(form, error);
+    else toast(`Pesée du ${new Date(`${day}T12:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })} non enregistrée. ${error.message}`, true);
+  } finally { if (state.weighing === day) state.weighing = null; }
 });
 
 function renderFoods(foods) {
@@ -501,7 +532,11 @@ function renderFoods(foods) {
       h("button", { type: "submit", "aria-label": `Ajouter ${food.name}` }, "Ajouter"));
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
-      await api("/api/v1/me/meals", { method: "POST", body: { day: $("#journal-day").value, food_id: food.id, quantity_g: Number($("input", form).value) } });
+      if (form.sending) return;   // double clic : un seul aliment
+      form.sending = true;
+      try {
+        await api("/api/v1/me/meals", { method: "POST", body: { day: $("#journal-day").value, food_id: food.id, quantity_g: Number($("input", form).value) } });
+      } finally { form.sending = false; }
       toast(`${food.name} ajouté`);
       loadJournal();
     });
@@ -512,18 +547,25 @@ function renderFoods(foods) {
   }));
 }
 
-$("#food-search-form").addEventListener("submit", async (event) => {
+// La dernière recherche gagne : un code-barres peut répondre plusieurs secondes après elle.
+let foodTurn = 0;
+async function findFoods(path) {
+  const turn = ++foodTurn;
+  const found = await api(path).then((foods) => [foods].flat(), (error) => error);
+  if (turn !== foodTurn) return;
+  if (Array.isArray(found)) renderFoods(found);
+  else $("#food-results").replaceChildren(h("li", {}, found.message));
+}
+
+$("#food-search-form").addEventListener("submit", (event) => {
   event.preventDefault();
   const q = $("#food-query").value.trim();
-  if (q.length < 2) return;
-  renderFoods(await api(`/api/v1/foods/search?q=${encodeURIComponent(q)}&limit=12`));
+  if (q.length >= 2) findFoods(`/api/v1/foods/search?q=${encodeURIComponent(q)}&limit=12`);
 });
 
-$("#barcode-form").addEventListener("submit", async (event) => {
+$("#barcode-form").addEventListener("submit", (event) => {
   event.preventDefault();
-  const code = $("#barcode").value.trim();
-  try { renderFoods([await api(`/api/v1/foods/barcode/${encodeURIComponent(code)}`)]); }
-  catch (error) { $("#food-results").replaceChildren(h("li", {}, error.message)); }
+  findFoods(`/api/v1/foods/barcode/${encodeURIComponent($("#barcode").value.trim())}`);
 });
 
 // ------------------------------------------------------------------ Coach
@@ -574,7 +616,7 @@ async function ask(question) {
       reply.note ? h("span", { class: "meta" }, reply.note) : null,
       h("span", { class: "meta" }, reply.disclaimer));
     pending.replaceChildren(...formatAnswer(reply.answer), meta);
-    state.history.push({ role: "user", content: question }, { role: "assistant", content: reply.answer });
+    state.history.push({ role: "user", content: question }, { role: "assistant", content: reply.answer.slice(0, 2000) });   // limite de l'API
   } catch (error) {
     pending.textContent = error.message;
     // Rien à retaper, sauf en fin de session : Firefox garderait la question pour le compte suivant.
@@ -659,7 +701,7 @@ function authHandler(path, toBody) {
       storeTokens(await api(path, { method: "POST", body: toBody(form) }));
       form.reset();
       formError(form, null);
-      await showApp();
+      showApp();
     } catch (error) {
       formError(form, error);
     } finally { button.disabled = false; }
@@ -689,7 +731,7 @@ for (const link of document.querySelectorAll(".tabs a")) link.addEventListener("
     return;
   }
   const [notice, expired] = ["np_notice", "np_expired"].map((key) => { const text = sessionStorage.getItem(key); sessionStorage.removeItem(key); return text; });
-  if (state.access) await showApp(); else showAuth();
+  if (state.access) showApp(); else showAuth();
   if (notice) toast(notice);
   if (expired) $("#login-error").textContent = expired;   // reste affiché, et le champ qui a le focus le cite
 })();

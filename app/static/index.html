@@ -77,7 +77,7 @@
         <h1 id="bilan-title" class="visually-hidden" tabindex="-1">Mon bilan</h1>
         <div id="bilan-empty" class="empty" hidden>
           <h2>Étape 1 sur 2 : votre profil</h2>
-          <p>Il donne votre point de départ, calculé par une formule. Il faut ensuite au moins une pesée.</p>
+          <p>Il donne votre point de départ, calculé par une formule. Il faut aussi au moins une pesée.</p>
           <p id="to-journal" hidden><a class="button" href="#journal">Noter mon poids</a></p>
           <form id="profile-form" class="grid-form">
             <fieldset>
@@ -190,7 +190,7 @@
       <section id="view-journal" class="view" aria-labelledby="journal-title" hidden>
         <div class="view-head">
           <h1 id="journal-title" tabindex="-1">Journal</h1>
-          <label class="inline">Jour <input type="date" id="journal-day"></label>
+          <label class="inline">Jour <input type="date" id="journal-day" autocomplete="off"></label>
         </div>
         <div class="journal">
           <form id="weight-form" class="panel" aria-labelledby="weight-title">
