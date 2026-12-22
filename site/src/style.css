@@ -125,7 +125,8 @@ main > section[id] { scroll-margin-top: calc(24px - var(--section)); }
 
 /* ---------- Modèle : une planche carrée, peu de texte ---------- */
 .model { display: grid; grid-template-columns: 1fr 1fr; column-gap: calc(var(--gap) * 2); min-height: 88svh; align-items: stretch; }
-.model-plate { margin: 0; align-self: center; }
+.model-plate { align-self: center; }
+.model-plate figure { margin: 0; }
 .scatter { width: 100%; background: var(--surface); }
 .scatter .plot { fill: var(--surface); }
 .scatter .diag { stroke: var(--ink); stroke-width: 1.5; }
