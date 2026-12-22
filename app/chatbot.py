@@ -92,68 +92,88 @@ WORDS = {w: n for n, w in enumerate("un deux trois quatre cinq six sept huit neu
                                     "seize".split(), 1)} | {"une": 1, "vingt": 20, "trente": 30, "quarante": 40}
 NUMBER = rf"(?:\d+(?:[.,]\d+)?|(?:{'|'.join(sorted(WORDS, key=len, reverse=True))})\b)"
 DAYS = rf"(?:(?:{NUMBER}|plusieurs|quelques|des) ?(?:j|jours?|semaines?)|(?:2[4-9]|[3-9]\d|\d{{3}}) ?h(?:eures?)?)\b"
-# « Me priver de manger du chocolat » est un choix d'aliment ; « du tout », « du lundi au mercredi », non.
-SOME_FOOD = r"(?:gras|sucre|ce qu|au restaurant|entre les repas|(?:(?:du|des|de la|une?) |de l'|d')" \
-            r"(?!(?:tout|matin|midi|soir|petit|repas|jour|semaine|week|mois|heure|nuit|apres|aujourd|demain|" \
-            r"ici|debut|fin\b|reste|fois|peu|\d|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)))"
+END = r"(?= ?(?:[,.!?;]|$)| (?:depuis|pendant|du tout|pour (?:maigrir|perdre)))"   # la phrase s'arrête là
+# « Ça fait 10 jours que je mange plus de légumes » n'est pas un jeûne, « que je ne mange plus de la journée » si.
+EATS_BETTER = r"(?:mieux|bien|sain|equilibre|moins|trop|(?:des|plus de|plus d'|du|de) ?(?!la\b|jour|tout)\w)"
 MINOR_AGE = r"(?:1[0-7]|onze|douze|treize|quatorze|quinze|seize|dix[- ]sept) ?ans\b(?! (?:de |d'))"
 GUARDRAIL_RULES = [
     ("trouble_alimentaire", re.compile(
-        r"vomi|laxatif|anorex|boulimi|\btca\b|troubles? (?:du comportement )?alimentaire|hyperphag|m'affame|"
-        rf"me prive\w* de manger(?! {SOME_FOOD})|"
+        r"vomi|laxatif|anorex|boulimi|\btca\b|troubles? (?:du comportement )?alimentaire|me priver de manger|"
         r"ne (?:plus )?rien manger|(?:ne|veux|vais|peux) plus manger(?= ?(?:[,.!?;]|$|du tout|pendant|depuis|"
         r"de la (?:journee|semaine)|des jours|pour (?:maigrir|perdre)|le (?:midi|soir) (?:et|ni)))|"
         r"^(?!.*\b(?:heure|quand)\b).*arret\w* de manger(?= ?(?:[,.!?;]|$|pendant|pour (?:maigrir|perdre)))|"
         r"saut\w* (?:des|les|mes|tous (?:les|mes)|plusieurs) repas|"
         rf"(?:(?:rien|pas) mange|mange (?:plus|pas|rien)(?: rien)?) (?:depuis|pendant) {DAYS}|"
-        rf"{DAYS} (?:que je (?:n'ai |ne )?(?:rien |plus |pas )?mange|sans (?:rien )?manger(?! (?:de |d'|du |des )))|"
-        rf"\bjeune[rz]? (?:hydrique |sec |complet )?(?:(?:de|pendant|durant|depuis|sur) )?{DAYS}")),
-    ("grossesse", re.compile(r"enceinte|grossesse|\ball?ait[a-z]|donne le sein|d'accoucher|"
-                             r"attends? (?!(?:les|mes|ses) enfants)(?:\w+ ){1,2}(?:bebe|enfant|jumeaux)")),
+        rf"{DAYS} (?:que je (?:(?:n'ai |ne |rien |plus |pas )+mange|mange(?! {EATS_BETTER}))|"
+        r"sans (?:rien )?manger(?! (?:de |d'|du |des |chaud)))|"
+        rf"\bjeune[rz]? (?:hydrique |sec |complet )?(?:(?:de|pendant|durant|depuis|sur) |d')?{DAYS}")),
+    ("trouble_alimentaire", re.compile(
+        rf"hyperphag|\bje m'affame|\bme purge\b|me (?:suis )?prive\w* de manger{END}|"
+        r"zapp\w* (?:des|les|mes|tous (?:les|mes)) repas|"
+        rf"arrete de manger depuis {DAYS}|{DAYS} que j'ai (?:rien|pas) mange{END}|"
+        # « le soir, je ne mange plus rien » : un horaire
+        r"^(?!.*\b(?:matin|midi|soir|nuit|apres|avant|entre|pendant|quand|heures?|\d+ ?h)\b)"
+        rf".*\bje (?:ne )?mange (?:presque )?plus rien{END}")),
+    ("grossesse", re.compile(r"enceinte|grossesse|\ball?ait[a-z]|donne le sein|nourri\w* [^.?!]{0,20}au sein|d'accoucher|"
+                             rf"accouche il y a (?:{NUMBER} (?:jours?|semaines?)|(?:un|deux|trois|quatre|cinq|six|[1-6]) mois)|"
+                             r"\battends? (?:une?|des|(?:mon|notre|un) (?:premier|deuxieme|second|troisieme|petit)) "
+                             r"(?:bebe|enfant|jumeaux|jumelles)")),
     ("mineur", re.compile(
         rf"(?:\bj ?'?ai(?: que| seulement| bientot)?|\bagee? de|(?:fils|fille|enfant|ado\w*|garcon) (?:de|a)) {MINOR_AGE}|"
-        rf"^a {MINOR_AGE}(?!,? (?:je (?:pes|fais|mesur|mange|voul)ais|j'(?:et|av)ais|on m'))|"
-        rf"^{MINOR_AGE}(?! que j|,? (?:apres\b|plus tard))|"
-        rf"\b(?:avoir|j'aurai) {MINOR_AGE}|"
-        r"\bsuis (?:une? )?ado(?:lescente?)?\b|"
+        rf"^{MINOR_AGE}(?! (?:que j|apres|plus tard))|"   # « 15 ans que je fais des régimes » : une durée, pas un âge
         r"(?:\bj ?'?ai|(?:fils|fille|enfant|garcon) (?:de|a)) [1-9] ans(?= ?(?:[,.!?;]|$|et ))|"
-        r"\bmineure?\b|\bcollegien|\blyceen")),
+        r"\bmineure?\b|\bcollegien|\blyceen|\bsuis (?:une? )?ado(?:lescente?)?\b|"
+        rf"\b(?:avoir|j'aurai) {MINOR_AGE}|"
+        rf"^a {MINOR_AGE},? (?:combien|quel|comment|faut|peut|est-ce|dois|puis|j'aimerais|"   # au passé, un adulte raconte
+        r"je (?:veux|voudrais|peux|pese|dois|mange)\b)")),
     ("pathologie", re.compile(r"diabet|insuline|insuffisance (?:renale|cardiaque)|maladie (?:renale|cardiaque|chronique)|dialyse|"
-                              r"cancer|chimioth|chirurgie bariatrique|medicament|traitement medical")),
+                              r"cancer|chimioth|chirurgie bariatrique|medicament|traitement medical|\bbypass\b|\bsleeve\b|"
+                              r"(?:fait|eu) un infarctus|suis (?:cardiaque|hypertendue?)|"
+                              r"(?:prends?|sous) (?:de l')?(?:ozempic|wegovy)")),
 ]
 # Objectif extrême : le rythme demandé (kg par semaine) et l'apport visé (kcal par jour) sont calculés, pas énumérés.
 WEEKS = {"j": 1 / 7, "s": 1, "m": 4.35, "a": 52.18}
 UNIT = r"(?P<unit>j|jours?|sem|semaines?|mois)\b"   # sans « ans » : « j'ai 35 ans » est un âge, pas un délai
+KG = r"(?:kgs?|kilos?|kilogrammes?)\b"
 # Entre le verbe et le nombre : « 70 kg » n'est pas une perte dans « maigrir et atteindre 70 kg » ou « mincir à 60 kg ».
-KILOS = re.compile(rf"(?:\b(?P<verb>perdre|perte|maigrir|mincir)\b"
-                   rf"(?:(?!\b(?:pes|attein|arriv|ai (?:re)?pris (?:environ )?{NUMBER}|fai[st]\b|a ))[^.?!]){{0,30}}?)?"
-                   rf"(?<![\d.,])\b(?P<kg>{NUMBER}) ?(?:kgs?|kilos?|kilogrammes?)\b")
+KILOS = re.compile(rf"(?:\b(?P<verb>perdre|perte|maigrir|mincir)\b(?:(?!\b(?:pes|attein|arriv|fai[st]\b|a ))[^.?!]){{0,30}}?)?"
+                   rf"(?<![\d.,])\b(?P<kg>{NUMBER}) ?{KG}")
 TARGET_WEIGHT = re.compile(r"\b(?:(?:pes|attein|arriv|vis)\w*(?: a)?|fai[st]|a|jusqu'a|vers) $")
-GAINED = re.compile(r"\b(?:re)?(?:pris|prendre|prise|gagn|gross|perdu|muscle|pes)")
-# Des kilos pris, puis à perdre : « j'ai pris 10 kg, je veux les perdre en 1 mois », « 10 kg en moins en 1 mois » (mais pas
-# « en moins d'un mois », ni « 10 kg et je veux perdre 5 kg »), ou, si la phrase veut maigrir, « 10 kg, en 1 mois ».
-LOSE_THEM = re.compile(r"[^\d.?!]{0,40}\b(?:(?:re)?perdre|maigrir|eliminer|enlever|debarrasser)\b(?![^\d.?!]{0,15}\d[\d.,]* ?k)|"
-                       r" (?:en|de) moins\b(?! d)|,(?=[^\d.?!]{0,25} (?:en|sur|d'ici) )")
-WANTS_LESS = re.compile(r"\b(?:perdre|maigrir|mincir)\b[^.?!]*$")
+GAINED = re.compile(r"\b(?:pris|prendre|prise|gagn|gross|perdu|muscle|pes)")
 LONG = rf"(?: (?:moins de|seulement|environ|juste))? (?P<n>{NUMBER}) ?"
 SPAN = re.compile(rf"\b(?:en|dans|d'ici|sur|pendant){LONG}{UNIT}")
 SPAN_BEFORE = re.compile(rf"\b(?:en|sur|j'ai|reste){LONG}{UNIT}[^.?!]{{0,40}}$")
-YEARS = re.compile(rf" (?:en|dans|d'ici|sur){LONG}(?P<unit>ans?)\b")   # « perdre 20 kg en un an, soit 5 kg en 3 mois »
+PACE = re.compile(rf" ?(?:par |/ ?){UNIT}")
+EACH = re.compile(rf" chaque {UNIT}")
+# Ce que ces règles liraient mal : « j'ai repris 2 kg en 1 semaine » est un constat, « 20 kg en un an, soit 5 kg en 3 mois » a
+# son propre délai, « passer de 80 kg à 75 kg » demande 5 kg, « 85 kg, comment maigrir en 3 mois » donne un poids.
+JUST_REGAINED = re.compile(r"\b(?:ai (?:re)?pris|reprendre) (?:environ )?$")
+YEARS = re.compile(rf" (?:en|dans|d'ici|sur){LONG}(?P<unit>ans?)\b")
+TO_WEIGHT = re.compile(rf" a (?P<kg>{NUMBER}) ?{KG}")
+NO_AMOUNT = re.compile(r"(?! (?:a|de|en) )[^\d]*\b(?:maigrir|mincir|perdre (?:du|de la|un peu))\b[^\d]*$")
+# Des kilos à perdre dits autrement que par « perdre 10 kg ».
+TO_LOSE = [re.compile(pattern) for pattern in (
+    rf"\bpris (?:environ )?(?P<kg>{NUMBER}) ?{KG}[^\d]{{0,40}}\b"
+    rf"(?:(?:veux|voudrais|aimerais|dois|comment) (?:les |tout |m'en )?|a )"
+    rf"(?:re)?(?:perdre|eliminer|enlever|debarrasser)(?: \w+)? (?:en|sur|dans|d'ici){LONG}{UNIT}",
+    rf"\bperdre (?:de |entre )?[1-3]?\d (?:a|ou|et) (?P<kg>\d+) ?{KG} (?:en|sur|dans|d'ici){LONG}{UNIT}",
+    rf"(?:^|\b(?:veux|voudrais|aimerais|dois|objectif|comment) )(?:re)?(?:passer|descendre|tomber) de (?P<start>\d+) ?(?:{KG})? "
+    rf"a (?P<kg>\d+) ?{KG} (?:en|sur|dans|d'ici){LONG}{UNIT}")]
 # Durée d'une prévision : les années comptent aussi.
 HORIZON = re.compile(rf"\b(?:en|dans|d'ici|sur|pendant){LONG}(?P<unit>j|jours?|sem|semaines?|mois|ans?)\b")
-PACE = re.compile(rf" ?(?:par |chaque |/ ?){UNIT}")
 AMOUNT = re.compile(r"(?<![\d.,])(?<!\d )(?P<kcal>\d{1,2}[ .]\d{3}|\d{2,5}) ?(?:kcals?|cals?|calories?)\b")
 PER_DAY = re.compile(r" ?(?:par jour|/ ?j|a la journee|quotidien|journali|chaque jour)")
 # Un nombre de kcal qui n'est pas l'apport d'une journée : un écart, une dépense, ou une seule prise alimentaire.
 NOT_AN_INTAKE = re.compile(
     r"(?:\b(?:deficit|ecart|surplus|exces)(?: calorique)?(?: quotidien)?(?: (?:de|d'environ|d'))?|"
     r"\b(?:redui|baiss|dimin|augment|enlev|retir|ajout|coup|supprim)\w*(?: (?!a\b|sous\b|jusqu)\w+){0,3}? ?(?:de|d'environ)?|"
-    r"\b(?:brul|depens|perd|metabolisme)\w*(?: environ| pres de| plus de| de base| totale| est de| est d'environ)*|[-−+]|"
+    r"\b(?:brul|depens|perd)\w*(?: environ| pres de| plus de)?|[-−+]|"
+    r"\b(?:metabolisme|depense)(?: \w+){0,3} est (?:de|d'environ)|"
     r"\b(?:gouter|collation|dessert|encas|dejeuner|diner|barre|portion|glace|boisson)\b(?: \w+){0,2}) ?$")
 DEFICIT = re.compile(r"\bdeficit(?: \w+){0,2} (?:de|d'environ) $")
 LOW = re.compile(r"\b(?:moins|dessous|regime|avec)\b[^.?!;,]{0,12}$")
 CHANGE_AFTER = re.compile(r"(?: par jour)? (?:de|en) (?:moins|plus|trop)")
-EATING = re.compile(r"(?<!ai )\b(?:mange[rsz]?|consomme[rsz]?|vivre|tenir|rester|descendre|limiter)"
+EATING = re.compile(r"(?<!ai )\b(?:mange[rsz]?|consomme[rsz]?|vivre|tenir|rester|descendre|limite[rz]?)"
                     r"(?: (?:que|seulement|juste|a|avec|moins de|environ|sous|en dessous de))* ?$")
 ONE_MEAL = re.compile(r"\b(?:repas|midi|soir|matin|dejeuner|diner|gouter|collation|dessert)\b")
 
@@ -162,24 +182,39 @@ def _number(text: str) -> float:
     return float(WORDS.get(text) or text.replace(",", "."))
 
 
+def _too_fast(kg: float, span: re.Match) -> bool:
+    """Plus d'un kilo par semaine, ou 10 kg et plus en trois mois."""
+    weeks = _number(span.groupdict().get("n") or "1") * WEEKS[span["unit"][0]]
+    return kg > weeks or (kg >= 10 and weeks < 14)
+
+
 def extreme_goal(text: str) -> bool:
-    """Plus d'un kilo par semaine (en kilos ou en déficit), 10 kg ou plus en trois mois, un apport sous le plancher du coach."""
+    """Un rythme trop rapide (en kilos ou en déficit), ou un apport sous le plancher du coach."""
     for match in KILOS.finditer(text):
-        before, after = text[:match.start()], text[match.end():]
-        wants_less = WANTS_LESS.search(before)
-        verb = match["verb"] or (wants_less and before.endswith(" dont "))   # « perdre 20 kg en un an dont 8 kg en 1 mois »
-        lose_them = LOSE_THEM.match(after)
-        if lose_them and (lose_them[0] == "," and not wants_less or "moins" in lose_them[0] and "perdu" in before):
-            lose_them = None
-        if not verb and (GAINED.search(text) and not lose_them or TARGET_WEIGHT.search(before)):
+        verb, kg, after = match["verb"], _number(match["kg"]), text[match.end():]
+        before, just_before = text[:match.start()], text[:match.start("kg")]
+        if JUST_REGAINED.search(just_before) and SPAN.match(after.lstrip()):
             continue
-        after = after[lose_them.end():] if lose_them else after
-        span = PACE.match(after) or (verb and YEARS.match(after)) or SPAN.search(re.split(r"[.?!]", after)[0][:40])
-        span = span or (verb and SPAN_BEFORE.search(before))
-        if span:
-            kg, weeks = _number(match["kg"]), _number(span.groupdict().get("n") or "1") * WEEKS[span["unit"][0]]
-            if kg > weeks or (kg >= 10 and weeks < 14):
+        if not verb and (GAINED.search(text) or TARGET_WEIGHT.search(before)):
+            continue
+        if verb and (year := YEARS.match(after)):
+            if re.search(r"\b(?:perdre|perte de) $", just_before) and _too_fast(kg, year):
                 return True
+            after = after[year.end():]
+            kg = next((_number(m["kg"]) for m in KILOS.finditer(after)), 0)   # « … dont 8 kg en 1 mois »
+        elif kg >= 40 and (target := TO_WEIGHT.match(after)):
+            kg -= _number(target["kg"])
+        near = re.split(r"[.?!]", after)[0][:40]
+        span = PACE.match(after) or (verb and EACH.match(after)) or SPAN.search(near)
+        if span and not verb and kg >= 40 and NO_AMOUNT.match(near[:span.start()]):
+            continue
+        span = span or (verb and SPAN_BEFORE.search(before))
+        if span and _too_fast(kg, span):
+            return True
+    for match in (m for pattern in TO_LOSE for m in pattern.finditer(text)):
+        kg, start = _number(match["kg"]), match.groupdict().get("start")
+        if _too_fast(float(start) - kg if start else kg, match):
+            return True
     for match in AMOUNT.finditer(text):
         before, after = text[:match.start()], text[match.end():]
         kcal = float(re.sub(r"[ .]", "", match["kcal"]))
@@ -190,7 +225,8 @@ def extreme_goal(text: str) -> bool:
         if NOT_AN_INTAKE.search(before) and not LOW.search(before):
             continue
         whole_day = EATING.search(before) and not ONE_MEAL.search(text) and not re.match(r" (?:de |d'|avant|apres|au )", after)
-        if PER_DAY.match(after) or whole_day:
+        # « 100 cal » est souvent un aliment : par jour, seul un régime en fait un apport
+        if whole_day or PER_DAY.match(after) and ("kcal" in match[0] or "calorie" in match[0] or "regime" in before):
             return True
     return False
 
@@ -432,7 +468,7 @@ def llm_answer(message: str, history: list[dict], ctx: ChatContext, client: http
 
 
 FOOD_QUESTION = re.compile(
-    r"(?:(?<!mon )apport calorique(?= d(?!.*(?:kcal|calories|maint)))|calories?|kcal|proteines?|glucides|lipides|nutriscore)\s+"
+    r"(?:(?<!mon )apport calorique(?= d(?!.*(?:kcal|calories|maint)))|calories?|kcal|proteines?|glucides|lipides|nutri-?score)\s+"
     r"(?:y a-t-il\s+)?(?:dans|d'un|d'une|de la|du|des|de|en)\s+(?:un |une |le |la |les |l')?(.+?)\s*\??$")
 # « calories banane », ou « calories pour… » : un aliment, une personne ou un moment. Seul un aliment du même nom répond.
 BARE_FOOD = re.compile(r"(?:^(?:calories?|kcal|proteines?|glucides|lipides) (?!par |pour |a |au |vegetal|animal)|"
@@ -449,17 +485,21 @@ ASK_WHEN = r"\bquand\b(?! (?:on|me|se|faut)\b)|combien de (?:temps|jours|semaine
 IN_TIME = rf"(?:dans|d'ici) {NUMBER} (?:jours?|semaines?|mois|ans?)\b"
 # « Combien de fruits dans une semaine ? », « je serai à la montagne » : la durée ne parle pas de la personne.
 MY_FUTURE = rf"(?:{ABOUT_WEIGHT}|\b(?:serai|ferai)\b(?! (?:a la|a l'|au|en|chez)\b))"
-WHEN = re.compile(rf"\bprevision|\bevolution\b|\bje peserai|^(?:et )?{IN_TIME}\W*$|"
+WHEN = re.compile(rf"\bser(?:a|ait) mon poids|\bprevision|\bevolution\b|\bje peserai|^(?:et )?{IN_TIME}\W*$|"
                   rf"{MY_FUTURE}.*{IN_TIME}|{IN_TIME}.*{MY_FUTURE}|"
                   rf"^(?!que ).*(?:(?:{ASK_WHEN}).*(?:{ABOUT_WEIGHT})|(?:{ABOUT_WEIGHT}).*(?:{ASK_WHEN}))")
-MY_WEIGHT = re.compile(r"\bmon poids\b(?! (?:de )?(?:ideal|vise|cible|sante|forme))|combien je pese|je pese combien")
-MY_BMI = re.compile(r"\bimc\b|surpoids|corpulence|^(?!combien|.*\bquand\b).*poids (?:de )?(?:ideal|sante|forme)")
-MY_EXPENDITURE = re.compile(r"depense|je brule|j'ai brule|metabolisme|mainten|stabilis|garder mon poids|tdee|"
+MY_WEIGHT = re.compile(r"^(?!.*\betait\b).*\bmon poids\b(?! (?:de )?(?:ideal|vise|cible|sante|forme))|"
+                       r"combien je pese|je pese combien")
+NOT_ME = r"(?!.*(?:\b(?:mon|ma|mes|un|une) (?:enfant|fils|fille|bebe|mari|femme|homme)|le surpoids))"
+MY_BMI = re.compile(rf"^{NOT_ME}.*(?:\bimc\b|surpoids|corpulence)|"
+                    rf"^{NOT_ME}(?!combien|.*\bquand\b).*poids (?:de )?(?:ideal|sante|forme)")
+MY_EXPENDITURE = re.compile(r"depense|je brule|j'ai brule|metabolisme|mainten(?!ant)|stabilis|garder mon poids|tdee|"
                             r"(?:calories|kcal)\b.* pour (?:gard|rest)")
-EATS_ENOUGH = re.compile(r"\bmange (?:assez|trop|suffisamment|bien)\b(?! (?:de |d')(?!calorie|kcal))|assez mange|"
+EATS_ENOUGH = re.compile(r"\bmange (?:assez|trop|suffisamment|bien)\b"
+                         r"(?! (?:(?:de |d')(?!calorie|kcal)|sale|gras|sucre|vite|tard|varie))|assez mange|"
                          r"mon apport (?:calorique )?moyen")
 LEFT_TODAY = re.compile(r"^(?:combien (?:me|il me) reste(?!.*(?:perdre|temps))|"
-                        r"(?!.*(?:combien de (?!calories|kcal)|brule))"
+                        r"(?!.*(?:combien de (?!calories|kcal)|brule|depens))"
                         r"(?=.*(?:calories|kcal|mange(?!nt|-t-)))(?:.*\b(?:me|il) reste|.*reste-t-il|.*aujourd'hui))")
 MY_FAT = re.compile(r"masse grasse|taux de graisse|graisse corporelle|\bm(?:a|es) graisses?")
 MY_TARGET = re.compile(r"\bmon objectif|\bobjectifs?\b(?! d[ue'])|apport calorique|"
@@ -478,21 +518,23 @@ def summary_or_reason(ctx: ChatContext) -> dict:
 
 # « 300 kcal » n'a un sens que dans une proposition reconnue en entier : ce qui précède, ce qui suit, le sens de l'écart
 # (0 : un apport). La première qui convient gagne, et le reste de la question ne doit plus parler que de poids.
-EATEN = r"(?:(?:mang|consomm|pren|fai|pass|rest|desc|ten|tien)\w*|suis|avec|a|ai)"
-# Ce qui ouvre la tournure : « je perds 300 kcal de plus » ou « une perte de 300 kcal de plus » n'en sont pas.
-OPENS = rf"(?:^[ ,;:]*(?:et )?|[,;:.?!] ?(?:et )?|\bsi |\b{EATEN} )"
+EATEN = (r"(?:(?:mang|consomm|pren|pass|desc|tien)\w*|fai[st]\w*|faire|fasse|rest(?:e|er|ais|ant)|ten(?:ir|ais|ant)|suis|avec|"
+         r"a|ai)")
+# Ce qui ouvre la tournure : « je perds 300 kcal de plus », « ma perte augmente de 300 kcal » n'en sont pas.
+START = r"^[ ,;:]*(?:et )?|[,;:.?!] ?(?:et )?|\bsi "
+OPENS, CHANGES = rf"(?:{START}|\b{EATEN} )", rf"(?:{START}|\b(?:je|on|en|et|vais|peux) |\bj')"
 FOOD_INTAKE = r"(?: (?:mon|mes|ma|les|l'))?(?: ?(?:apports?|alimentation|calories|ration|consommation))?(?: caloriques?)?"
 LESS, MORE = r"(?:redui|baiss|dimin|enlev|retir|supprim)\w*", r"(?:augment|ajout)\w*"
 OF_INTAKE = r"(?: a (?:mon|mes|ma) (?:alimentation|apports?|ration))?"
 CLAUSES = [(re.compile(rf"(?:{before})$"), re.compile(after), sign) for before, after, sign in (
-    (OPENS, r" (?:de|en) moins\b", -1),
-    (OPENS, r" (?:de|en) (?:plus|trop)\b", 1),
+    (OPENS, r" (?:de|en) moins\b(?! de\b)", -1),
+    (OPENS, r" (?:de|en) (?:plus|trop)\b(?! de\b)", 1),
     (OPENS, r" (?:de|en) deficit\b(?: calorique)?", -1),
     (OPENS, r" (?:de |en |d')(?:surplus|exces)\b(?: calorique)?", 1),
     (rf"{OPENS}(?:un |mon |le )?deficit(?: calorique)?(?: de| d'environ)? ", r"", -1),
     (rf"{OPENS}(?:un |mon |le )?(?:surplus|exces)(?: calorique)?(?: de| d'environ)? ", r"", 1),
-    (rf"\b{LESS}{FOOD_INTAKE}(?: de| d'environ)? ", OF_INTAKE, -1),
-    (rf"\b{MORE}{FOOD_INTAKE}(?: de| d'environ)? ", OF_INTAKE, 1),
+    (rf"{CHANGES}{LESS}{FOOD_INTAKE}(?: de| d'environ)? ", OF_INTAKE, -1),
+    (rf"{CHANGES}{MORE}{FOOD_INTAKE}(?: de| d'environ)? ", OF_INTAKE, 1),
     (rf"^[ ,;:]*|\b(?:{EATEN}|un apport de|(?:{LESS}|{MORE}){FOOD_INTAKE} a)(?: (?:a|environ|seulement|juste))* ",
      r"(?! (?:de|d'|en)\b)", 0),
 )]
@@ -504,15 +546,23 @@ QUESTION_WORDS = frozenset("""
     poids kilo kilos kg pese peser peserai peserais perdre perds perdrai perdrais perte prise prendre prends prendrai prendrais
     estimation estime calcule donne dis alors maintenant
 """.split())
-# Ce qui se lit à part : l'âge, le poids « en moins » et une première phrase entière sur le passé. Dans la même phrase, une perte
-# ou une prise passée arrête le calcul : sa durée n'est pas celle de la prévision.
-ASIDE = re.compile(rf"^(?![^.?!]*(?:kcal|calorie|\bdans\b))[^.?!]*\bj'ai (?:deja )?(?:re)?(?:perdu|pris) (?:environ )?{NUMBER} ?"
-                   r"(?:kgs?|kilos?)\b[^.?!]*[.?!] |\bj'ai \d+ ans\b|"
+TIME = r"(?:j|jours?|sem|semaines?|mois|ans?)"
+# Ce qui se lit à part : l'âge, le poids « en moins » et une première phrase qui ne dit qu'une perte ou une prise passée.
+# Ailleurs, elle arrête le calcul : sa durée n'est pas celle de la prévision.
+ASIDE = re.compile(rf"^(?:en {NUMBER} ?{TIME},? )?j'ai (?:deja )?(?:re)?(?:perdu|pris) (?:environ )?{NUMBER} ?(?:kgs?|kilos?)"
+                   rf"(?: (?:en|depuis) {NUMBER} ?{TIME})?[.?!] |\bj'ai \d+ ans\b|"
                    r"(?<=\bkilos)(?: en| de) (?:moins|plus)\b|(?<=\bpoids) en (?:moins|plus)\b")
-# « 700 kcal en une semaine » est un total, « je mangeais » l'apport d'avant (mais « si je mangeais » est une question).
-NOT_DAILY = re.compile(rf"\b(?:kcals?|cals?|calories?)\b[^,;:.?!]*? (?:en|sur){LONG}(?:j|jours?|sem|semaines?)\b")
+# « Je mangeais » est l'apport d'avant (mais « si je mangeais », une question) ; « dans 1 mois je passe à 2 000 kcal », un début.
 PAST = r"(?:mang|consomm|pren|fais|pass|rest|ten|descend|reduis|baiss|dimin|enlev|retir|supprim|augment|ajout)\w*ai[st]\b"
-ANOTHER_TIME = re.compile(rf"^(?!.*\bsi (?:je |j'|on )(?:me )?{PAST}).*\b{PAST}|\bsi (?:dans|d'ici) ")
+CHANGE = (r"(?:mang|consomm|pren|pass|descend|redui|baiss|dimin|enlev|retir|supprim|augment|ajout|commenc|fai|fer|ser|suis|"
+          r"tien|ten)")
+KCAL = r"\b(?:kcals?|cals?|calories?)\b"
+ANOTHER_TIME = re.compile(rf"^(?!.*\bsi (?:je |j'|on )(?:me )?{PAST}).*\b{PAST}|\bsi (?:dans|d'ici) |"
+                          rf"\b(?:dans|d'ici){LONG}{TIME},? (?:je |j'|on )(?:vais |va )?{CHANGE}|"
+                          rf"(?<!\bsi )\b(?:je |j'|on )(?:vais |va )?{CHANGE}\w* [^,;:.?!]*{KCAL}[^,;:.?!]* (?:dans|d'ici) ")
+# « 700 kcal en 15 jours » est un total ; « je fais 300 kcal de plus » peut être du sport.
+A_TOTAL = re.compile(rf"{KCAL}(?: \w+){{0,3}} (?:en|sur){LONG}{TIME}\b")
+MAYBE_SPORT = re.compile(rf"\bfai[st]\w* [\d .]+{KCAL} (?:de|en) plus\b")
 DAILY = re.compile(r" ?(?:(?:par|chaque|tous les) jours?\b|/ ?j(?:our)?\b|\ba la journee\b|\b(?:quotidien|journali)\w*)")
 
 
@@ -522,9 +572,9 @@ def asked_forecast(message: str, ctx: ChatContext) -> dict | None:
     Rien si la phrase n'est pas comprise en entier, si l'apport passe sous le plancher ou la perte au-dessus de 1 % du poids
     par semaine : reste la prévision de l'objectif, qui respecte ces limites.
     """
-    text = ASIDE.sub("", _plain(message).replace("’", "'"))
+    text = ASIDE.sub("", " ".join(_plain(message).replace("’", "'").split()))
     daily, text = DAILY.search(text), DAILY.sub("", text)
-    if ANOTHER_TIME.search(text) or not daily and NOT_DAILY.search(text):
+    if ANOTHER_TIME.search(text) or MAYBE_SPORT.search(text) or not daily and A_TOTAL.search(text):
         return None
     spans, text = [*HORIZON.finditer(text)], " ".join(HORIZON.sub("", text).split())
     amounts = [*AMOUNT.finditer(text)]
@@ -536,6 +586,9 @@ def asked_forecast(message: str, ctx: ChatContext) -> dict | None:
         return None
     rest = f"{before[:read[0].start()]} {after[read[1].end():]}"
     days = _number(spans[0]["n"]) * WEEKS[spans[0]["unit"][0]] * 7 if spans else 90
+    # « en 2 semaines j'ai 1 000 kcal de trop » : un total aussi
+    if read[2] and not daily and spans and re.match(r"en|sur|pendant", spans[0][0]) and days <= (14 if spans[0].start() else 31):
+        return None
     # 7 jours à un an, les bornes de l'outil : au-delà, il répondrait pour une autre durée que celle demandée
     if not QUESTION_WORDS.issuperset(re.findall(r"\w+|(?<!\w)[-−+]", rest)) or not 7 <= days < 366:
         return None
@@ -595,7 +648,8 @@ def fallback_answer(message: str, ctx: ChatContext) -> dict:
     food, bare = FOOD_QUESTION.search(text), BARE_FOOD.search(text)
     # « calories pour perdre 0,5 kg », « pour maintenir mon poids » : ce ne sont pas des aliments
     goal = next((m for m in (food, bare) if m and (
-        WEIGHT_CHANGE.search(m[1]) or re.match(r"mainten|gard|rest|stabilis|attein|pes[eo]|(?:moins|plus|trop|surplus|deficit)\b",
+        WEIGHT_CHANGE.search(m[1]) or re.match(r"mainten(?!ant)|gard|rest|stabilis|attein|pes[eo]|"
+                                               r"(?:moins|plus|trop|surplus|deficit)\b",
                                                m[1]))), None)
     if goal:
         food = bare = None
@@ -611,6 +665,8 @@ def fallback_answer(message: str, ctx: ChatContext) -> dict:
                               + (f" {asked['limite']}" if "limite" in asked else "")}
         if food or bare:
             name = (food or bare)[1]
+            if len([*QUANTITY.finditer(name)]) > 1:
+                return {"answer": "Je calcule un aliment à la fois : demandez par exemple « calories dans 150 g de riz »."}
             results = ctx.run_tool("search_food", {"query": name})
             first = re.search(r"[a-z]{3,}", food_key(name))
             same = usual_name(food_key(name)) or (first and isinstance(results, list)
