@@ -124,3 +124,6 @@ def test_benchmark_compares_figures_to_the_coach_calculation():
                         waist_cm=92).body_fat_pct
     waist = next(ok for question, ok in cases.items() if "tour de taille" in question)
     assert waist(f"Environ {fat} %.") and not waist(f"Environ {fat + 3:.1f} %, pour 92 cm.")
+    rice = next(ok for question, ok in cases.items() if "riz" in question)   # 155 kcal pour 100 g, 232,5 pour 150 g
+    assert rice("Environ 232,5 kcal (155 kcal pour 100 g).")
+    assert not rice("150 g de riz blanc cuit contiennent environ 146 à 155 kcal.")

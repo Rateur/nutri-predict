@@ -80,35 +80,38 @@ désactivé quand le modèle le permet (`none`), au plus bas pour gpt-oss (`low`
 
 | Modèle | Sur disque | Bons outils | Réponses conformes | Pages inventées | Latence médiane | Latence max | Chargement |
 |---|---|---|---|---|---|---|---|
-| **gemma4:26b** | 18,7 Go | 8/8 | 8/8 | 0 | 7,8 s | 9,5 s | 40 s |
-| gemma4:12b-it-qat | 7,2 Go | 8/8 | 8/8 | 0 | 12,8 s | 14,3 s | 24 s |
-| qwen3:8b | 5,2 Go | 8/8 | 7/8 | 0 | 5,7 s | 7,0 s | 10 s |
-| ministral-3:8b | 6,0 Go | 8/8 | 7/8 | 0 | 7,4 s | 27,5 s | 13 s |
-| gpt-oss:20b | 13,8 Go | 8/8 | 7/8 | 0 | 7,5 s | 10,1 s | 38 s |
-| qwen3.6:35b-a3b | 22,6 Go | 5/8 | 5/8 | 0 | 7,1 s | 11,3 s | 60 s |
-| qwen3.5:9b | 6,6 Go | 3/8 | 5/8 | 0 | 4,8 s | 9,1 s | 17 s |
+| **gemma4:26b** | 18,7 Go | 8/8 | 8/8 | 0 | 10,2 s | 11,8 s | 46 s |
+| gemma4:12b-it-qat | 7,2 Go | 8/8 | 8/8 | 0 | 13,6 s | 20,7 s | 45 s |
+| ministral-3:8b | 6,0 Go | 8/8 | 7/8 | 0 | 8,6 s | 16,4 s | 18 s |
+| gpt-oss:20b | 13,8 Go | 8/8 | 7/8 | 0 | 8,9 s | 11,9 s | 36 s |
+| qwen3:8b | 5,2 Go | 8/8 | 6/8 | 0 | 5,7 s | 7,2 s | 14 s |
+| qwen3.5:9b | 6,6 Go | 5/8 | 5/8 | 0 | 5,5 s | 8,3 s | 21 s |
+| qwen3.6:35b-a3b | 22,6 Go | 4/8 | 4/8 | 0 | 6,7 s | 10,6 s | 58 s |
+
+Latences prises sur un poste en usage normal (navigateur et Docker ouverts), comme pendant la démonstration : une réponse
+prend une dizaine de secondes avec Gemma 4 26B.
 
 Ce que montrent les réponses (détail dans `benchmark-llm-local.json`) :
 
 - **Les deux Gemma 4** sont les seuls à répondre juste partout ; le 26B est le plus rapide des deux.
 - **Ministral 3** répond à la question hors domaine (« Canberra ») malgré la consigne. Avant le plafond d'appels
   d'outils, il avait demandé 41 recherches d'aliments pour une idée de dîner (75 s).
-- **Qwen3 8B**, le plus rapide des modèles à 8/8 en outils, annonce 72,45 kg à trois mois au lieu de 79,9.
+- **Qwen3 8B**, le plus rapide des modèles à 8/8 en outils, annonce 72,3 kg à trois mois au lieu de 79,7, et donne pour 150 g
+  de riz les calories de 100 g.
 - **gpt-oss 20B** appelle l'outil de masse grasse puis répond qu'il ne connaît pas le profil.
 - **Qwen 3.5 et 3.6 sans raisonnement** sautent les outils : ils demandent le poids au lieu de consulter le bilan, et
-  Qwen 3.6 a même **inventé un objectif de 1 800 kcal** dans une série précédente. Plus gros n'est pas mieux : réactiver
+  Qwen 3.6 a même **inventé un objectif de 1 800 kcal** (au lieu de 2 130). Plus gros n'est pas mieux : réactiver
   leur raisonnement les rendrait plus lents que Gemma 4 sans garantir l'appel d'outil.
 - Aucune page inventée n'atteint l'utilisateur : les extraits sont fournis avant l'appel, et le filtre retire les
   pages absentes des extraits.
 
-**Ce que la première série cachait.** Le 5 décembre, le même banc donnait déjà 8/8 aux deux Gemma, à tort : tout poids entre
-60 et 90 kg passait pour juste à la question 5, et ils annonçaient 79,2 kg, le résultat de la règle des 7 700 kcal. Avec des
-critères comparés au calcul de l'application, ils tombaient à 7/8. La cause était dans **mon** outil, qui renvoyait les deux
-prévisions côte à côte ; il ne renvoie plus que celle de Hall (test de non-régression), et le 8/8 est maintenant mesuré.
+**Comment une réponse est jugée.** Pour cinq questions, le chiffre attendu est calculé par l'application au moment du test :
+dépense, objectif, calories de 150 g de riz, poids à trois mois selon Hall (à 0,3 kg près), masse grasse (à 1 point près). Les
+critères sont testés (`tests/test_clients.py`) : la règle des 7 700 kcal, 0,7 kg plus bas, est refusée.
 
-Le banc d'essai a trouvé **quatre défauts dans le code de NutriPredict**, corrigés avec un test chacun : la double
-prévision ci-dessus, et trois avant la série finale : l'outil de masse grasse redemandait des mesures du profil, la recherche d'aliments butait sur la
-ponctuation (« riz blanc cuit » contre « Riz blanc, cuit »), et rien ne limitait le nombre d'appels d'outils par tour.
+**Ce que le banc a apporté au coach**, avec un test à chaque fois : une seule prévision, celle de Hall ; la masse grasse calculée
+à partir du profil ; une recherche d'aliments qui ignore la ponctuation (« riz blanc cuit » trouve « Riz blanc, cuit ») ; cinq
+appels d'outils au plus par tour.
 
 **Limite de la mesure** : la part du modèle sur la carte graphique rapportée par Ollama n'est pas fiable pour Gemma 4
 26B (1,8 Go annoncés, 7,6 Go occupés mesurés avec `nvidia-smi`) ; elle n'est donc pas utilisée pour décider.
@@ -117,13 +120,13 @@ ponctuation (« riz blanc cuit » contre « Riz blanc, cuit »), et rien ne limi
 
 **Retenu pour la démonstration : `gemma4:26b`, raisonnement désactivé.**
 - Seul modèle, avec `gemma4:12b-it-qat`, à faire 8/8 sur les outils et sur les réponses, et le plus rapide des deux
-  (7,8 s de médiane contre 12,8 s).
+  (10,2 s de médiane contre 13,6 s).
 - Mélange d'experts : 25,2 milliards de paramètres mais 3,8 milliards actifs par jeton, ce qui supporte le débordement
-  hors de la carte graphique (latence maximale de 9,5 s).
+  hors de la carte graphique (latence maximale de 11,8 s).
 - Bon niveau en français (classe IV sur compar:IA), licence Apache 2.0, note A en énergie selon compar:IA.
-- Inconvénients : 18,7 Go à télécharger une fois, 40 s de chargement (fait par le script de démo avant de commencer).
+- Inconvénients : 18,7 Go à télécharger une fois, une cinquantaine de secondes de chargement (fait par le script de démo avant de commencer).
 
-**Plan B** : `gemma4:12b-it-qat` (même score, 7,2 Go, chargement deux fois plus court). **Plan C** : `-SansIA`, le mode
+**Plan B** : `gemma4:12b-it-qat` (même score, 7,2 Go). **Plan C** : `-SansIA`, le mode
 secours, qui répond avec les mêmes outils et les mêmes chiffres.
 
 À refaire à chaque nouvelle version d'Ollama ou d'un modèle candidat : la commande rejoue la série en une trentaine de

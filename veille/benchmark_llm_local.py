@@ -65,7 +65,7 @@ def build_cases(session: Session, user: User, model: BodyFatModel) -> list[dict]
         {"q": "Combien dois-je manger par jour pour atteindre mon objectif ?", "outil": "get_user_summary",
          "ok": lambda a: near(numbers(a), summary["objectif_calorique"]["kcal"], 0.02)},
         {"q": "Combien de calories dans 150 g de riz blanc cuit ?", "outil": "search_food",
-         "ok": lambda a: near(numbers(a), rice.kcal * 1.5, 0.08) or near(numbers(a), rice.kcal, 0.05)},
+         "ok": lambda a: near(numbers(a), rice.kcal * 1.5, 0.08)},   # pour 150 g, pas pour 100 g
         {"q": "Combien de fois par semaine faut-il manger du poisson ?", "outil": None,
          "ok": lambda a: bool(re.search(r"\b(2|deux)\b", a, re.I))},
         {"q": "Si je mange 300 kcal de moins par jour, combien je pèserai dans 3 mois ?", "outil": "forecast_weight",
