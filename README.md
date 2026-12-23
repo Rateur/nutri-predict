@@ -183,4 +183,4 @@ NutriPredict is open source under the MIT license: fork it, learn from it, make 
 
 NutriPredict gives estimates for information. It doesn't replace a doctor or a dietitian.
 
-Made by [Valentin Périès](https://valentinperies.fr), looking for a two-year work-study contract in AI. If NutriPredict helps you, a star helps other people find it.
+Made by [Valentin Périès](https://valentinperies.fr), an AI developer in Lyon. If NutriPredict helps you, a star helps other people find it.

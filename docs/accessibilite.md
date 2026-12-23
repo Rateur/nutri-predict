@@ -18,7 +18,7 @@ Aucun blocage. Défauts corrigés :
 | 2.4.7 | Focus de la vidéo invisible : son contour de 1 px écrasait `:focus-visible` | Contour de 3 px sur `video:focus-visible` |
 | 1.4.11 | Onglet choisi du nuage signalé par un soulignement jaune à 1,77:1, perdu en couleurs forcées | Carré vert plein devant la méthode choisie, bordé dans tous les cas |
 | 1.4.10 | À 320 px, le tableau du banc d'essai élargissait la ligne du coach (354 px) | Trois colonnes courtes, sans défilement |
-| 1.4.1 | Lien « Mentions légales » de la même couleur que le texte, sans soulignement | Lien souligné |
+| 1.4.1 | Lien « Mentions légales » de la même couleur que le texte, sans soulignement | Lien sorti du paragraphe, dans la colonne Auteur du pied de page |
 | 3.3.1 | Calculateur : une saisie hors bornes gardait l'ancien résultat sans rien dire | Champ marqué `aria-invalid`, bornes affichées |
 | 4.1.3 | Le compteur animé du calculateur envoyait 44 annonces au lecteur d'écran | Une seule annonce, 500 ms après la saisie |
 | 1.4.11 | Bordure des champs à 2,69:1, points du nuage à 1,8:1 | Bordure `#737F70` (3,5:1), points à 70 % d'opacité (3,2:1) |
