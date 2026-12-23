@@ -46,7 +46,12 @@ function errorText(payload, status) {
 async function api(path, { method = "GET", body, retry = true } = {}) {
   const headers = { "Content-Type": "application/json" };
   if (state.access) headers.Authorization = `Bearer ${state.access}`;
-  const response = await fetch(path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+  let response;
+  try {
+    response = await fetch(path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+  } catch {   // serveur arrêté ou réseau coupé : le navigateur dit « Failed to fetch »
+    throw new ApiError(0, "L'application ne répond pas. Vérifiez qu'elle est lancée, puis réessayez.");
+  }
   if (response.status === 401 && retry && state.refresh && !path.startsWith("/api/v1/auth/")) {
     if (await refreshTokens()) return api(path, { method, body, retry: false });
     endSession("Votre session a expiré. Reconnectez-vous.", true);
@@ -63,7 +68,9 @@ async function api(path, { method = "GET", body, retry = true } = {}) {
 
 // Une erreur non traitée sur place (chargement d'une vue, ajout, suppression, export) s'affiche au lieu d'être avalée.
 window.addEventListener("unhandledrejection", (event) => {
-  toast(event.reason instanceof ApiError ? event.reason.message : "Une erreur est survenue. Réessayez dans un instant.", true);
+  const known = event.reason instanceof ApiError;
+  if (known) event.preventDefault();   // dite à l'écran ; seules les vraies erreurs de code vont dans la console
+  toast(known ? event.reason.message : "Une erreur est survenue. Réessayez dans un instant.", true);
 });
 
 // Erreur d'un formulaire (WCAG 3.3.1) : le message va dans .form-error, que les champs citent par aria-describedby ;
@@ -94,7 +101,8 @@ function refreshTokens() {
     try {
       storeTokens(await api("/api/v1/auth/refresh", { method: "POST", body: { refresh_token: state.refresh }, retry: false }));
       return true;
-    } catch {
+    } catch (error) {
+      if (error.status !== 401) throw error;   // service arrêté ou trop sollicité : la session reste valable
       return false;
     } finally {
       refreshing = null;
@@ -110,6 +118,7 @@ function endSession(notice = "", expired = false) {
   sessionStorage.removeItem("np_refresh");
   sessionStorage.setItem(expired ? "np_expired" : "np_notice", notice);
   for (const form of document.forms) form.reset();
+  if (!expired) history.replaceState(null, "", location.pathname);   // le compte suivant commence au bilan
   location.reload();
 }
 
@@ -168,7 +177,7 @@ function lineChart(svg, { series, band, target, xLabel, yUnit, height = 300, ani
     axis.append(label);
   }
   const [xMin, xMax] = [Math.min(...xs), Math.max(...xs)];
-  const steps = width < 500 ? 2 : 4;
+  const steps = Math.min(width < 500 ? 2 : 4, Math.max(1, Math.round(xMax - xMin)));   // jamais deux fois la même date
   for (let i = 0; i <= steps; i++) {
     const value = xMin + ((xMax - xMin) * i) / steps;
     const label = s("text", { x: x(value), y: height - 8, "text-anchor": i === 0 ? "start" : i === steps ? "end" : "middle" });
@@ -207,6 +216,11 @@ function lineChart(svg, { series, band, target, xLabel, yUnit, height = 300, ani
       svg.append(label);
     }
   }
+  // Deux courbes qui finissent au même endroit : leurs noms s'écartent au lieu de se superposer.
+  const names = [...svg.querySelectorAll(".series-label")].sort((a, b) => a.getAttribute("y") - b.getAttribute("y"));
+  names.forEach((name, i) => {
+    if (i) name.setAttribute("y", Math.max(Number(name.getAttribute("y")), Number(names[i - 1].getAttribute("y")) + 15));
+  });
 }
 
 function barChart(svg, rows, unit) {
@@ -237,11 +251,9 @@ function showAuth() {
   $("#login-email").focus();
 }
 
-async function showApp() {
+function showApp() {
   $("#auth-view").hidden = true;
   $("#app-view").hidden = false;
-  const me = await api("/api/v1/me");
-  $("#account-email").textContent = `Connecté avec ${me.email}`;
   route();
 }
 
@@ -272,15 +284,18 @@ async function loadSummary() {
     state.summary = await api("/api/v1/coach/summary");
   } catch (error) {
     if (error.status !== 409) throw error;
+    // Demandé avant d'afficher quoi que ce soit : un formulaire vide montré à tort effacerait les antécédents enregistrés.
+    const profile = await api("/api/v1/me/profile").catch((e) => { if (e.status !== 404) throw e; });
+    if (state.view !== "bilan") return;   // Mon compte s'est ouvert entre-temps : le formulaire y reste
     $("#bilan-content").hidden = true;
     $("#bilan-empty").hidden = false;
     $("#bilan-empty").append($("#profile-form"));
-    try {
-      await api("/api/v1/me/profile");
-      $("#profile-form").hidden = true;
-      $("#bilan-empty h2").textContent = "Il manque une pesée";
-      $("#bilan-empty p").textContent = "Enregistrez votre poids du jour dans le journal pour obtenir votre bilan.";
-    } catch { $("#profile-form").hidden = false; }
+    $("#profile-form").hidden = Boolean(profile);
+    $("#to-journal").hidden = !profile;
+    if (profile) {
+      $("#bilan-empty h2").textContent = "Étape 2 sur 2 : votre poids du jour";
+      $("#bilan-empty p").textContent = "Votre profil est enregistré. Il ne manque qu'une pesée récente pour afficher le bilan.";
+    }
     return;
   }
   $("#bilan-empty").hidden = true;
@@ -294,10 +309,13 @@ function renderSummary(sum) {
   $("#expenditure-value").textContent = fmt(d.retenue);
   const detail = $("#expenditure-detail");
   detail.replaceChildren();
+  const noted = sum.historique.slice(-29, -1).filter((p) => p.apport != null).length;
+  const guided = !sum.profil.antecedents.includes("tca");   // aucune consigne de contrôle quotidien après un tel antécédent
   if (d.fiable) {
-    detail.append("La formule annonçait ", h("s", {}, `${fmt(d.theorique)} kcal`), `. Mesurée sur ${d.pesees} pesées en ${d.jours} jours, à ± ${fmt((d.haute - d.basse) / 2)} kcal près.`);
+    detail.append("La formule annonçait ", h("s", {}, `${fmt(d.theorique)} kcal`), `. Mesurée sur ${d.pesees} pesées en ${d.jours} jours, à ± ${fmt((d.haute - d.basse) / 2)} kcal près si tous vos repas sont notés.`);
   } else {
-    detail.append(`Calculée par la formule de Mifflin-St Jeor. Vos ${d.pesees} pesées ne suffisent pas encore à mesurer la dépense réelle : continuez à vous peser chaque matin.`);
+    detail.append(`Calculée par la formule de Mifflin-St Jeor. La mesure tirée de vos pesées et de vos repas est encore à ± ${fmt((d.haute - d.basse) / 2)} kcal près ; sous ± 300 kcal, elle prendra le relais.`);
+    if (guided && sum.historique.length > 28 && noted < 24) detail.append(` Vos repas sont notés ${noted} jours sur les 28 derniers : il en faut presque tous.`);
   }
 
   const o = sum.objectif_calorique;
@@ -315,10 +333,14 @@ function renderSummary(sum) {
 
   $("#warnings").replaceChildren(...sum.avertissements.map((w) => h("li", {}, w)));
 
-  const start = new Date(sum.historique[0].jour);
+  const start = new Date(`${sum.historique[0].jour}T12:00`);   // sans heure, une date est lue en UTC : la veille aux Antilles
   const dayLabel = (i) => new Date(start.getTime() + i * 864e5).toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
   const hist = sum.historique.map((p, i) => ({ ...p, i }));
-  lineChart($("#chart-expenditure"), {
+  const weighed = hist.filter((p) => p.poids != null);
+  const starting = hist.length < 7 || weighed.length < 2;   // trop tôt pour une courbe : les étapes à suivre à la place
+  $("#first-days").hidden = !starting || !guided;
+  $(".hero-chart").hidden = starting;
+  if (!starting) lineChart($("#chart-expenditure"), {
     band: hist.map((p) => [p.i, p.depense - 1.96 * p.depense_sd, p.depense + 1.96 * p.depense_sd]),
     series: [
       { kind: "theory", points: [[0, d.theorique], [hist.length - 1, d.theorique]], label: "formule" },
@@ -328,8 +350,9 @@ function renderSummary(sum) {
   });
   $("#chart-expenditure").setAttribute("aria-label", `Dépense estimée : ${fmt(d.theorique)} kcal par la formule, ${fmt(d.adaptative)} kcal d'après les pesées.`);
 
-  const weighed = hist.filter((p) => p.poids != null);
-  lineChart($("#chart-weight"), {
+  $("#weight-later").hidden = weighed.length > 1;
+  $("#weight-figure").classList.toggle("waiting", weighed.length < 2);
+  if (weighed.length > 1) lineChart($("#chart-weight"), {
     series: [
       { kind: "raw", points: weighed.map((p) => [p.i, p.poids]) },
       { kind: "trend", points: hist.map((p) => [p.i, p.tendance]), label: "tendance" },
@@ -365,15 +388,21 @@ $("#profile-form").addEventListener("submit", async (event) => {
     formError(form, null);
     state.summary = null;
     toast("Profil enregistré");
-    if (state.view !== "compte") location.hash = "#journal";
+    if (state.view !== "compte") {
+      const measures = await api("/api/v1/me/measurements?days=730");
+      if (measures.length) route(); else location.hash = "#journal";
+    }
   } catch (error) { formError(form, error); }
 });
 
 async function loadAccount() {
   // Le même formulaire sert à la création (bilan vide) et à la modification (Mon compte).
+  // Caché jusqu'à la réponse : enregistré vide, il effacerait les antécédents.
   const form = $("#profile-form");
+  $("#profile-slot").hidden = true;
   $("#profile-slot").append(form);
   form.hidden = false;
+  $("#account-email").textContent = `Connecté avec ${(await api("/api/v1/me")).email}`;
   try {
     const profile = await api("/api/v1/me/profile");
     form.querySelector(`input[name=sex][value=${profile.sex}]`).checked = true;
@@ -381,14 +410,37 @@ async function loadAccount() {
     form.target_weight_kg.value = profile.target_weight_kg ?? "";
     for (const box of form.querySelectorAll("input[name=conditions]")) box.checked = profile.conditions.includes(box.value);
   } catch (error) { if (error.status !== 404) throw error; }
+  $("#profile-slot").hidden = false;
 }
 
 // ------------------------------------------------------------------ Journal
 
 const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
 
+// Une saisie commencée n'est jamais remplacée par la réponse du serveur, qui arrive parfois après elle.
+const typed = new Set();
+$("#weight-form").addEventListener("input", (event) => typed.add(event.target.name));
+let journalTurn = 0;
+
+// Onglet resté ouvert depuis la veille : le Journal suivait « aujourd'hui », il doit suivre encore. Sinon la pesée du
+// matin remplacerait celle d'hier.
+const dayIsOver = () => { const { value, max } = $("#journal-day"); return max && value === max && max !== today(); };
+
+// Rien d'un jour ne reste sous la date d'un autre, même si la suite tarde ou échoue : ni saisie, ni pesée, ni repas.
+function clearDay() {
+  typed.clear();
+  state.loaded = null;
+  $("#weight-form").reset();
+  formError($("#weight-form"), null);
+  $("#meals-body").replaceChildren();
+  for (const total of ["kcal", "p", "c", "f"]) $(`#total-${total}`).textContent = "";
+  $("#meals-target").textContent = "";
+}
+
 async function loadJournal() {
+  const turn = ++journalTurn;
   const dayInput = $("#journal-day");
+  if (dayIsOver()) { clearDay(); dayInput.value = today(); }
   // max n'est pas imposé hors d'un formulaire : une date saisie au clavier peut le dépasser.
   dayInput.max = today();
   if (dayInput.value > dayInput.max) toast("Le journal ne peut pas être dans le futur : retour à aujourd'hui.", true);
@@ -397,11 +449,16 @@ async function loadJournal() {
   const [meals, measures] = await Promise.all([
     api(`/api/v1/me/meals?day=${encodeURIComponent(day)}`),
     api("/api/v1/me/measurements?days=730"),
+    // L'objectif du jour vient du bilan, redemandé après une pesée. S'il manque, le Journal s'affiche quand même.
+    state.summary || api("/api/v1/coach/summary").then((sum) => { state.summary = sum; }).catch(() => {}),
   ]);
+  if (turn !== journalTurn) return;   // le jour a changé entre-temps : une réponse plus récente arrive
+  state.loaded = day;
+  state.weighed = measures.length > 0;
   const measure = measures.find((m) => m.day === day);
   const form = $("#weight-form");
-  form.weight_kg.value = measure ? measure.weight_kg : "";
-  form.waist_cm.value = measure && measure.waist_cm ? measure.waist_cm : "";
+  if (!typed.has("weight_kg")) form.weight_kg.value = measure ? measure.weight_kg : "";
+  if (!typed.has("waist_cm")) form.waist_cm.value = measure && measure.waist_cm ? measure.waist_cm : "";
   $("#weight-form button").textContent = measure ? "Mettre à jour la pesée" : "Enregistrer la pesée";
 
   const total = { kcal: 0, p: 0, c: 0, f: 0 };
@@ -430,19 +487,38 @@ async function removeMeal(id, index) {
   (buttons[Math.min(index, buttons.length - 1)] || $("#food-query")).focus();
 }
 
-$("#journal-day").addEventListener("change", loadJournal);
+$("#journal-day").addEventListener("change", () => { clearDay(); loadJournal(); });
+const followTheDay = () => { if (!document.hidden && state.access && state.view === "journal" && dayIsOver()) loadJournal(); };
+for (const event of ["visibilitychange", "focusin", "keydown"]) document.addEventListener(event, followTheDay);
 
 $("#weight-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const form = event.currentTarget;
-  const body = { day: $("#journal-day").value, weight_kg: Number(form.weight_kg.value), waist_cm: form.waist_cm.value ? Number(form.waist_cm.value) : null };
+  const day = $("#journal-day").value;
+  if (state.weighing === day) return;   // double clic : une seule pesée part
+  state.weighing = day;
+  const sent = [...new FormData(form)];
+  const body = { day, weight_kg: Number(form.weight_kg.value), waist_cm: form.waist_cm.value ? Number(form.waist_cm.value) : null };
+  const sameDay = () => state.view === "journal" && $("#journal-day").value === day;
   try {
+    // Jour pas encore lu : le champ vide ne dit pas que le tour de taille manque, et l'envoyer ainsi l'effacerait.
+    if (state.loaded !== day && !typed.has("waist_cm")) {
+      body.waist_cm = (await api("/api/v1/me/measurements?days=730")).find((m) => m.day === day)?.waist_cm ?? null;
+    }
     await api("/api/v1/me/measurements", { method: "POST", body });
-    formError(form, null);
-    toast("Pesée enregistrée");
+    if (sameDay()) {
+      formError(form, null);
+      for (const [name, value] of sent) if (form[name].value === value) typed.delete(name);   // pas ce qui a été tapé depuis
+    }
     state.summary = null;
-    loadJournal();
-  } catch (error) { formError(form, error); }
+    toast("Pesée enregistrée");
+    if (state.view === "bilan") loadSummary();
+    else if (state.view === "journal" && state.weighed === false) location.hash = "#bilan";   // la première : le bilan, ou le profil s'il manque
+    else if (state.view === "journal") loadJournal();
+  } catch (error) {
+    if (sameDay()) formError(form, error);
+    else toast(`Pesée du ${new Date(`${day}T12:00`).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })} non enregistrée. ${error.message}`, true);
+  } finally { if (state.weighing === day) state.weighing = null; }
 });
 
 function renderFoods(foods) {
@@ -456,7 +532,11 @@ function renderFoods(foods) {
       h("button", { type: "submit", "aria-label": `Ajouter ${food.name}` }, "Ajouter"));
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
-      await api("/api/v1/me/meals", { method: "POST", body: { day: $("#journal-day").value, food_id: food.id, quantity_g: Number($("input", form).value) } });
+      if (form.sending) return;   // double clic : un seul aliment
+      form.sending = true;
+      try {
+        await api("/api/v1/me/meals", { method: "POST", body: { day: $("#journal-day").value, food_id: food.id, quantity_g: Number($("input", form).value) } });
+      } finally { form.sending = false; }
       toast(`${food.name} ajouté`);
       loadJournal();
     });
@@ -467,18 +547,25 @@ function renderFoods(foods) {
   }));
 }
 
-$("#food-search-form").addEventListener("submit", async (event) => {
+// La dernière recherche gagne : un code-barres peut répondre plusieurs secondes après elle.
+let foodTurn = 0;
+async function findFoods(path) {
+  const turn = ++foodTurn;
+  const found = await api(path).then((foods) => [foods].flat(), (error) => error);
+  if (turn !== foodTurn) return;
+  if (Array.isArray(found)) renderFoods(found);
+  else $("#food-results").replaceChildren(h("li", {}, found.message));
+}
+
+$("#food-search-form").addEventListener("submit", (event) => {
   event.preventDefault();
   const q = $("#food-query").value.trim();
-  if (q.length < 2) return;
-  renderFoods(await api(`/api/v1/foods/search?q=${encodeURIComponent(q)}&limit=12`));
+  if (q.length >= 2) findFoods(`/api/v1/foods/search?q=${encodeURIComponent(q)}&limit=12`);
 });
 
-$("#barcode-form").addEventListener("submit", async (event) => {
+$("#barcode-form").addEventListener("submit", (event) => {
   event.preventDefault();
-  const code = $("#barcode").value.trim();
-  try { renderFoods([await api(`/api/v1/foods/barcode/${encodeURIComponent(code)}`)]); }
-  catch (error) { $("#food-results").replaceChildren(h("li", {}, error.message)); }
+  findFoods(`/api/v1/foods/barcode/${encodeURIComponent($("#barcode").value.trim())}`);
 });
 
 // ------------------------------------------------------------------ Coach
@@ -529,9 +616,11 @@ async function ask(question) {
       reply.note ? h("span", { class: "meta" }, reply.note) : null,
       h("span", { class: "meta" }, reply.disclaimer));
     pending.replaceChildren(...formatAnswer(reply.answer), meta);
-    state.history.push({ role: "user", content: question }, { role: "assistant", content: reply.answer });
+    state.history.push({ role: "user", content: question }, { role: "assistant", content: reply.answer.slice(0, 2000) });   // limite de l'API
   } catch (error) {
     pending.textContent = error.message;
+    // Rien à retaper, sauf en fin de session : Firefox garderait la question pour le compte suivant.
+    if (error.status !== 401 && !$("#chat-input").value) $("#chat-input").value = question;
   } finally {
     pending.classList.remove("pending");
     state.asking = false;
@@ -612,7 +701,7 @@ function authHandler(path, toBody) {
       storeTokens(await api(path, { method: "POST", body: toBody(form) }));
       form.reset();
       formError(form, null);
-      await showApp();
+      showApp();
     } catch (error) {
       formError(form, error);
     } finally { button.disabled = false; }
@@ -630,11 +719,19 @@ $("#toggle-auth").addEventListener("click", () => {
 });
 
 window.addEventListener("hashchange", () => { if (state.access) route(); });
+// Un nouveau clic sur l'onglet affiché relance la vue : c'est le geste naturel après « réessayez ».
+for (const link of document.querySelectorAll(".tabs a")) link.addEventListener("click", () => { if (link.hash === location.hash) route(); });
 
 (async function start() {
-  if (state.refresh && !(await refreshTokens())) return endSession("Votre session a expiré. Reconnectez-vous.", true);
+  try {
+    if (state.refresh && !(await refreshTokens())) return endSession("Votre session a expiré. Reconnectez-vous.", true);
+  } catch (error) {
+    showAuth();
+    $("#login-error").textContent = `${error.message} Votre session est gardée : rechargez la page.`;
+    return;
+  }
   const [notice, expired] = ["np_notice", "np_expired"].map((key) => { const text = sessionStorage.getItem(key); sessionStorage.removeItem(key); return text; });
-  if (state.access) await showApp(); else showAuth();
+  if (state.access) showApp(); else showAuth();
   if (notice) toast(notice);
   if (expired) $("#login-error").textContent = expired;   // reste affiché, et le champ qui a le focus le cite
 })();

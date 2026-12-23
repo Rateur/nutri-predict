@@ -46,7 +46,7 @@ flowchart LR
     API -- "sexe, âge, mesures" --> MOD[Modèle masse grasse]
     MOD -- "% + intervalle" --> API
     MOD -- "entrées arrondies, sans identifiant" --> JP[(journal_prediction<br/>90 jours)]
-    API -- "question + chiffres pseudonymisés" --> LLM[LLM : local ou Mistral UE]
+    API -- "question, et bilan pseudonymisé si elle parle de la personne" --> LLM[LLM : local ou Mistral UE]
     LLM -- "réponse" --> API
     API -- "métadonnées (latence, jetons)" --> EC[(evenement_chat<br/>12 mois)]
     API -- "métriques agrégées" --> PR[Prometheus]

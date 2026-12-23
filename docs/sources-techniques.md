@@ -1,7 +1,7 @@
 # Sources techniques : la documentation officielle derrière chaque brique
 
 Chaque usage d'un outil a été comparé à **sa documentation officielle**, à la version utilisée, puis aligné dessus
-(contrôle du 22 décembre 2026). Ni blog, ni forum, ni tutoriel ne sert de référence. 74 usages vérifiés.
+(contrôle du 22 décembre 2026). Ni blog, ni forum, ni tutoriel ne sert de référence. 78 usages vérifiés.
 
 Quelques décisions qui en viennent :
 
@@ -17,8 +17,8 @@ Quelques décisions qui en viennent :
 | Outil | Ce que le code en fait | Où | Documentation officielle |
 |---|---|---|---|
 | structlog 26.1.0 | Écrit les journaux en JSON et y ajoute la pile d'appels des erreurs avec dict_tracebacks | [`app/main.py`](../app/main.py) | [structlog.org](https://www.structlog.org/en/stable/recipes.html) |
-| Python secrets / hmac 3.13 | Compare en temps constant la clé partenaire et le jeton du webhook | [`app/security.py`](../app/security.py) | [docs.python.org](https://docs.python.org/3.12/library/hmac.html) |
-| Python hashlib.scrypt 3.13 | Hache les mots de passe avec un sel aléatoire de 16 octets | [`app/security.py`](../app/security.py) | [docs.python.org](https://docs.python.org/3.12/library/hashlib.html) |
+| Python secrets / hmac 3.13 | Compare en temps constant la clé partenaire et le jeton du webhook | [`app/security.py`](../app/security.py) | [docs.python.org](https://docs.python.org/3.13/library/hmac.html) |
+| Python hashlib.scrypt 3.13 | Hache les mots de passe avec un sel aléatoire de 16 octets | [`app/security.py`](../app/security.py) | [docs.python.org](https://docs.python.org/3.13/library/hashlib.html) |
 | PyJWT 2.15.1 | Signe et vérifie les jetons d'accès (15 min) et de renouvellement (7 jours) en HS256 | [`app/security.py`](../app/security.py) | [pyjwt.readthedocs.io](https://pyjwt.readthedocs.io/en/stable/algorithms.html) |
 | cryptography (AESGCM) 50.0.2 | Chiffre les données de santé en AES-256-GCM avant l'écriture en base | [`app/security.py`](../app/security.py) | [cryptography.io](https://cryptography.io/en/latest/hazmat/primitives/aead/) |
 | FastAPI (lifespan) 0.165.1 | Charge la base, le modèle et les données une seule fois au démarrage | [`app/main.py`](../app/main.py) | [fastapi.tiangolo.com](https://fastapi.tiangolo.com/advanced/lifespan/) |
@@ -93,7 +93,7 @@ Quelques décisions qui en viennent :
 | GitHub Actions (shell: bash et pipefail) | Force shell: bash dans mlops.yml pour que « python … \| tee » fasse échouer la barrière qualité | [`.github/workflows/mlops.yml`](../.github/workflows/mlops.yml) | [docs.github.com](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax) |
 | GitHub Actions (workflow_call et concurrency) | Rejoue ci.yml depuis cd.yml et annule les exécutions de CI dépassées sur la même branche | [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) | [docs.github.com](https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations) |
 | GitHub Pages (upload-pages-artifact, deploy-pages) v5.0.0 et v5.0.1, épinglées par SHA | Construit le site puis le publie depuis main | [`.github/workflows/site.yml`](../.github/workflows/site.yml) | [docs.github.com](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages) |
-| Dockerfile (étapes multiples, USER, HEALTHCHECK) python:3.12-slim | Installe les dépendances dans une étape de build, puis copie la virtualenv dans une image finale sans root et avec sonde | [`Dockerfile`](../Dockerfile) | [docs.docker.com](https://docs.docker.com/build/building/best-practices/) |
+| Dockerfile (étapes multiples, USER, HEALTHCHECK) python:3.13-slim | Installe les dépendances dans une étape de build, puis copie la virtualenv dans une image finale sans root et avec sonde | [`Dockerfile`](../Dockerfile) | [docs.docker.com](https://docs.docker.com/build/building/best-practices/) |
 | Docker Compose (depends_on, healthcheck) Compose v2 exigé par start.sh, version | Attend la base en bonne santé, puis la fin réussie de l'import, avant de lancer l'API | [`docker-compose.yml`](../docker-compose.yml) | [docs.docker.com](https://docs.docker.com/reference/compose-file/workload-spec/) |
 | Docker Compose (environment, env_file, secrets) Compose v2 | Passe les réglages LLM_* sans valeur pour les prendre du shell ou de .env, et le jeton d'alerte comme secret monté | [`docker-compose.yml`](../docker-compose.yml) | [docs.docker.com](https://docs.docker.com/reference/compose-file/container-spec/) |
 | Docker Compose (profiles) Compose v2 | Ne lance le relais Ollama qu'avec le profil « ia », et l'arrête avec le même profil | [`docker-compose.yml`](../docker-compose.yml) | [docs.docker.com](https://docs.docker.com/compose/how-tos/profiles/) |
@@ -104,4 +104,8 @@ Quelques décisions qui en viennent :
 | CSP (MDN) | Interdit scripts et styles en ligne, par en-tête dans l'application et par balise meta sur le site | [`app/main.py`](../app/main.py) | [developer.mozilla.org](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/style-src) |
 | sessionStorage (MDN) | Garde le jeton de renouvellement dans l'onglet et passe un message à travers le rechargement de fin de session | [`app/static/app.js`](../app/static/app.js) | [developer.mozilla.org](https://developer.mozilla.org/en-US/docs/Web/API/Window/sessionStorage) |
 | WAI-ARIA APG (onglets) et ARIA in HTML | Fait choisir la méthode du nuage de points par onglets, avec flèches, Home et End | [`site/src/main.js`](../site/src/main.js) | [w3.org](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/) |
+| Popover (MDN) | Ouvre le sommaire du site sur téléphone par un bouton, sans script, avec Échap et clic dehors pour le fermer | [`site/build.py`](../site/build.py) | [developer.mozilla.org](https://developer.mozilla.org/en-US/docs/Web/API/Popover_API) |
+| navigator.pdfViewerEnabled (MDN) | Ouvre un chapitre dans le cadre si le navigateur sait lire un PDF, sinon dans le lecteur de l'appareil | [`site/src/main.js`](../site/src/main.js) | [developer.mozilla.org](https://developer.mozilla.org/en-US/docs/Web/API/Navigator/pdfViewerEnabled) |
+| Dégradés CSS en OKLCH (MDN) | Mélange les couleurs des gravures sans passer par des teintes grises | [`site/src/style.css`](../site/src/style.css) | [developer.mozilla.org](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Values/color-interpolation-method) |
+| pypdf (PdfReader) 7.2.0 | Relit les signets des PDF pour écrire la page de chaque chapitre dans rapports/sommaire.json | [`presentation/build_reports.py`](../presentation/build_reports.py) | [pypdf.readthedocs.io](https://pypdf.readthedocs.io/en/stable/modules/PdfReader.html) |
 | Clipboard et Web Animations (MDN) | Copie la commande d'installation avec confirmation vocale, et fige la position finale du jeton animé | [`site/src/main.js`](../site/src/main.js) | [developer.mozilla.org](https://developer.mozilla.org/en-US/docs/Web/API/Animation/commitStyles) |

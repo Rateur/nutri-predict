@@ -15,9 +15,10 @@ from datetime import date
 from pathlib import Path
 
 import markdown
+from pypdf import PdfReader
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from build_deck import to_pdf  # noqa: E402  (même impression PDF que le diaporama)
+from build_deck import save_outline, to_pdf  # noqa: E402  (même impression PDF que le diaporama)
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -183,7 +184,7 @@ def report_e2() -> list[tuple[str, str]]:
         ("C7 — Benchmark des services d'IA", doc("veille/benchmark-services-ia.md", drop=["1. Le besoin"])),
         ("C7 — Veille et banc d'essai des modèles locaux", doc("veille/modeles-locaux.md")),
         ("C8 — Paramétrage du service d'IA", doc("service-ia.md")
-         + "\n### Extraits du code\n\nL'appel au service et la boucle d'outils : extraits officiels fournis d'abord, "
+         + "\n### Extraits du code\n\nL'appel au service et la boucle d'outils : extraits officiels et bilan fournis d'abord, "
            "4 tours et 5 appels par tour au maximum, blocs de réflexion retirés.\n"
          + source("app/chatbot.py", "call_llm", "llm_answer")
          + "\nLes garde-fous déterministes appliqués avant tout appel au modèle :\n"
@@ -417,6 +418,10 @@ def main() -> int:
         page = OUT / f"NutriPredict-{ep}.html"
         page.write_text(render(ep), encoding="utf-8")
         to_pdf(page, OUT / f"NutriPredict-{ep}.pdf")
+        pdf = PdfReader(OUT / f"NutriPredict-{ep}.pdf")
+        _, sections = pdf.outline   # la couverture, puis ses titres de niveau 2 : le sommaire et les sections
+        save_outline(ep, len(pdf.pages), [(item.title, pdf.get_destination_page_number(item) + 1)
+                                          for item in sections[1:] if not isinstance(item, list)])
         print(f"{ep} -> presentation/rapports/NutriPredict-{ep}.pdf")
     return 0
 

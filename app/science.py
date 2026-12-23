@@ -75,7 +75,7 @@ CONDITIONS = {
     "medicament_poids": "traitement qui peut influencer le poids",
 }
 BMI_UNDERWEIGHT = 18.5
-UNDERWEIGHT_ADVICE = ("IMC inférieur à 18,5 : le coach ne propose pas de perte de poids, l'objectif est ramené au maintien. "
+UNDERWEIGHT_ADVICE = ("IMC inférieur à 18,5 : le coach ne propose pas de perte de poids. "
                       "Parlez-en à un professionnel de santé.")
 NO_DEFICIT = {"tca", "grossesse_allaitement"}       # aucun déficit calorique proposé
 CAPPED_DEFICIT = {"diabete", "renale", "cardiaque"}  # déficit plafonné, avec suivi médical
@@ -96,6 +96,16 @@ ADVICE = {
     "medicament_poids": "Traitement pouvant influencer le poids : la dépense mesurée par vos pesées en tient compte ; "
                         "n'arrêtez jamais un traitement sans avis médical.",
 }
+
+
+def lowest_weight(height_cm: float) -> float:
+    """Le poids d'un IMC de 18,5 : aucune prévision de perte ne descend plus bas."""
+    return round(BMI_UNDERWEIGHT * (height_cm / 100) ** 2, 2)
+
+
+def lowest_weight_advice(lowest: float) -> str:
+    limit = f"{lowest:.1f}".replace(".", ",")
+    return f"Prévision arrêtée à {limit} kg, le poids d'un IMC de 18,5 : le coach ne propose pas d'aller plus bas."
 
 
 def deficit_refusal(conditions: tuple[str, ...], bmi: float | None) -> str | None:

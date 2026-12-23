@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="$lang">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>$title</title>
+  <meta name="description" content="$description">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+  <link rel="canonical" href="$canonical">
+  <link rel="alternate" hreflang="fr" href="https://nutri-predict.rateur.fr/dossier/$slug/">
+  <link rel="alternate" hreflang="en" href="https://nutri-predict.rateur.fr/en/dossier/$slug/">
+  <link rel="icon" href="${root}favicon.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#0F2A15">
+  <link rel="preload" href="${root}assets/fonts/luciole-regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="${root}assets/fonts/sprat-black.otf" as="font" type="font/otf" crossorigin>
+  <link rel="stylesheet" href="${root}assets/style.css">
+  <script src="${root}assets/main.js" defer></script>
+</head>
+<body class="reader light">
+  <a class="skip" href="#main">$skip</a>
+  $bar
+  <main id="main">
+    <div class="reader-side">
+      <p class="reader-name">$name</p>
+      <h1>$heading</h1>
+      <p class="reader-facts">$facts</p>
+      <p><a class="button" href="$pdf">$open</a></p>
+      <h2>$go</h2>
+      <ol lang="fr">$chapters</ol>
+      <p><a href="../../#dossier">$back</a></p>
+    </div>
+    <iframe name="lecteur" src="$pdf#navpanes=0&amp;view=FitH" title="$title" loading="lazy"></iframe>
+  </main>
+</body>
+</html>

@@ -24,7 +24,7 @@ from app.bodyfat import BodyFatModel
 from app.config import get_settings
 from app.db import SessionLocal, init_db
 from app.deps import limiter
-from app.knowledge import BM25Index
+from app.knowledge import coach_index
 from app.monitoring import DriftMonitor
 from app.routers import auth, chat, coach, data, foods, me, ops
 
@@ -56,7 +56,7 @@ async def lifespan(app: FastAPI):
     app.state.bodyfat = BodyFatModel.load()
     app.state.drift = DriftMonitor(app.state.bodyfat.card["reference"])
     app.state.guidelines = json.loads((ROOT / "data" / "processed" / "guidelines.json").read_text(encoding="utf-8"))
-    app.state.knowledge = BM25Index(app.state.guidelines)
+    app.state.knowledge = coach_index(app.state.guidelines)
     app.state.bodyfat_dataset = pd.read_parquet(ROOT / "data" / "processed" / "bodyfat.parquet")
     log.info("demarrage", modele=app.state.bodyfat.version, passages=len(app.state.guidelines))
     yield
@@ -64,7 +64,7 @@ async def lifespan(app: FastAPI):
 
 def create_app() -> FastAPI:
     settings = get_settings()
-    app = FastAPI(title="NutriPredict API", version="2.3.3", description=DESCRIPTION, lifespan=lifespan,
+    app = FastAPI(title="NutriPredict API", version="2.4.0", description=DESCRIPTION, lifespan=lifespan,
                   docs_url=None, redoc_url=None,  # /docs est servi plus bas, sans CDN
                   openapi_tags=[{"name": "Authentification"}, {"name": "Mon compte"}, {"name": "Coach IA"},
                                 {"name": "Aliments"}, {"name": "API de données"}, {"name": "Supervision"}])

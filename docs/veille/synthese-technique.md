@@ -16,7 +16,7 @@ Mise à jour : 5 décembre 2026.
 
 - Principe retenu : **le LLM formule, le code calcule**. Les chiffres (dépense, objectif, masse grasse, valeurs
   nutritionnelles) viennent toujours d'un outil déterministe et testé.
-- Recherche documentaire : pour un petit corpus (102 passages officiels), une recherche lexicale **BM25** est rapide,
+- Recherche documentaire : pour un petit corpus (102 passages officiels, dont 26 de recommandations lus par le coach), une recherche lexicale **BM25** est rapide,
   explicable et ne demande aucun modèle d'embeddings à héberger. Les embeddings deviennent utiles au-delà de quelques
   milliers de documents ou pour des questions très reformulées.
 - Évaluation : les tests du chatbot simulent le LLM (réponses scriptées, appels d'outils, erreurs 402) pour vérifier

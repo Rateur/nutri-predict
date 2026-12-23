@@ -8,7 +8,7 @@ Lancement : python -m pipeline.import_db            (base définie par DATABASE_
 import sys
 
 import pandas as pd
-from sqlalchemy import insert, select, update
+from sqlalchemy import insert, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.db import engine, init_db
@@ -37,6 +37,9 @@ def import_foods(session: Session, frame: pd.DataFrame) -> dict:
         session.execute(insert(Food), new)
     if changed:
         session.execute(update(Food), changed)
+    # Produits ajoutés par code-barres, hors du référentiel : leur clé d'avant la 2.4.0 gardait « œ », introuvable ensuite.
+    for food in session.scalars(select(Food).where(or_(Food.name_search.like("%œ%"), Food.name_search.like("%æ%")))):
+        food.name_search = search_key(food.name_search)
     session.commit()
     return {"ajoutes": len(new), "mis_a_jour": len(changed)}
 

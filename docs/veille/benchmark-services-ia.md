@@ -49,7 +49,8 @@ Contraintes : pas de carte GPU, intégration en Python, fonctionnement dégradé
 **Pour la démonstration : un modèle local (mise à jour du 5 décembre 2026).** La soutenance se fait à distance sur un
 poste équipé d'une carte graphique (RTX 4070, 8 Go). Un modèle ouvert servi par Ollama supprime la dépendance au réseau
 et aux crédits, et aucune donnée ne quitte la machine. Sept modèles ont été mesurés dans le vrai chatbot : voir
-[modeles-locaux.md](modeles-locaux.md). Retenu : `gemma4:26b`. Mistral Small reste le choix pour une version hébergée
+[modeles-locaux.md](modeles-locaux.md). Retenu : `gemma4:26b`, 8/8 en 7,8 s de médiane. L'exigence de 5 s vise le
+service hébergé ; en local, la justesse et des données qui ne quittent pas la machine passent avant. Mistral Small reste le choix pour une version hébergée
 sur un serveur sans GPU.
 
 **Autre plan B** : Groq en développement, sans données réelles (transfert hors UE).

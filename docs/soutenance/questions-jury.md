@@ -4,8 +4,8 @@ Réponses courtes (30 secondes), suivies de la preuve à montrer. Règle d'or : 
 
 ## Données (E1)
 
-1. **Vos données sont-elles réelles ?** Oui. Le modèle est entraîné sur 11 707 adultes de l'enquête NHANES dont la masse
-   grasse a été **mesurée** par DXA (CDC, domaine public). Aucune cible n'est simulée. *Montrer `quality_report.json`.*
+1. **Vos données sont-elles réelles ?** Oui. Le modèle est entraîné sur 9 281 adultes et testé sur 2 426 autres, tous de
+   l'enquête NHANES : leur masse grasse a été **mesurée** par DXA (CDC, domaine public). Aucune cible n'est simulée. *Montrer `quality_report.json`.*
 2. **Pourquoi des données américaines ?** C'est la seule grande base ouverte avec une mesure DXA et des mensurations.
    C'est une limite assumée, écrite dans la fiche du modèle ; la validation sur une population française est la première
    condition de la PoC.
@@ -62,25 +62,29 @@ Réponses courtes (30 secondes), suivies de la preuve à montrer. Règle d'or : 
     un serveur sans GPU, Mistral Small : meilleur en français au benchmark de 5 services, société et hébergement
     européens, impact publié. Gemini gratuit est exclu par ses propres CGU.
 22. **Pourquoi Gemma 4 26B ?** Banc d'essai de 7 modèles dans le vrai chatbot, sur les 8 questions de la démo : 8/8 bons
-    outils, 8/8 réponses conformes, aucune page inventée, 10,2 s de médiane. Seul le Gemma 12B fait aussi bien, plus
-    lentement. Le chiffre attendu (5 questions sur 8) est comparé au calcul de l'application. C'est un mélange d'experts : 26
-    milliards de paramètres mais 3,8 actifs par jeton, donc il tient le débordement en mémoire vive. Plus gros n'est pas mieux :
-    Qwen 3.6 35B sautait les outils et a inventé un objectif calorique.
+    outils, 8/8 réponses conformes, aucune page inventée, 7,8 s de médiane, et le même score dans les deux séries (coach
+    2.3.3 puis 2.4.0). Ministral 3 8B fait aussi bien dans la seconde, plus vite et avec 6 Go : c'est le choix pour un
+    poste plus léger. Le chiffre attendu (5 questions sur 8) est comparé au calcul de l'application. C'est un mélange
+    d'experts : 26 milliards de paramètres mais 3,8 actifs par jeton, donc il tient le débordement en mémoire vive. Plus
+    gros n'est pas mieux : Ministral 8B fait 8/8, gpt-oss 20B 6/8.
 23. **Et si le modèle tombe ou rame pendant la démo ?** Mode de secours automatique : mêmes outils, mêmes chiffres, sans
     LLM. L'alerte `ChatbotEnModeSecours` prévient l'équipe. Plan B : `gemma4:12b-it-qat`, même score.
-24. **À quoi sert votre banc d'essai ?** À choisir le modèle sur des faits, et à faire progresser le coach. Il a donné quatre
+24. **À quoi sert votre banc d'essai ?** À choisir le modèle sur des faits, et à faire progresser le coach. Il a donné cinq
     réglages, verrouillés chacun par un test : une seule prévision, celle de Hall ; la masse grasse lue dans le profil ; une
-    recherche qui ignore la ponctuation (« riz blanc cuit ») ; cinq appels d'outils au plus par tour.
+    recherche qui ignore la ponctuation (« riz blanc cuit ») ; cinq appels d'outils au plus par tour ; la prévision demandée
+    (« 300 kcal de moins, dans 3 mois ») calculée par l'application, jamais par le modèle.
 25. **Comment empêchez-vous le chatbot d'halluciner ?** Il ne produit aucun chiffre lui-même : bilan, aliments, masse grasse
     et prévision viennent d'outils testés. Les extraits officiels sont fournis avant l'appel, et une page citée qui n'y
     figure pas est retirée de la réponse et comptée dans une métrique.
 26. **Injection de prompt ?** Outils en lecture seule, liés au compte côté serveur, résultats présentés comme des données,
     4 tours et 5 appels par tour au maximum, garde-fous déterministes avant et après le LLM, historique compris : une phrase
     bloquée n'est jamais renvoyée au modèle au message suivant.
-27. **Que voit le modèle de l'utilisateur ?** La question et des chiffres, jamais le nom ni l'e-mail. En local, aucune donnée
-    de santé ne sort du PC (seul un code-barres inconnu est cherché sur Open Food Facts) ; en version hébergée, Mistral (UE) reçoit ces données pseudonymisées. Le texte n'est pas stocké.
-28. **Pourquoi BM25 et pas des embeddings ?** 102 passages : BM25 répond en moins d'une milliseconde, sans modèle à
-    héberger, et on sait pourquoi un passage remonte.
+27. **Que voit le modèle de l'utilisateur ?** La question, et son bilan (antécédents déclarés compris) si la question parle de
+    lui ou si le modèle appelle l'outil ; jamais le nom ni l'e-mail. « Combien de calories dans une pomme ? » part sans le
+    bilan : c'est la minimisation. En local, rien ne sort du PC (seul un code-barres inconnu est cherché sur Open Food Facts) ; en version
+    hébergée, Mistral (UE) reçoit ces données pseudonymisées. Le texte n'est pas stocké.
+28. **Pourquoi BM25 et pas des embeddings ?** Le coach cherche dans les dix pages de recommandations du rapport : 26 passages
+    sur les 102 extraits. BM25 répond en moins d'une milliseconde, sans modèle à héberger, et on sait pourquoi un passage remonte.
 
 ## Application et industrialisation (E3, E4)
 
@@ -90,7 +94,8 @@ Réponses courtes (30 secondes), suivies de la preuve à montrer. Règle d'or : 
 30. **Quelles protections OWASP ?** Contrôle par objet (aucun identifiant d'utilisateur dans les routes), validation stricte
     (champs inconnus refusés), limitation de débit, réponse identique pour e-mail inconnu ou mauvais mot de passe, CSP
     stricte, en-têtes de sécurité, codes-barres validés avant tout appel externe.
-31. **Comment testez-vous ?** 252 tests, 88 % de couverture, seuil bloquant à 80 %, exécutés sur PostgreSQL en CI.
+31. **Comment testez-vous ?** 768 tests, dont 24 parcours dans un vrai Chrome, 90 % de couverture, seuil bloquant à 80 %,
+    exécutés sur PostgreSQL en CI.
 32. **Que fait votre CI ?** Lint, tests sur PostgreSQL, couverture, vérification des règles d'alerte, construction et
     démarrage de l'image.
 33. **Et la chaîne MLOps ?** Tests des données, entraînement suivi par MLflow, validation (le modèle doit battre RFM sinon
@@ -108,7 +113,7 @@ Réponses courtes (30 secondes), suivies de la preuve à montrer. Règle d'or : 
     avec un lecteur d'écran et ses utilisateurs.
 37. **Comment avez-vous travaillé en agile seul ?** Kanban public, six lots courts, une branche par sujet, une revue à chaque
     fusion. Git montre la cadence réelle : une refonte en deux journées intensives les 5 et 6 décembre, puis des versions
-    étiquetées, de la 2.0.0 à la 2.3.3. Les pistes écartées sont tracées avec leur raison. En équipe, j'ajouterais
+    étiquetées, de la 2.0.0 à la 2.4.0. Les pistes écartées sont tracées avec leur raison. En équipe, j'ajouterais
     un point quotidien et une rétrospective à date fixe.
 
 ## Monitoring et incident (E5)

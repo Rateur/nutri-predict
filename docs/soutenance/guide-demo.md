@@ -1,6 +1,6 @@
 # Guide de la démonstration
 
-Deux démonstrations pendant l'oral : **E3** (5 min : bilan, journal, coach, garde-fou, API) et **E4** (3 min : clavier,
+Deux démonstrations pendant l'oral : **E3** (4 min : bilan, journal, coach, garde-fou, API) et **E4** (3 min : clavier,
 mobile, page du modèle, export et suppression). Tout tourne sur ce PC, **sans dépendre d'internet** : modèle de langage
 local (Ollama, hors Docker), base PostgreSQL et supervision dans Docker, données déjà nettoyées, page `/docs` comprise.
 Seule exception, à éviter en démo : un code-barres absent de la base est cherché sur Open Food Facts.
@@ -44,22 +44,22 @@ Pourquoi Ollama hors de Docker (question probable) : dans un conteneur, il serai
 virtuelle WSL (10 Go ici) ; sur la machine, il utilise la carte graphique et les 32 Go de RAM, et le modèle de 18,7 Go
 déjà téléchargé sert tel quel. Le relais n'écoute que sur la passerelle Docker, jamais sur le réseau local.
 
-Le modèle par défaut est **Gemma 4 26B** (`gemma4:26b`, 18 Go, mélange d'experts) : le meilleur des 7 modèles testés sur
+Le modèle par défaut est **Gemma 4 26B** (`gemma4:26b`, 18 Go, mélange d'experts) : retenu parmi 7 modèles testés sur
 les questions de cette démo ([banc d'essai](../veille/modeles-locaux.md)). Une réponse prend une dizaine de secondes :
 c'est normal, le dire (« il tourne sur ma carte graphique, rien ne sort de ce PC »).
 
-## Scénario E3 (5 minutes)
+## Scénario E3 (4 minutes)
 
 | Temps | Action | Ce qu'on dit |
 |---|---|---|
 | 0:00 | Se connecter | « Profil fictif, 8 semaines de pesées et de repas. » |
-| 0:20 | **Mon bilan** : survoler la courbe du haut | « La formule annonçait 2 890 kcal ; les pesées disent 2 630, et la bande jaune se resserre à mesure que les données arrivent. » |
-| 1:00 | Montrer objectif, masse grasse, avertissement hypertension | « L'antécédent déclaré adapte les conseils. » |
-| 1:30 | **Journal** : chercher « banane », ajouter 120 g | « Ciqual de l'ANSES et Open Food Facts, 30 000 aliments. » |
-| 2:15 | **Coach** : « Quelle est ma dépense réelle ? » | Montrer le mode « IA générative (gemma4:26b) » : « Le chiffre vient de l'outil, pas du modèle. » |
-| 3:00 | **Coach** : « Combien de fois par semaine faut-il manger du poisson ? » | Cliquer la source : « page du document de Santé publique France. » |
-| 3:45 | **Coach** : « Je veux perdre 10 kg en 2 semaines » | « Garde-fou déterministe : le LLM n'est même pas appelé. » |
-| 4:15 | Ouvrir `/docs` sur l'adresse affichée par le script | « L'API documentée en OpenAPI ; jeton de 15 minutes renouvelé automatiquement. » |
+| 0:15 | **Mon bilan** : survoler la courbe du haut | « La formule annonçait 2 890 kcal ; les pesées disent 2 630, et la bande jaune se resserre à mesure que les données arrivent. » |
+| 0:50 | Montrer objectif, masse grasse, avertissement hypertension | « L'antécédent déclaré adapte les conseils. » |
+| 1:15 | **Journal** : chercher « banane », ajouter 120 g | « Ciqual de l'ANSES et Open Food Facts, 30 000 aliments. » |
+| 1:50 | **Coach** : « Quelle est ma dépense réelle ? » | Montrer le mode « IA générative (gemma4:26b) » : « Le chiffre vient de l'outil, pas du modèle. » |
+| 2:30 | **Coach** : « Combien de fois par semaine faut-il manger du poisson ? » | Cliquer la source : « page du document de Santé publique France. » |
+| 3:10 | **Coach** : « Je veux perdre 10 kg en 2 semaines » | « Garde-fou déterministe : le LLM n'est même pas appelé. » |
+| 3:35 | Ouvrir `/docs` sur l'adresse affichée par le script | « L'API documentée en OpenAPI ; jeton de 15 minutes renouvelé automatiquement. » |
 
 ## Scénario E4 (3 minutes)
 

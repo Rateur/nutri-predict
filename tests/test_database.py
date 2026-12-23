@@ -1,5 +1,6 @@
 """Tests de la base : chiffrement, contraintes, import idempotent, purge RGPD, extraction SQL."""
 import hashlib
+import re
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
@@ -11,9 +12,10 @@ from sqlalchemy.orm import Session
 
 from app.db import engine, init_db, make_engine
 from app.models import ChatEvent, Food, Measurement, PredictionLog, Profile, RefreshToken, User
+from app.routers.foods import search_foods
 from app.security import hash_password, verify_password
 from pipeline import extract_app_db
-from pipeline.import_db import import_foods, search_key
+from pipeline.import_db import COLUMNS, import_foods, search_key
 from pipeline.purge import purge
 
 TABLES = ("entree_journal", "mesure", "profil", "jeton_renouvellement", "evenement_chat",
@@ -140,8 +142,74 @@ def test_import_foods_is_idempotent(session):
     assert food.kcal == 54.0 and food.name_search.startswith("pomme, crue")
 
 
+def test_import_refreshes_the_search_key_of_scanned_products(session):
+    """Un produit ajouté par code-barres n'est pas dans le référentiel : sa clé d'avant la 2.4.0 gardait « œ »."""
+    session.add(Food(source="off", source_id="123", name="Œufs plein air", name_search="œufs plein air", group="test", kcal=140))
+    session.commit()
+    import_foods(session, pd.DataFrame(columns=COLUMNS))
+    assert [food.name for food in search_foods(session, "œufs plein air", 5)] == ["Œufs plein air"]
+
+
 def test_search_key_strips_accents():
     assert search_key("Pâtes COMPLÈTES") == "pates completes"
+
+
+CIQUAL = """Oeuf cru|Oeuf, blanc (blanc d'oeuf), cru|Oeuf dur|Café, moulu
+Café, instantané, sans sucres ajoutés, prêt à boire|Thé, feuille|Thé infusé, sans sucres ajoutés
+Pomme de terre, crue|Pomme, chair sans peau, crue (aliment moyen)|Pomme, chair et peau, crue
+Pâte brisée, préemballée, cuite (aliment moyen)|Pâtes fraîches farcies, cuites (aliment moyen)|Flocons d'avoine
+Pâtes sèches, standard, crues|Pâtes sèches, standard, cuites, sans sel ajouté|Crème dessert, appertisée (aliment moyen)
+Crème 30% MG, fluide, UHT|Sel au céleri|Sel blanc alimentaire, non iodé, non fluoré|Pizza kebab, préemballée
+Sandwich grec ou kebab, pita, crudités|Boisson au soja, nature, non enrichie, préemballée|Farine d'orge
+Farine de blé tendre ou froment T55 (pour pains)|Chips de maïs ou tortilla chips, nature
+Chips de pommes de terre nature ou aromatisées|Tomate, chair et peau, cuite (aliment moyen)|Tomate, crue
+Yaourt ou lait fermenté, aromatisé (aliment moyen)|Yaourt ou lait fermenté, nature|Boeuf, steak haché, cuit (aliment moyen)
+Huile d'olive vierge extra|Soupe aux poireaux et pommes de terre|Poireau, cru|Lait demi-écrémé, UHT|Oignon, cru
+Oignon, frit|Riz blanc, cuit|Pot-au-feu, préemballé|Beurre ou assimilé allégé (léger), doux (aliment moyen)
+Beurre ou assimilé sans précision, doux (aliment moyen)|Bleu de Gex|Blé de Khorasan, cru|Poisson blanc en sauce
+Lasagnes ou canellonis à la viande (bolognaise)|Pois cassé, sec|Soupe (aliment moyen)|Banane plantain, crue|Banane, chair crue"""
+BRANDS = """OEUF|Flocons d´avoine|Huile d olive|YAOURT AU LAIT ENTIER POT VERRE|Thé, saveur pêche|Up&GO ENERGIZE CHOC
+7 up 330ml|M&M'S Choco|Pomme|Riz blanc|Carré de l'Est|Estragon
+NUTELLA BISCUITS 304g|Nutella|So Lait d'Amande Citron|Steak haché 15%MG|Lasagne"""
+
+
+@pytest.mark.parametrize("query, first", [
+    ("œuf", "Oeuf cru"), ("2 œufs", "Oeuf cru"), ("œufs durs", "Oeuf dur"),
+    ("café", "Café, instantané, sans sucres ajoutés, prêt à boire"),
+    ("thé", "Thé infusé, sans sucres ajoutés"), ("pommes", "Pomme, chair sans peau, crue (aliment moyen)"),
+    ("pomme de 150 g", "Pomme, chair sans peau, crue (aliment moyen)"), ("banane", "Banane, chair crue"),
+    ("200 g de pâtes cuites", "Pâtes sèches, standard, cuites, sans sel ajouté"),
+    ("pâtes", "Pâtes sèches, standard, cuites, sans sel ajouté"), ("pâtes crues", "Pâtes sèches, standard, crues"),
+    ("crème", "Crème 30% MG, fluide, UHT"), ("sel", "Sel blanc alimentaire, non iodé, non fluoré"), ("nutella", "Nutella"),
+    ("un kebab", "Sandwich grec ou kebab, pita, crudités"), ("farine", "Farine de blé tendre ou froment T55 (pour pains)"),
+    ("un verre de lait de soja", "Boisson au soja, nature, non enrichie, préemballée"),
+    ("chips", "Chips de pommes de terre nature ou aromatisées"), ("yaourt", "Yaourt ou lait fermenté, nature"),
+    ("steak haché", "Boeuf, steak haché, cuit (aliment moyen)"), ("flocons d'avoine", "Flocons d'avoine"),
+    ("huile d'olive", "Huile d'olive vierge extra"), ("cuillère à soupe d'huile d'olive", "Huile d'olive vierge extra"),
+    ("poireaux", "Poireau, cru"), ("oignons crus", "Oignon, cru"), ("un verre de lait", "Lait demi-écrémé, UHT"),
+    ("1 litre de lait", "Lait demi-écrémé, UHT"), ("2 grands verres de lait", "Lait demi-écrémé, UHT"),
+    ("un bol de riz blanc", "Riz blanc, cuit"), ("pot au feu", "Pot-au-feu, préemballé"), ("7 up", "7 up 330ml"),
+    ("beurre", "Beurre ou assimilé sans précision, doux (aliment moyen)"), ("blé", "Blé de Khorasan, cru"),
+    ("beurre allégé", "Beurre ou assimilé allégé (léger), doux (aliment moyen)"), ("pois", "Pois cassé, sec"),
+    ("carré de l'est", "Carré de l'Est"), ("m&m's", "M&M'S Choco"),
+    ("lasagne", "Lasagnes ou canellonis à la viande (bolognaise)"),   # pas les feuilles sèches, deux fois plus caloriques
+])
+def test_food_search_finds_the_expected_food_first(session, query, first):
+    """Vrais noms de Ciqual et d'Open Food Facts (contre-relecture du 22/12) : la règle cassée se voit au premier résultat."""
+    foods = [(source, name) for source, names in (("ciqual", CIQUAL), ("off", BRANDS)) for name in re.split(r"[|\n]", names)]
+    session.add_all(Food(source=source, source_id=str(i), name=name, name_search=search_key(name), group="test", kcal=100)
+                    for i, (source, name) in enumerate(foods))
+    session.flush()
+    found = [food.name for food in search_foods(session, query, 5)]
+    assert found and found[0] == first, found
+
+
+def test_same_name_prefers_the_product_with_a_brand(session):
+    """Deux « oasis » : la fiche sans marque annonçait 139 kcal pour 100 g, quatre fois la boisson."""
+    session.add_all(Food(source="off", source_id=code, name="oasis", name_search="oasis", group="test", kcal=kcal, brand=brand)
+                    for code, kcal, brand in (("1", 139, None), ("2", 34, "Oasis")))
+    session.flush()
+    assert [food.kcal for food in search_foods(session, "un oasis", 5)] == [34, 139]
 
 
 def test_purge_applies_retention(session):

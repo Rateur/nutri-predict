@@ -16,6 +16,43 @@ document.querySelectorAll("[data-reveal]").forEach((el) => seen.observe(el));
 
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+// Barre : l'arrêt jaune est la section à l'écran, ceux d'avant sont pleins ; sur téléphone, le bouton porte son nom.
+const menu = document.getElementById("sommaire");
+const toc = document.querySelector(".toc");
+const stops = [...menu.querySelectorAll("ol a")].filter((a) => a.getAttribute("href").startsWith("#"));
+if (stops.length) {
+  const sections = stops.map((a) => document.querySelector(a.hash));
+  let current = null;
+  const mark = () => {
+    const line = innerHeight * 0.4;
+    const now = sections.findLastIndex((section) => section.getBoundingClientRect().top <= line);
+    if (now === current) return;
+    current = now;
+    stops.forEach((a, i) => {
+      a.classList.toggle("past", i < now);
+      if (i === now) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current");
+    });
+    toc.textContent = now < 0 ? toc.dataset.label : stops[now].textContent;
+  };
+  addEventListener("scroll", mark, { passive: true });
+  addEventListener("resize", mark);
+  mark();
+}
+menu.addEventListener("click", (event) => { if (event.target.closest("a") && menu.matches(":popover-open")) menu.hidePopover(); });
+
+// Lecteur : à côté du PDF, un chapitre s'ouvre dans le cadre ; sinon (téléphone), dans le lecteur de l'appareil.
+const reader = document.querySelector(".reader iframe");
+if (reader && navigator.pdfViewerEnabled) {
+  const chapters = document.querySelectorAll(".reader-side li a");
+  const wide = matchMedia("(min-width: 901px)");
+  const aim = () => chapters.forEach((a) => { a.target = wide.matches ? "lecteur" : ""; });
+  wide.addEventListener("change", aim);
+  aim();
+  chapters.forEach((a) => a.addEventListener("click", () => chapters.forEach((b) => {
+    if (b === a) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current");
+  })));
+}
+
 // Ouverture : le chiffre part de la formule (2 890) et descend jusqu'à la vraie dépense (2 630), le propos du site.
 // Les lecteurs d'écran lisent directement la valeur finale.
 const heroFigure = document.querySelector(".figure-block strong");
@@ -119,14 +156,12 @@ if (form) {
 }
 
 // Nuage : un point par personne. Les onglets font glisser chaque point vers l'estimation de la méthode choisie,
-// avec son écart moyen ; au survol, les points proches grossissent et le plus proche affiche ses valeurs.
+// dont l'onglet porte l'écart moyen ; au survol, les points proches grossissent et le plus proche affiche ses valeurs.
 const plot = document.querySelector(".scatter");
 const tabs = document.querySelectorAll("[data-tab]");
 if (plot && tabs.length) {
   const [lo, hi, , span] = plot.dataset.scale.split(" ").map(Number);
   const keys = plot.dataset.keys.split(" ");
-  const maes = plot.dataset.maes.split(" ").map(Number);
-  const output = document.getElementById("mae");
   const y = (v) => 12 + span - (Math.min(Math.max(v, lo), hi) - lo) / (hi - lo) * span;
   const dots = [...plot.querySelectorAll(".dots circle")].map((c) => {
     const v = c.dataset.v.split(" ").map(Number);   // mesurée, puis une estimation par méthode
@@ -153,7 +188,6 @@ if (plot && tabs.length) {
     document.getElementById("nuage").setAttribute("aria-labelledby", button.id);
     plot.dataset.active = keys[active];
     for (const d of dots) d.c.style.transform = `translateY(${(y(d.v[active + 1]) - d.base).toFixed(1)}px)`;
-    output.textContent = maes[active].toLocaleString(lang === "fr" ? "fr-FR" : "en-GB", { minimumFractionDigits: 2 });
     hide();
   };
   tabs.forEach((tab, i) => {
@@ -302,7 +336,7 @@ if (routeBox) {
 }
 
 // Installation : un bouton Copier par système, avec une confirmation lisible par les lecteurs d'écran.
-for (const code of navigator.clipboard ? document.querySelectorAll(".band pre") : []) {
+for (const code of navigator.clipboard ? document.querySelectorAll(".commands pre") : []) {
   const fr = lang === "fr";
   const button = Object.assign(document.createElement("button"), { type: "button", className: "copy", textContent: fr ? "Copier" : "Copy" });
   const said = Object.assign(document.createElement("span"), { className: "sr" });
@@ -318,20 +352,4 @@ for (const code of navigator.clipboard ? document.querySelectorAll(".band pre") 
     setTimeout(() => { button.textContent = fr ? "Copier" : "Copy"; }, 1800);
   });
   code.after(button, said);
-}
-
-// Captures : un clic les ouvre en taille réelle dans une fenêtre modale (Échap ou Fermer) ; sans script, le lien
-// ouvre l'image elle-même.
-const lightbox = document.querySelector(".lightbox");
-if (lightbox?.showModal) {
-  const picture = lightbox.appendChild(document.createElement("img"));   // créée ici : jamais d'image vide dans la page
-  document.querySelectorAll(".zoom").forEach((link) => link.addEventListener("click", (event) => {
-    event.preventDefault();
-    const img = link.querySelector("img");
-    picture.src = link.href;
-    picture.alt = img.alt;
-    lightbox.showModal();
-  }));
-  lightbox.querySelector(".lightbox-close").addEventListener("click", () => lightbox.close());
-  lightbox.addEventListener("click", (event) => { if (event.target === lightbox) lightbox.close(); });   // clic sur le fond
 }
