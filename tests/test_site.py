@@ -46,6 +46,11 @@ def test_legal_notice_names_the_host_and_is_linked_from_every_page():
         assert "GitHub, Inc." in notice and "88 Colin P. Kelly Jr. Street, San Francisco, CA 94107" in notice
         assert "cookie" in notice
         assert f'href="{href}"' in site_build.render(page, DATA)
+    # Les lecteurs des rapports et du diaporama, ajoutés en 2.4.0, n'y menaient pas.
+    for t, href in ((site_build.FR, "../../mentions-legales/"), (site_build.EN, "../../legal-notice/")):
+        for slug in site_build.PDFS:
+            assert f'href="{href}"' in site_build.render_reader(t, slug)
+        assert dict(t["footer"][-1][1])[t["legal_link"]] == t["legal_href"]   # sa ligne à elle dans le pied de page
 
 
 def test_demo_figures_say_the_profile_is_fictional():

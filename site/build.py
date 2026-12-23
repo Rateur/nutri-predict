@@ -190,7 +190,7 @@ FR = {
               ("Supervision", "Prometheus, Alertmanager et Grafana", "de la mesure à l'alerte")],
     "file_title": "Le dossier RNCP",
     "file_text": "Titre RNCP 37827, Développeur en intelligence artificielle, préparé avec Simplon. Soutenance en janvier 2027.",
-    "file_about": "Je suis Valentin Périès, à Lyon. Je cherche une alternance de deux ans en intelligence artificielle.",
+    "file_about": "Je suis Valentin Périès, développeur IA à Lyon.",
     "file_portfolio": "Voir mon portfolio",
     "portrait_alt": "Portrait de Valentin Périès, en pixels verts",
     "reports": [("E1", "Collecter, stocker et mettre à disposition les données", "C1 à C5"),
@@ -216,7 +216,7 @@ FR = {
                             ("Open Food Facts", "https://world.openfoodfacts.org/"),
                             ("Santé publique France", "https://www.santepubliquefrance.fr/")]),
                ("Auteur", [("Valentin Périès", "https://valentinperies.fr"), ("GitHub", "https://github.com/Rateur"),
-                           ("LinkedIn", "https://www.linkedin.com/in/valentin-peries/")])],
+                           ("LinkedIn", "https://www.linkedin.com/in/valentin-peries/"), ("Mentions légales", "mentions-legales/")])],
     "legal_href": "mentions-legales/", "legal_link": "Mentions légales",
     "legal": "NutriPredict donne des estimations à titre d'information : il ne remplace pas un médecin ni un "
              "diététicien. Gravures : album Vilmorin-Andrieux (1883-1904), domaine public, via Wikimedia Commons.",
@@ -358,7 +358,7 @@ EN = {
     "file_title": "The certification file",
     "file_text": "RNCP 37827, AI developer, a French state-registered certification prepared with Simplon. Defense in January 2027. "
                  "The reports are in French.",
-    "file_about": "I'm Valentin Périès, from Lyon. I'm looking for a two-year work-study position in AI.",
+    "file_about": "I'm Valentin Périès, an AI developer in Lyon.",
     "file_portfolio": "See my portfolio",
     "portrait_alt": "Portrait of Valentin Périès in green pixels",
     "reports": [("E1", "Collect, store and serve the data", "C1 to C5"),
@@ -384,7 +384,7 @@ EN = {
                          ("Open Food Facts", "https://world.openfoodfacts.org/"),
                          ("Santé publique France", "https://www.santepubliquefrance.fr/")]),
                ("Author", [("Valentin Périès", "https://valentinperies.fr"), ("GitHub", "https://github.com/Rateur"),
-                           ("LinkedIn", "https://www.linkedin.com/in/valentin-peries/")])],
+                           ("LinkedIn", "https://www.linkedin.com/in/valentin-peries/"), ("Legal notice", "legal-notice/")])],
     "legal_href": "legal-notice/", "legal_link": "Legal notice",
     "legal": "NutriPredict gives estimates for information. It doesn't replace a doctor or a dietitian. Engravings: "
              "Vilmorin-Andrieux album (1883-1904), public domain, via Wikimedia Commons.",
@@ -599,7 +599,7 @@ LEGAL_FR = {
     "lang": "fr", "root": "../", "home": "../", "canonical": "https://nutri-predict.rateur.fr/mentions-legales/",
     "other_href": "../en/legal-notice/", "other_lang": "en", "other_name": "English", "skip": "Aller au contenu",
     "title": "Mentions légales — NutriPredict", "description": "Éditeur, hébergeur, données personnelles et licences du site NutriPredict.",
-    "heading": "Mentions légales", "updated": "Mis à jour le 6 décembre 2026.",
+    "heading": "Mentions légales", "updated": "Mis à jour le 22 décembre 2026.",
     "sections": [
         ("Éditeur", "Site personnel, édité à titre non professionnel par l'auteur du projet NutriPredict. Conformément à "
          "l'article 1-1, II de la loi n° 2004-575 du 21 juin 2004 pour la confiance dans l'économie numérique, ses éléments "
@@ -627,7 +627,7 @@ LEGAL_EN = {
     "lang": "en", "root": "../../", "home": "../", "canonical": "https://nutri-predict.rateur.fr/en/legal-notice/",
     "other_href": "../../mentions-legales/", "other_lang": "fr", "other_name": "Français", "skip": "Skip to content",
     "title": "Legal notice — NutriPredict", "description": "Publisher, host, personal data and licences of the NutriPredict website.",
-    "heading": "Legal notice", "updated": "Updated on 6 December 2026.",
+    "heading": "Legal notice", "updated": "Updated on 22 December 2026.",
     "sections": [
         ("Publisher", "A personal, non-professional website published by the author of the NutriPredict project. Under "
          "article 1-1, II of the French law no. 2004-575 of 21 June 2004 (LCEN), the publisher's identity has been given "
@@ -719,7 +719,8 @@ def render_reader(t: dict, slug: str) -> str:
         "title": e(t["reader_title"].format(name=name)), "description": e(typo(f"{title} ({skills}), {length}.")),
         "bar": bar(t, [(f"../{d[0]}/", d[1]) for d in docs], "../../", other, root=root, current=f"../{slug}/"),
         "name": e(name), "heading": e(typo(title)), "facts": e(f"{skills}, {length}"), "chapters": items, "pdf": pdf,
-        "go": e(t["reader_go"]), "open": e(t["reader_open"]), "back": e(t["reader_back"])}
+        "go": e(t["reader_go"]), "open": e(t["reader_open"]), "back": e(t["reader_back"]),
+        "legal_href": f'../../{t["legal_href"]}', "legal_link": e(t["legal_link"])}
     return Template((SITE / "src" / "reader.html").read_text(encoding="utf-8")).substitute(values)
 
 

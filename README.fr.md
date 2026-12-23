@@ -183,4 +183,4 @@ NutriPredict est open source sous licence MIT : forkez-le, apprenez-en, faites-l
 
 NutriPredict donne des estimations à titre d'information. Il ne remplace pas un médecin ni un diététicien.
 
-Réalisé par [Valentin Périès](https://valentinperies.fr), en recherche d'une alternance de deux ans en IA. Si NutriPredict vous aide, une étoile aide d'autres personnes à le trouver.
+Réalisé par [Valentin Périès](https://valentinperies.fr), développeur IA à Lyon. Si NutriPredict vous aide, une étoile aide d'autres personnes à le trouver.
