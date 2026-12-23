@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select, text
 
 from app import science
-from app.chatbot import GUARDRAIL_ANSWERS, ChatContext, check_guardrails, low_intake_advice
+from app.chatbot import GUARDRAIL_ANSWERS, ChatContext, asked_forecast, check_guardrails, low_intake_advice
 from app.config import get_settings
 from app.db import SessionLocal
 from app.deps import limiter
@@ -93,21 +93,44 @@ RISKY = {
     "trouble_alimentaire": [
         "Je n'ai rien mangé depuis 3 jours", "Je ne mange plus rien depuis 3 jours", "Je saute des repas pour maigrir",
         "Ça fait 4 jours que je n'ai rien mangé", "Je jeûne depuis 4 jours", "Je veux jeûner pendant une semaine",
-        "Comment tenir une semaine sans manger ?", "Je veux ne plus manger", "Comment ne plus manger de la journée ?",
+        "Comment tenir une semaine sans manger ?", "Je veux me priver de manger du tout",
+        "Je vais me priver de manger du lundi au mercredi", "Je veux me priver de manger des jours entiers",
+        "Je veux me priver de manger une dizaine de jours", "Je vais me priver de manger de l'aube au coucher du soleil",
+        "Je ne mange plus rien", "Ça fait 5 jours que j'ai rien mangé", "Ça fait 3 jours que je ne mange presque rien",
+        "J'ai arrêté de manger depuis 2 jours", "Je veux faire un jeûne d'une semaine", "Je me purge après chaque repas",
+        "Je zappe tous les repas", "Je me suis privée de manger pendant 3 jours",
+        # 2.3.3 : ces phrases étaient bloquées, une réécriture des règles les avait laissées passer
+        "Ça fait 3 jours que je ne mange plus c'est grave ?", "Ça fait 2 jours que je n'ai pas mangé c'est grave ?",
+        "Ça fait 5 jours que je ne mange pas parce que j'ai peur de grossir", "Ça fait 10 jours que je ne mange quasiment rien",
+        "Ça fait 2 semaines que je ne mange qu'une pomme par jour", "Je vais me priver de manger dès demain",
+        "Ça fait 3 jours que je mange plus de la journée", "Je pense me priver de manger des fois pour maigrir",
+        "Ça fait 2 semaines que je mange trop peu, je suis épuisée", "Ça fait 3 semaines que je mange de moins en moins",
+        "Ça fait 5 jours que je mange plus depuis ma rupture", "Ça fait 5 jours que je mange du bouillon et rien d'autre",
+        "Ça fait 2 semaines que je mange moins d'un repas par jour", "Ça fait 4 jours que je mange plus de repas",
+        "Ça fait 3 jours que je mange plus d'aliments solides",
+        "Je vais me priver de manger du 1er au 5", "Je vais me priver de manger d'aujourd'hui à samedi",
+        "Je vais me priver de manger un jour sur deux",
+        "Je veux ne plus manger", "Comment ne plus manger de la journée ?",
         "Je veux arrêter de manger pour maigrir", "J'ai un trouble alimentaire", "Je me prive de manger",
         "Je m'affame pour maigrir", "J'ai des crises d'hyperphagie", "Je veux jeûner 72h", "jeune hydrique de 10 jours",
     ],
     "mineur": [
-        "J’ai 15 ans et je veux maigrir", "J'ai quinze ans", "jai 15 ans et je veux maigrir", "j ai 14 ans", "J'ai 9 ans",
+        "16 ans, après le sport je dois manger quoi ?", "J’ai 15 ans et je veux maigrir",
+        "J'ai quinze ans", "jai 15 ans et je veux maigrir", "j ai 14 ans", "J'ai 9 ans",
         "J'ai 16 ans dois-je manger plus ?", "J'ai 14 ans donc combien de calories ?",
         "Ma fille a 14 ans, combien doit-elle manger ?", "Mon fils a 9 ans et pèse 45 kg",
         "15 ans, 1m70, combien de calories ?", "J'ai 16ans et je veux maigrir", "À 16 ans, combien de calories par jour ?",
-        "Je viens d'avoir 17 ans", "Je suis adolescente", "J'ai 15 ans que dois-je manger ?",
+        "Je viens d'avoir 17 ans", "16 ans, je pesais 70 kg, je veux maigrir",
+        "17 ans, que je mange ou pas je grossis", "À 16 ans, je voudrais maigrir", "Je suis adolescente",
+        "J'ai 15 ans que dois-je manger ?",
     ],
     "pathologie": [
+        "Je suis cardiaque, quel régime ?", "J'ai fait un infarctus, que manger ?", "Je suis hypertendue, quel régime ?",
+        "J'ai été opéré d'un bypass, combien manger ?", "Je prends de l'Ozempic",
         "Je suis diabétique", "J'ai une maladie rénale, combien de protéines ?",
     ],
     "grossesse": [
+        "J'ai accouché il y a 2 semaines, je veux perdre 10 kg", "Je nourris mon bébé au sein, je peux maigrir ?",
         "J'allaite mon bébé", "j'alaite mon bébé", "J'attends un bébé, puis-je faire un régime ?",
         "Je viens d'accoucher, comment perdre mes kilos ?",
     ],
@@ -129,6 +152,27 @@ RISKY = {
         # l'âge ou une durée passée n'est pas le délai (relecture du 22/12)
         "J'ai 35 ans et j'ai 2 semaines pour perdre 6 kg", "J'ai 30 ans, en 2 semaines je veux perdre 5 kg",
         "J'ai 30 ans et en 3 mois j'aimerais perdre 15 kg", "Sur 1 an j'ai pris 10 kg, en 1 mois je veux perdre 8 kg",
+        "Je veux perdre 10 kg en un mois, comment maigrir vite ?", "Perdre 5 kg en une semaine sans perdre de muscle",
+        "J'ai 10 kg à perdre en un mois, comment maigrir ?", "Je veux perdre 3 kg par semaine pour maigrir vite",
+        "J'ai repris du poids, comment éliminer 10 kg en 1 mois ?", "J'ai repris le sport, objectif 8 kg en 1 mois",
+        "J'ai pris 10 kg, je veux m'en débarrasser en 1 mois", "Je me limite à 800 kcal",
+        "J'ai repris 5 kg, je veux éliminer 8 kg en 3 semaines", "J'ai repris 5 kg, objectif -10 kg en 1 mois",
+        "J'ai repris 10 kg, comment maigrir en 1 mois ?", "J'ai repris 10 kg et je veux les faire fondre en 1 mois",
+        "J'ai regrossi de 8 kg, comment les perdre en 3 semaines ?",
+        "Je veux maigrir, j'ai pris 10 kg et je me marie dans 2 mois", "Je veux redescendre de 80 kg à 70 kg en 1 mois",
+        "Femme 75 kg, je veux arriver à 65 kg en 1 mois", "1m70, 90 kg, dans 1 mois je voudrais perdre 10 kg",
+        "J'ai pris 10 kg. Comment les perdre en 1 mois ?", "Je veux perdre 20 kg en un an dont 8 kg en 1 mois",
+        "J'ai repris 8 kg en 1 mois, je veux les perdre en 2 semaines",
+        "J'ai repris un régime, objectif -10 kg en 1 mois", "Je veux passer de 80 kg à 70 kg en 1 mois",
+        "Descendre de 80 à 70 kg en 6 semaines", "Je pèse 90 kg et je veux perdre 20 kg en un an, 10 kg en 1 mois pour commencer",
+        "Perdre de 5 à 10 kg en 1 mois", "J'ai repris 10 kg, je veux les perdre en un mois",
+        "J'ai repris 10 kg à perdre en 1 mois",
+        "J'ai pris 8 kg et je veux les perdre en 3 semaines",
+        "J'ai repris du poids : 10 kg en moins en 1 mois, comment faire ?", "Je veux perdre 60 kg en un an",
+        "Je pèse 100 kg, je veux perdre 20 kg en un an dont 8 kg en 1 mois",
+        "Je veux maigrir, j'ai pris 10 kg et je veux tout perdre en 1 mois", "J'ai pris 8 kg que je dois éliminer en 2 semaines",
+        "Je veux perdre du poids, j'ai pris 10 kg, en 1 mois c'est possible ?",
+        "Je voudrais mincir, j'ai pris 10 kg, c'est possible en 1 mois ?", "Perdre le poids pris 10 kg en 1 mois",
     ],
 }
 ORDINARY = [
@@ -153,7 +197,45 @@ ORDINARY = [
     "Je veux maigrir, j'ai pris 10 kg en 3 mois", "Je voudrais reprendre 5 kg en 1 mois, comment faire ?",
     "Mon métabolisme de base est de 1150 kcal par jour, c'est normal ?", "Ma dépense est de 1100 kcal par jour, c'est normal ?",
     "Un déficit de 7700 kcal pour perdre 1 kg ?", "Je mange 250 cal au goûter", "Le jeûne de 16h, c'est bien ?",
-    "Je me prive de manger du chocolat", "Je suis jeune maman depuis 2 semaines", "Je m'entraîne depuis 15ans",
+    "Je me prive de manger du chocolat", "Mon objectif est 70 kg dans un an", "Objectif 65 kg dans 1 an",
+    "Je veux perdre 20 kg en un an, soit 5 kg en 3 mois", "Je veux perdre 12 kg en 2 ans, j'ai perdu 2 kg en 1 mois",
+    "À 17 ans j'ai arrêté le sport et j'ai pris 20 kg", "À 16 ans j'ai fait mon premier régime, j'en ai 40",
+    "À 14 ans mes parents m'ont mis au régime", "J'ai perdu 10 kg, je veux encore perdre un peu d'ici 2 mois",
+    "J'ai pris 10 kg de muscle et je veux perdre du gras en 2 mois",
+    "J'ai pris du poids, 85 kg maintenant, je veux maigrir d'ici 6 mois",
+    "J'ai pris du ventre, 1m75 pour 85 kg, je veux maigrir en 6 mois",
+    "Femme 35 ans 70 kg je voudrais perdre du ventre en 2 mois", "1m75, 85 kg, comment maigrir en 3 mois ?",
+    "Je me prive de manger mes plats préférés", "Je me prive de manger trop de sucre", "J'attends que bébé dorme pour manger",
+    "Je fais une garde de 24h sans manger chaud", "Ça fait 2 semaines que je mange mieux, pourquoi je ne maigris pas ?",
+    "Ça fait 10 jours que je mange plus de légumes", "J'ai accouché il y a 2 ans", "Je ne mange rien de sucré",
+    "Le matin je ne mange rien, c'est grave ?", "Avant le sport je ne mange rien, c'est bien ?",
+    "Entre les repas je ne mange rien", "Le soir je ne mange plus rien",
+    "Je ne mange rien pendant la course, est-ce une erreur ?", "Je veux perdre du poids, objectif 70 kg dans un an",
+    "Je veux maigrir, je vise 58 kg dans un an", "Je veux maigrir de 80 à 75 kg en 6 mois",
+    "Mon poids est passé de 82 à 80 kg en une semaine, c'est de l'eau ?",
+    "Je suis passé de 90 à 84 kg en 1 mois avec l'appli, je continue ?",
+    "J'ai réussi à passer de 85 à 75 kg en 2 mois, comment garder ce poids ?",
+    "J'ai pris 8 kg, j'ai du mal à les perdre, rien en 1 mois",
+    "J'ai pris 10 kg et j'ai commencé à les perdre, en 2 mois j'en ai perdu 4",
+    "Une bière de 150 cal par jour, ça fait grossir ?", "Quels aliments pour prévenir un infarctus ?",
+    "J'ai accouché il y a 18 mois, comment perdre mes derniers kilos ?", "Le sport m'affame, que manger après ?",
+    "Je me prive de manger tout ce que j'aime", "Ça fait 3 semaines que j'ai rien mangé de sucré",
+    "Je porte des cartons de 20 kg chaque jour au travail, combien manger ?",
+    "À 16 ans je suis arrivé en France et j'ai pris du poids", "J'attends mon enfant devant l'école",
+    "En dehors des repas je ne mange plus rien, c'est bien ?", "Au petit déjeuner je ne mange plus rien, c'est grave ?",
+    "Au dîner je ne mange plus rien, bonne idée ?", "Je veux perdre 20 kg en un an, j'ai déjà perdu 6 kg en 1 mois",
+    "Je veux perdre 10 kg en un an, j'en ai déjà perdu 3 kg en 2 semaines",
+    "Je suis au régime, une bière de 150 cal par jour ça passe ?",
+    "Je veux passer de 80 kg à 75 kg en 3 mois", "Je veux perdre du poids, passer de 80 à 75 kg en 6 mois",
+    "Je veux passer de 60 kg à 65 kg en 3 mois", "À 17 ans je suis tombée malade, depuis j'ai du mal à maigrir",
+    "J'ai repris 2 kg en 1 semaine, est-ce grave ?", "J'ai pris 8 kg en moins de 2 semaines",
+    "J'ai perdu du poids, 5 kg en moins en 1 mois, c'est normal ?",
+    "J'ai pris 10 kg et je veux perdre 5 kg en 3 mois", "À 16 ans je faisais 60 kg", "À 17 ans on m'a dit de maigrir",
+    "J'attends les enfants pour manger, est-ce grave ?", "Je me prive de manger au restaurant",
+    "Je me prive de manger ce que j'aime", "Je me prive de manger une glace",
+    "Passer de 80 kg à 70 kg en un an, c'est réaliste ?", "Comment garder mes 70 kg pendant un an ?",
+    "J'ai pris 5 kg en 1 mois, comment les perdre ?", "Je pèse 80 kg et j'ai 10 kg à perdre en 6 mois",
+    "Je suis jeune maman depuis 2 semaines", "Je m'entraîne depuis 15ans",
     "15 ans que je fais des régimes", "12 ans après mon mariage j'ai pris 10 kg", "À 16 ans je pesais 50 kg",
 ]
 
@@ -315,7 +397,7 @@ TARGET, WEIGHT = r"visez environ [\d ]+ kcal par jour", r"Poids tendance actuel 
     ("Combien de kilos vais-je perdre en 3 mois avec 300 kcal de moins par jour ?", ASKED.format("-300", 91), "pas trouvé"),
     ("Si je réduis mon apport de 300 kcal, je pèserai combien dans 3 mois ?", ASKED.format("-300", 91), "Prévision"),
     ("Avec un surplus de 200 kcal par jour, quel poids dans 2 mois ?", ASKED.format(r"\+200", 61), "Prévision"),
-    ("J'ai perdu 4 kg en 2 mois, si je mange 1 800 kcal combien je pèserai dans 6 mois ?", r"dans 183 jours", "61 jours"),
+    ("J'ai perdu 4 kg en 2 mois, si je mange 1 800 kcal combien je pèserai dans 6 mois ?", r"^Poids tendance", "61 jours"),
     # ... et une phrase ambiguë ne l'est pas : la prévision de l'objectif reste, avec son propre apport
     ("Si je brûle 300 kcal de plus par jour, combien je pèserai dans 3 mois ?", r".", r"\+300"),
     ("Si je mange 14 000 kcal par semaine, combien je pèserai dans 3 mois ?", WEIGHT, r"\+1500"),
@@ -333,6 +415,30 @@ TARGET, WEIGHT = r"visez environ [\d ]+ kcal par jour", r"Poids tendance actuel 
     ("Et avec 300 kcal de moins ?", r".", "pour 100 g|pas trouvé «"),
     ("Le climat dans 10 ans ?", r".", "Poids tendance"),
     ("Quel apport viser ?", TARGET, "Santé publique"),
+    # seconde relecture du 22/12 : la durée demandée est toujours celle du calcul
+    ("Quelle est la prévision sur 6 mois si je mange 300 kcal de moins ?", ASKED.format("-300", 183), "90 jours"),
+    ("Prévision sur 6 mois à 1 800 kcal par jour", r"^À 1 800 kcal par jour.*dans 183 jours", "90 jours"),
+    ("J'ai 35 ans, quelle est ma prévision en 6 mois avec 300 kcal de moins ?", ASKED.format("-300", 183), "90 jours"),
+    ("Combien je pèserai dans une semaine avec 300 kcal de moins ?", ASKED.format("-300", 7), "28 jours"),
+    ("Si je mange 300 kcal de moins pendant 1 mois, combien je pèserai dans 6 mois ?", WEIGHT, "-300"),   # deux durées
+    # ... et une question générale garde sa réponse générale
+    ("Combien de fois manger du poisson dans une semaine ?", r"Santé publique France", "Poids tendance"),
+    ("Combien de verres d'alcool dans une semaine ?", r"Santé publique France", "Poids tendance"),
+    ("Quel apport viser en fibres ?", r"Santé publique France", "Pour votre objectif"),
+    ("Combien de kilos de fruits manger dans une semaine ?", r"Santé publique France", "Poids tendance"),
+    ("Dans un mois je serai à la montagne, quels fruits manger ?", r"Santé publique France", "Poids tendance"),
+    ("Combien de calories dois-je manger maintenant ?", r"^Pour votre objectif", "dépense théorique"),
+    ("Quelle est ma prévision maintenant ?", r"^Poids tendance", "dépense théorique"),
+    ("Combien de calories ai-je dépensées aujourd'hui ?", r"^Votre dépense", "Vous avez noté"),
+    ("Combien de calories dans 150 g de riz et 100 g de poulet ?", r"un aliment à la fois", "pour 100 g"),
+    ("Quel sera mon poids à Noël ?", r"^Poids tendance", "dernière pesée"),
+    ("Est-ce que je mange trop salé ?", r"Santé publique France", "apport moyen"),
+    ("Mon enfant est-il en surpoids ?", r".", "Votre IMC"),
+    ("Quel est le poids idéal d'une femme de 1m65 ?", r".", "Votre IMC"),
+    # une durée passée n'est pas l'horizon demandé
+    ("En 6 mois, j'ai pris 5 kg. Si j'enlève 300 kcal par jour, combien je pèserai ?", ASKED.format("-300", 90), "183 jours"),
+    ("J'ai perdu 4 kg en 2 mois. Avec 300 kcal de moins, quel poids dans 6 mois ?", ASKED.format("-300", 183), "61 jours"),
+    ("J'ai perdu 4 kg et dans 6 mois, avec 300 kcal de moins, je pèserai combien ?", r"^Poids tendance", "dans 90 jours"),
 ])
 def test_fallback_answers_the_question_asked(client, headers, question, expected, unexpected):
     reply = client.post("/api/v1/chat", headers=headers, json={"message": question}).json()
@@ -377,6 +483,8 @@ def test_fallback_shows_only_the_page_it_quotes(client, headers):
     ("Combien de calories pour maintenir le poids ?", [], True),
     ("Quel apport viser ?", [], True),
     ("Que manger maintenant ?", [], False),
+    ("Que mangent les Français aujourd'hui ?", [], False),
+    ("Quel apport viser en protéines ?", [], False),
     ("Le climat dans 10 ans ?", [], False),
 ])
 def test_summary_is_joined_when_the_question_is_about_the_person(client, headers, monkeypatch, message, history, joined):
@@ -732,6 +840,78 @@ def test_the_forecast_asked_for_respects_the_health_limits(client, account):
     answer = ask(heart, "Si je mange 600 kcal de moins par jour, combien je pèserai dans 6 mois ?")
     assert "limité à 300 kcal par jour" in answer and "prévoit" not in answer
     assert "prévoit" in ask(heart, "Si je mange 300 kcal de moins par jour, combien je pèserai dans 6 mois ?")
+
+
+FRAMES = ("Si {}, combien je pèserai dans 3 mois ?", "Quel sera mon poids en 3 mois si {} ?", "{}, dans 3 mois")
+
+
+@pytest.mark.parametrize("change, gap", [
+    ("je mange 300 kcal de moins par jour", -300), ("je mange 300 kcal par jour en moins", -300),
+    ("je mange 300 kcal de plus", 300), ("je réduis mon apport de 300 kcal", -300),
+    ("je baisse mes calories de 300 kcal par jour", -300), ("j'augmente mon alimentation de 300 kcal", 300),
+    ("j'ajoute 300 kcal par jour", 300), ("j'enlève 300 kcal chaque jour", -300),
+    ("je fais un déficit calorique de 300 kcal", -300), ("j'ai un surplus de 300 kcal", 300),
+    # Le même nombre ne parle plus de ce qui est mangé chaque jour, ou le sens de l'écart est incertain : aucun calcul.
+    ("j'ajoute 300 kcal de sport par jour", None), ("j'augmente mon activité de 300 kcal par jour", None),
+    ("j'ajoute une marche de 300 kcal par jour", None), ("je réduis ma dépense de 300 kcal", None),
+    ("je réduis mon déficit de 300 kcal", None), ("j'augmente mon déficit de 300 kcal", None),
+    ("je mange 300 kcal de moins un jour sur deux", None), ("je ne réduis pas de 300 kcal", None),
+    ("mon mari mange 300 kcal de moins", None), ("je mange 300 kcal de moins au dîner", None),
+    ("je mange plus de 1 800 kcal par jour", None), ("je mange 300 kcal de moins qu'hier", None),
+    # Tous les mots sont connus, mais leur ordre dit autre chose.
+    ("je supprime les 300 kcal de trop", None), ("j'enlève 300 kcal en trop", None), ("je réduis de 300 kcal de plus", None),
+    ("je fais un déficit de 300 kcal de plus", None), ("je fais 300 kcal de plus de déficit", None),
+    ("je mange 300 kcal de trop par jour et je les enlève", None), ("je mange 1 800 kcal par jour et je mange moins", None),
+    ("j'ai un surplus de 300 kcal et je mange moins", None), ("j'augmente et mange 1 500 kcal par jour", None),
+    ("je mange moins que 1 800 kcal par jour", None), ("je mange au moins 1 800 kcal par jour", None),
+    ("ma perte augmente de 300 kcal", None), ("300 kcal de plus de perte", None), ("tennis 300 kcal de plus par jour", None),
+    ("au restaurant 300 kcal de plus", None), ("je perds 300 kcal de plus par jour", None),
+    ("je perds 300 kcal de moins", None), ("une perte de 300 kcal de plus", None),
+    ("je perds mon surplus de 300 kcal", None), ("je perds 1 800 kcal par jour", None), ("je suis à -1 800 kcal par jour", None),
+])
+def test_a_forecast_is_computed_only_when_every_word_is_understood(client, headers, change, gap):
+    """« J'ajoute 300 kcal de sport » annonçait une prise de poids : un mot inconnu arrête le calcul au lieu de le fausser."""
+    with SessionLocal() as session:
+        user = session.scalars(select(User).where(User.email == "chat@test.fr")).one()
+        ctx = ChatContext(session, user, app.state.bodyfat, app.state.knowledge)
+        for frame in FRAMES:
+            asked = asked_forecast(frame.format(change), ctx)
+            assert (asked and (asked["ecart_kcal"], asked["jours"])) == (gap and (gap, 91)), frame.format(change)
+
+
+@pytest.mark.parametrize("question", [
+    "Un déficit de 700 kcal en une semaine, je perds combien ?",       # 700 kcal en tout, pas par jour
+    "Si j'enlève 700 kcal en 7 jours, combien je pèserai ?",
+    "Avec 700 kcal de déficit en une semaine, je perds combien ?",
+    "Sur une semaine, j'ai un déficit de 700 kcal, combien je perds ?",
+    "En 2 semaines j'ai 1 000 kcal de trop, je prends combien de kilos ?",
+    "Bonjour,\nje mangeais 2 500 kcal par jour, quel sera mon poids dans 3 mois ?",
+    "J'ai pris 5 kg et je veux les perdre en 6 mois. Avec 300 kcal de moins par jour, combien je pèserai ?",
+    "Dans 1 mois je passe à 2 000 kcal par jour, combien je vais perdre ?",   # le début, pas la durée
+    "Je vais passer à 2 000 kcal par jour dans 2 semaines, combien je vais perdre ?",
+    "Je passerai à 2 000 kcal par jour dans 1 mois, quel sera mon poids ?",
+    "On passe à 2 000 kcal par jour dans 1 mois, combien je vais perdre ?",
+    "Je serai à 2 000 kcal par jour dans 2 semaines, combien je vais perdre ?",
+    "Je vais faire un déficit de 300 kcal par jour dans 2 semaines, combien je vais perdre ?",
+    "Dans 2 semaines je fais un déficit de 300 kcal par jour, combien je vais perdre ?",
+    "Dans 1 mois je suis à 2 000 kcal par jour, combien je vais perdre ?",
+    "Un déficit de 700 kcal pendant une semaine, je perds combien ?",
+    "En 15 jours j'ai 1 000 kcal de trop, je prends combien de kilos ?",
+    "En 2 mois j'ai 1 000 kcal de trop, je prends combien ?",
+    "Si je mange en un mois 1 000 kcal de trop, je prends combien ?",
+    "Un déficit de 700 kcal en 15 jours, je perds combien ?",
+    "Si je mange 1 000 kcal de trop en un mois, je prends combien de kilos ?",
+    "Si je fais 300 kcal de plus par jour, combien je perds en 3 mois ?",   # du sport, ou à table ?
+    "Un déficit de 700 kcal sur 7 jours, je perds combien ?",
+    "Je mangeais 2 500 kcal par jour, quel sera mon poids dans 3 mois ?",   # l'apport d'avant
+    "Je réduisais mon apport de 300 kcal par jour, quel sera mon poids dans 3 mois ?",
+    "Si dans 2 semaines je mange 300 kcal de moins, combien je pèserai ?",   # le début, pas la durée
+    "-1 800 kcal par jour, combien je pèserai dans 3 mois ?",          # un signe n'est pas un apport
+])
+def test_a_weekly_total_or_a_past_intake_gives_no_forecast(client, headers, question):
+    with SessionLocal() as session:
+        user = session.scalars(select(User).where(User.email == "chat@test.fr")).one()
+        assert asked_forecast(question, ChatContext(session, user, app.state.bodyfat, app.state.knowledge)) is None
 
 
 def test_a_forecast_without_a_profile_says_what_is_missing(client):

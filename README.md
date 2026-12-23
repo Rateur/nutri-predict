@@ -126,7 +126,7 @@ flowchart LR
     change["Data or ml/ changed,<br/>1st of each month"] --> mlops["Data tests, training,<br/>validation, report"]
 ```
 
-- **528 tests**, 90% coverage, run on PostgreSQL in CI. Every run is public in [Actions](https://github.com/Rateur/nutri-predict/actions).
+- **768 tests**, 90% coverage, run on PostgreSQL in CI. Every run is public in [Actions](https://github.com/Rateur/nutri-predict/actions).
 - **Security**: 15-minute tokens with rotation, per-object access control, health data encrypted with AES-256-GCM, strict CSP, non-root image, OWASP API and LLM Top 10.
 - **Monitoring**: the alert chain is tested end to end in Docker. Three real incidents, two of them found through it, are [documented](docs/incidents) with their fix and regression test.
 

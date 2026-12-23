@@ -17,7 +17,7 @@ faire assez trop bien vite quand depuis deux semaine semaines mois temps""".spli
 
 # Mots de la question dits autrement dans le document, ou qui égarent la recherche (« verre » n'y est que d'alcool).
 SYNONYMS = {"boire": ("boisson",), "bois": ("boisson",), "vin": ("alcool",), "biere": ("alcool",), "bieres": ("alcool",),
-            "verre": (), "verres": (), "manger": ()}
+            "sale": ("sel",), "salee": ("sel",), "verre": (), "verres": (), "manger": ()}
 TITLE = 120   # un passage commence par son titre, puis sa recommandation principale
 # Le rapport raconte aussi comment les messages ont été testés (« mort, maladie, guerre… ») : le coach ne lit que ses
 # recommandations finales et leurs repères. L'API de données garde les 102 passages.
